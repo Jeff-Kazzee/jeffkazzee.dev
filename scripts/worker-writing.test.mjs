@@ -124,3 +124,52 @@ test('Repeated 503s in a cold isolate cannot replace shared last-good HTML befor
   assert.equal(await expired.text(), template, 'cold handler cannot serve shared bytes at their original expiry');
   t.diagnostic('t=360000: last-good; t=360001: built fallback at the exact 360s boundary');
 });
+
+test('Warm Writing keeps its own last-good during shared-expiry backoff and recovers after retry', async t => {
+  const h = harness();
+  const cold = h.newIsolate();
+  h.setClock(1);
+  const live = await h.call('/api/writing');
+  assert.equal(live.headers.get('x-writing-source'), 'live-feed');
+  const lastGood = await live.text();
+  assert.match(lastGood, /\/p\/first/);
+  const [key, snapshot] = [...h.store][0];
+
+  h.setInput(false);
+  h.setClock(360_001);
+  const failed = await h.call('/api/writing/');
+  assert.equal(failed.headers.get('x-writing-source'), 'fallback');
+  assert.equal(await failed.text(), lastGood, 'first failure after shared expiry');
+  assert.equal(h.calls(), 2);
+
+  h.setClock(360_002);
+  const warm = await h.call('/api/writing');
+  const warmBody = await warm.text();
+  t.diagnostic(`t=360002 warm=${warmBody === lastGood ? 'LAST_GOOD' : 'BUILT'} upstream calls=${h.calls()}`);
+  assert.equal(warm.headers.get('x-writing-source'), 'fallback');
+  assert.equal(warmBody, lastGood, 'same warm handler must not switch to built during backoff');
+  const coldRead = await cold('/api/writing/');
+  assert.equal(coldRead.headers.get('x-writing-source'), 'fallback');
+  assert.equal(await coldRead.text(), template, 'cold handler cannot use expired warm bytes');
+  assert.equal(h.calls(), 2, 'neither handler retries during backoff');
+  assert.equal(h.store.get(key), snapshot, 'failure did not overwrite or re-date the shared snapshot');
+  for (const [entryKey, entry] of h.store) {
+    if (entryKey !== key) assert.doesNotMatch(await entry.clone().text(), /\/p\/first/, 'retry entry must not contain expired warm HTML');
+  }
+
+  h.setInput('recovered');
+  h.setClock(390_000);
+  assert.equal(await (await h.call()).text(), lastGood, 'still in backoff one millisecond before retry');
+  assert.equal(h.calls(), 2);
+  h.setClock(390_001);
+  const recovered = await h.call();
+  assert.equal(recovered.headers.get('x-writing-source'), 'live-feed');
+  const recoveredBody = await recovered.text();
+  assert.match(recoveredBody, /\/p\/recovered/);
+  assert.equal(h.calls(), 3);
+  const shared = await cold();
+  assert.equal(shared.headers.get('x-writing-source'), 'live-feed');
+  assert.equal(await shared.text(), recoveredBody, 'successful retry publishes a new shared snapshot');
+  assert.equal(h.calls(), 3);
+  t.diagnostic('t=360002 cold=BUILT with no extra fetch; t=390001 recovered snapshot shared after one retry');
+});

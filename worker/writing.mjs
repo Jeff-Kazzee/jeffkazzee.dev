@@ -18,6 +18,7 @@ function retryKey(key, storedAt) {
 
 export function createWritingHandler({ now = Date.now, fetchImpl = fetch, cache: testCache } = {}) {
   let page;
+  let localLastGood;
   const refreshes = new Map();
 
   async function loadPage(origin, read) {
@@ -48,12 +49,18 @@ export function createWritingHandler({ now = Date.now, fetchImpl = fetch, cache:
     }
   }
 
+  async function renderLocal(renderPage) {
+    const result = await renderPage();
+    if (result.fresh) localLastGood = result.html;
+    return result;
+  }
+
   function refresh(cache, key, origin, read, staleAt) {
     let pending = refreshes.get(key.url);
     if (pending) return pending;
     pending = (async () => {
       const { template, renderPage } = await loadPage(origin, read);
-      const result = await renderPage();
+      const result = await renderLocal(renderPage);
       // Failure updates only retry state. Keep the original shared bytes and
       // their deadline; a cold fallback record must not republish old warm HTML.
       const entryKey = result.fresh ? key : retryKey(key, staleAt);
@@ -96,11 +103,13 @@ export function createWritingHandler({ now = Date.now, fetchImpl = fetch, cache:
           return render({ html: hit.html, fresh: !failure }, head);
         }
         const fallback = await match(cache, retryKey(key), FALLBACK_MS);
-        if (fallback) return render({ html: fallback.html, fresh: false }, head);
+        // The shared entry suppresses retries, not an isolate's own fallback.
+        // A cold reader still gets the built page; warm bytes never enter this key.
+        if (fallback) return render({ html: localLastGood ?? fallback.html, fresh: false }, head);
         if (!head) return render(await refresh(cache, key, origin, read), false);
       }
       const { renderPage } = await loadPage(origin, read);
-      return render(await renderPage(), head);
+      return render(await renderLocal(renderPage), head);
     } catch {
       return new Response(head ? null : 'Writing is temporarily unavailable\n', { status: 503, headers: { 'content-type': PLAIN, 'cache-control': 'no-store' } });
     }
