@@ -40,7 +40,7 @@ const failure = (id, code, message, status = 200, data) =>
 
 const textResult = (id, text) => result(id, { content: [{ type: 'text', text }] });
 
-export async function handleMcp(request, origin) {
+export async function handleMcp(request, origin, read) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
   // GET and DELETE carried the old SSE stream and session teardown. Neither
@@ -128,7 +128,7 @@ export async function handleMcp(request, origin) {
       }
 
       try {
-        return textResult(id, await runTool(name, params?.arguments, origin));
+        return textResult(id, await runTool(name, params?.arguments, origin, read));
       } catch (error) {
         // A tool that fails reports through the result, not the protocol.
         return result(id, {

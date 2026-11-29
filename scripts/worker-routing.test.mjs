@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createWorker } from '../worker/index.mjs';
+
+const origin = 'https://local.example';
+const docs = {
+  '/index.html': '<h1>Home</h1>', '/index.md': '# Home', '/projects/index.html': '<h1>Projects</h1>',
+  '/404.html': '<h1>Not found</h1>', '/blog/index.html': '<template id="writing-start"></template>built fallback<template id="writing-end"></template>',
+  '/blog.md': '# Writing', '/api/content.json': '{"projects":[],"posts":[],"guides":[]}',
+};
+function runtime(extra = {}) {
+  const lookups = [];
+  const worker = createWorker({ fetchImpl: async () => new Response('offline', { status: 503 }), ...extra });
+  const env = { ASSETS: { fetch: async input => {
+    const request = new Request(input);
+    const url = new URL(request.url);
+    lookups.push(url.pathname);
+    assert.equal(url.origin, origin);
+    const exists = Object.hasOwn(docs, url.pathname);
+    const body = exists ? docs[url.pathname] : 'Not Found';
+    return new Response(request.method === 'HEAD' ? null : body, {
+      status: exists ? 200 : 404,
+      headers: { 'content-type': url.pathname.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8' },
+    });
+  } } };
+  const get = (path, accept, method = 'GET') => worker.fetch(new Request(origin + path, { method, headers: accept ? { accept } : undefined }), env);
+  return { get, lookups, worker, env };
+}
+
+test('Markdown-only GET uses the same build, mixed and HEAD stay HTML', async () => {
+  const { get } = runtime();
+  const html = await get('/', 'text/markdown, text/html');
+  assert.match(html.headers.get('content-type'), /^text\/html/);
+  assert.equal(await html.text(), docs['/index.html']);
+  const md = await get('/', 'TEXT/MARKDOWN');
+  assert.equal(md.headers.get('vary'), 'Accept');
+  assert.equal(md.headers.get('x-markdown-tokens'), '2');
+  assert.equal(await md.text(), docs['/index.md']);
+  const head = await get('/', 'text/markdown', 'HEAD');
+  assert.match(head.headers.get('content-type'), /^text\/html/);
+  assert.equal(await head.text(), '');
+  assert.equal(await (await get('/projects', 'text/markdown')).text(), docs['/projects/index.html']);
+  const writing = await get('/blog/', 'text/markdown');
+  assert.equal(await writing.text(), docs['/blog.md']);
+  assert.equal(writing.headers.get('x-writing-source'), null);
+});
+
+test('legacy redirect keeps raw query and unknown route types stay 404', async () => {
+  const { get, lookups } = runtime();
+  const hop = await get('/projects/obscura?x=%2f&x=2', 'text/markdown');
+  assert.equal(hop.status, 308);
+  assert.equal(hop.headers.get('location'), '/projects/ps5-agent-remote/?x=%2f&x=2');
+  assert.deepEqual(lookups, []);
+  const missing = await get('/not-a-route');
+  assert.equal(missing.status, 404);
+  assert.equal(await missing.text(), docs['/404.html']);
+  for (const [path, type, body] of [['/missing.md', 'text/markdown', docs['/404.html']], ['/api/missing', 'text/plain', 'Not Found'], ['/_astro/missing.js', 'text/html', docs['/404.html']]]) {
+    const response = await get(path);
+    assert.equal(response.status, 404);
+    assert.ok(response.headers.get('content-type').startsWith(type), path);
+    assert.equal(await response.text(), body, path);
+  }
+});
+
+test('agent tool dispatch reads the bound index and twin', async () => {
+  const { worker, env, lookups } = runtime();
+  const call = async (name, args) => (await worker.fetch(new Request(origin + '/api/mcp', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+  }), env)).json();
+  assert.equal((await call('list_projects')).result.content[0].text, 'No projects match that filter.');
+  assert.equal((await call('read_page', { path: '/' })).result.content[0].text, docs['/index.md']);
+  assert.match((await call('read_page', { path: '//invalid.example/' })).result.content[0].text, /must be a page on this site/);
+  assert.deepEqual(lookups, ['/api/content.json', '/index.md']);
+});
