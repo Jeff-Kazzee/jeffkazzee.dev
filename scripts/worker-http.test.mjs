@@ -192,10 +192,18 @@ for (const mode of ['live', 'cold', 'timeout']) {
     if (mode === 'live') assert.match(page, /\/p\/worker-feed-fixture/);
     else assert.equal(page, await dist('blog/index.html'));
     if (mode === 'timeout') assert.ok(elapsed >= 1800 && elapsed < 7500, `timeout response ${elapsed}ms`);
-    for (const path of ['/blog', '/blog/', '/api/writing']) {
+    for (const accept of ['text/html', 'text/markdown']) {
+      const alias = await requestWith(go, '/api/writing/', accept);
+      assert.equal(alias.status, 200, `GET /api/writing/ (${accept})`);
+      assert.equal(alias.headers.get('content-type'), html);
+      assert.equal(alias.headers.get('x-writing-source'), response.headers.get('x-writing-source'));
+      assert.equal(await alias.text(), page);
+    }
+    for (const path of ['/blog', '/blog/', '/api/writing', '/api/writing/']) {
       const head = await requestWith(go, path, 'text/markdown', 'HEAD');
       assert.equal(head.status, 200, path);
       assert.equal(head.headers.get('content-type'), html);
+      assert.equal(head.headers.get('x-writing-source'), response.headers.get('x-writing-source'));
       assert.equal(await head.text(), '');
       const post = await go(path, { method: 'POST' });
       assert.equal(post.status, 405, path);
@@ -208,7 +216,7 @@ for (const mode of ['live', 'cold', 'timeout']) {
       assert.equal(res.headers.get('x-writing-source'), md ? null : mode === 'live' ? 'live-feed' : 'fallback');
       assert.equal(await res.text(), md ? await dist('blog.md') : page);
     }
-    t.diagnostic(`Writing ${mode}: 200 ${response.headers.get('x-writing-source')}, ${Math.round(elapsed)} ms, sha256 ${sha(page)}; alias HEAD/405 and Markdown isolation`);
+    t.diagnostic(`Writing ${mode}: 200 ${response.headers.get('x-writing-source')}, ${Math.round(elapsed)} ms, sha256 ${sha(page)}; /api/writing/ HTML and Markdown Accept both 200 HTML, HEAD empty, POST 405/Allow; /blog/ Markdown isolated`);
     if (mode === 'live' && process.env.WORKER_BASELINE) {
       const baseline = JSON.parse(await readFile(process.env.WORKER_BASELINE, 'utf8'));
       for (const item of baseline.cases) {

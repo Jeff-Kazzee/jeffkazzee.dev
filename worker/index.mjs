@@ -5,7 +5,7 @@ import { handleMcp } from '../src/lib/mcp-server.mjs';
 import { applyPolicy, HTML, legacyRedirect, MARKDOWN, PLAIN, REVALIDATE } from './http-policy.mjs';
 import { createWritingHandler } from './writing.mjs';
 
-const writingPaths = new Set(['/blog', '/blog/', '/api/writing']);
+const writingPaths = new Set(['/blog', '/blog/', '/api/writing', '/api/writing/']);
 const directFiles = /^\/(?:_astro(?:\/|$)|images\/|favicon|\.well-known\/|api\/)|\.[^/]+$/i;
 
 function assetUrl(origin, pathname) {

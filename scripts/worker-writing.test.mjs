@@ -12,15 +12,17 @@ function harness() {
     async match(key) { if (brokenCache) throw new Error('cache unavailable'); return store.get(key.url)?.clone(); },
     async put(key, value) { if (brokenCache) throw new Error('cache unavailable'); store.set(key.url, value.clone()); },
   };
-  const writing = createWritingHandler({ now: () => clock, cache, fetchImpl: async () => {
-    calls++;
-    return input === false ? new Response('failed', { status: 503 }) : new Response(feed(input));
-  } });
   const read = async url => url.pathname === '/blog/index.html' ? new Response(template) : Response.json({ posts: [] });
   const ctx = { waitUntil: promise => background.push(promise) };
-  const call = (path = '/blog/', method = 'GET', revision = 'one') => writing(new Request(base + path, { method }), { WORKER_VERSION: { id: revision } }, ctx, read);
+  function newIsolate() {
+    const writing = createWritingHandler({ now: () => clock, cache, fetchImpl: async () => {
+      calls++;
+      return input === false ? new Response('failed', { status: 503 }) : new Response(feed(input));
+    } });
+    return (path = '/blog/', method = 'GET', revision = 'one') => writing(new Request(base + path, { method }), { WORKER_VERSION: { id: revision } }, ctx, read);
+  }
   const drain = async () => Promise.all(background.splice(0));
-  return { call, drain, setClock: t => { clock = t; }, setInput: i => { input = i; }, failCache: () => { brokenCache = true; }, calls: () => calls, store };
+  return { call: newIsolate(), newIsolate, drain, setClock: t => { clock = t; }, setInput: i => { input = i; }, failCache: () => { brokenCache = true; }, calls: () => calls, store };
 }
 
 test('Writing serves fresh and stale HTML, refreshes once, isolates revisions', async () => {
@@ -78,4 +80,47 @@ test('Writing fails closed when build inputs are missing', async () => {
   const response = await writing(new Request(base + '/blog/'), {}, undefined, async () => new Response('missing', { status: 404 }));
   assert.equal(response.status, 503);
   assert.equal(fetched, false);
+});
+
+test('Repeated 503s in a cold isolate cannot replace shared last-good HTML before its original expiry', async t => {
+  const h = harness();
+  const cold = h.newIsolate();
+  h.setClock(1);
+  const live = await h.call();
+  const lastGood = await live.text();
+  assert.equal(live.headers.get('x-writing-source'), 'live-feed');
+  assert.match(lastGood, /\/p\/first/);
+  const [sharedKey, sharedEntry] = [...h.store][0];
+
+  h.setInput(false);
+  h.setClock(300_002);
+  assert.equal(await (await cold()).text(), lastGood);
+  await h.drain();
+  assert.equal(h.calls(), 2, 'first 503 from cold isolate');
+  h.setClock(300_003);
+  const duringFirstBackoff = await cold();
+  assert.equal(duringFirstBackoff.headers.get('x-writing-source'), 'fallback');
+  assert.equal(await duringFirstBackoff.text(), lastGood);
+  await h.drain();
+  assert.equal(h.calls(), 2, 'no retry during first backoff');
+
+  h.setClock(330_003);
+  const retry = await cold();
+  const duringRetry = await retry.text();
+  await h.drain();
+  t.diagnostic(`t=330003: body=${duringRetry === lastGood ? 'last-good' : 'replaced'}; upstream calls=${h.calls()}`);
+  assert.equal(duringRetry, lastGood, 'second 503 must not replace last-good at t=330003');
+  assert.equal(retry.headers.get('x-writing-source'), 'fallback');
+  assert.equal(h.calls(), 3, 'second 503 from cold isolate');
+  assert.equal(h.store.get(sharedKey), sharedEntry, 'failure did not rewrite the original shared entry');
+
+  h.setClock(360_000);
+  const lastMillisecond = await cold();
+  assert.equal(lastMillisecond.headers.get('x-writing-source'), 'fallback');
+  assert.equal(await lastMillisecond.text(), lastGood);
+  h.setClock(360_001);
+  const expired = await cold();
+  assert.equal(expired.headers.get('x-writing-source'), 'fallback');
+  assert.equal(await expired.text(), template, 'cold handler cannot serve shared bytes at their original expiry');
+  t.diagnostic('t=360000: last-good; t=360001: built fallback at the exact 360s boundary');
 });

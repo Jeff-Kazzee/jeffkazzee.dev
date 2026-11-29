@@ -11,6 +11,11 @@ function render(result, head) {
   });
 }
 
+function retryKey(key, storedAt) {
+  // A late failure for an older snapshot must not suppress refresh of a newer one.
+  return new Request(`${key.url}/retry/${storedAt ?? 'cold'}`);
+}
+
 export function createWritingHandler({ now = Date.now, fetchImpl = fetch, cache: testCache } = {}) {
   let page;
   const refreshes = new Map();
@@ -23,40 +28,43 @@ export function createWritingHandler({ now = Date.now, fetchImpl = fetch, cache:
       if (!template.ok || !content.ok) throw new Error('Writing assets are missing');
       const [html, { posts }] = await Promise.all([template.text(), content.json()]);
       if (!Array.isArray(posts)) throw new Error('Missing Writing posts');
-      return createWritingPage({ template: html, localPosts: posts, fetchImpl, now });
+      return { template: html, renderPage: createWritingPage({ template: html, localPosts: posts, fetchImpl, now }) };
     })().catch(error => { page = undefined; throw error; });
     return page;
   }
 
-  async function match(cache, key) {
+  async function match(cache, key, maxAge) {
     try {
       const hit = await cache.match(key);
       if (!hit) return null;
-      const storedAt = hit.headers.get('x-writing-stored-at');
-      const source = hit.headers.get('x-writing-source');
-      if (storedAt === null || !Number.isFinite(Number(storedAt)) || !['live-feed', 'fallback'].includes(source)) return null;
-      const fresh = source === 'live-feed';
-      const age = Math.max(0, now() - Number(storedAt));
-      if (age >= (fresh ? FRESH_MS + STALE_MS : FALLBACK_MS)) return null;
-      return { html: await hit.text(), fresh, stale: fresh && age >= FRESH_MS };
+      const stamp = hit.headers.get('x-writing-stored-at');
+      if (stamp === null || !Number.isFinite(Number(stamp))) return null;
+      const storedAt = Number(stamp);
+      const age = Math.max(0, now() - storedAt);
+      if (age >= maxAge) return null;
+      return { html: await hit.text(), storedAt, age };
     } catch {
       return null; // Cache outages must not turn a good page into an error.
     }
   }
 
-  function refresh(cache, key, origin, read, stale) {
+  function refresh(cache, key, origin, read, staleAt) {
     let pending = refreshes.get(key.url);
     if (pending) return pending;
     pending = (async () => {
-      const renderPage = await loadPage(origin, read);
-      let result = await renderPage();
-      // A different isolate may be refreshing this key with no warm feed state.
-      if (!result.fresh && stale) result = { html: stale.html, fresh: false };
-      const ttl = (result.fresh ? FRESH_MS + STALE_MS : FALLBACK_MS) / 1000;
+      const { template, renderPage } = await loadPage(origin, read);
+      const result = await renderPage();
+      // Failure updates only retry state. Keep the original shared bytes and
+      // their deadline; a cold fallback record must not republish old warm HTML.
+      const entryKey = result.fresh ? key : retryKey(key, staleAt);
+      const body = result.fresh ? result.html : staleAt === undefined ? template : null;
+      // Keep a snapshot's failure marker for its stale window, even after
+      // the shorter retry delay ends. The marker alone cannot serve stale bytes.
+      const ttl = (result.fresh ? FRESH_MS + STALE_MS : staleAt === undefined ? FALLBACK_MS : STALE_MS) / 1000;
       try {
-        await cache.put(key, new Response(result.html, { headers: {
+        await cache.put(entryKey, new Response(body, { headers: {
           'content-type': HTML, 'cache-control': `public, max-age=${ttl}`,
-          'x-writing-source': result.fresh ? 'live-feed' : 'fallback', 'x-writing-stored-at': String(now()),
+          'x-writing-stored-at': String(now()),
         } }));
       } catch {
         // Still return the rendered page if the cache rejected the write.
@@ -78,14 +86,20 @@ export function createWritingHandler({ now = Date.now, fetchImpl = fetch, cache:
         // Only this renderer uses the key. Markdown and RPC never enter it.
         // The aliases and queries share a body; path-specific headers are applied after reading it.
         const key = new Request(new URL(`/.worker-cache/writing/${encodeURIComponent(version)}`, origin));
-        const hit = await match(cache, key);
+        const hit = await match(cache, key, FRESH_MS + STALE_MS);
         if (hit) {
-          if (hit.stale && !head && ctx) ctx.waitUntil(refresh(cache, key, origin, read, hit).catch(() => {}));
-          return render(hit, head);
+          if (hit.age < FRESH_MS) return render({ html: hit.html, fresh: true }, head);
+          const failure = await match(cache, retryKey(key, hit.storedAt), STALE_MS);
+          if ((!failure || failure.age >= FALLBACK_MS) && !head && ctx) {
+            ctx.waitUntil(refresh(cache, key, origin, read, hit.storedAt).catch(() => {}));
+          }
+          return render({ html: hit.html, fresh: !failure }, head);
         }
+        const fallback = await match(cache, retryKey(key), FALLBACK_MS);
+        if (fallback) return render({ html: fallback.html, fresh: false }, head);
         if (!head) return render(await refresh(cache, key, origin, read), false);
       }
-      const renderPage = await loadPage(origin, read);
+      const { renderPage } = await loadPage(origin, read);
       return render(await renderPage(), head);
     } catch {
       return new Response(head ? null : 'Writing is temporarily unavailable\n', { status: 503, headers: { 'content-type': PLAIN, 'cache-control': 'no-store' } });
