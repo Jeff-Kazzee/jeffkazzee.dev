@@ -5,7 +5,8 @@ import { handleMcp } from '../src/lib/mcp-server.mjs';
 import { applyPolicy, HTML, legacyRedirect, MARKDOWN, PLAIN, REVALIDATE } from './http-policy.mjs';
 import { createWritingHandler } from './writing.mjs';
 
-const writingPaths = new Set(['/blog', '/blog/', '/api/writing', '/api/writing/']);
+const writingPages = new Set(['/blog', '/blog/']);
+const writingApiPaths = new Set(['/api/writing', '/api/writing/']);
 const directFiles = /^\/(?:_astro(?:\/|$)|images\/|favicon|\.well-known\/|api\/)|\.[^/]+$/i;
 
 function assetUrl(origin, pathname) {
@@ -62,20 +63,24 @@ export function createWorker(options = {}) {
   return {
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
+      const { pathname } = url;
       const head = request.method === 'HEAD';
+      const writingPage = writingPages.has(pathname);
       const hop = legacyRedirect(url, request);
       if (hop) return hop;
       const read = assetReader(env.ASSETS, url.origin);
       let response;
-      if (url.pathname === MCP_ENDPOINT) response = await handleMcp(request, url.origin, read);
-      else if (url.pathname === A2A_ENDPOINT) response = await handleA2a(request, url.origin, read);
+      if (pathname === MCP_ENDPOINT) response = await handleMcp(request, url.origin, read);
+      else if (pathname === A2A_ENDPOINT) response = await handleA2a(request, url.origin, read);
       else {
-        response = await negotiate(request, url, read);
-        if (!response) response = writingPaths.has(url.pathname)
+        const negotiated = await negotiate(request, url, read);
+        // Vercel does not add the static wildcard to negotiated Markdown.
+        if (negotiated) return applyPolicy(pathname, negotiated, { defaultCors: false });
+        response = writingPage || writingApiPaths.has(pathname)
           ? await writing(request, env, ctx, read)
           : await serveStatic(request, url, env.ASSETS, read);
       }
-      return applyPolicy(url.pathname, response, head);
+      return applyPolicy(pathname, response, { head, defaultCors: !(writingPage && response.ok) });
     },
   };
 }

@@ -14,11 +14,11 @@ function routePattern(source) {
 const policies = vercel.headers.map(({ source, headers }) => [routePattern(source), headers]);
 const redirects = vercel.redirects.map(({ source, destination, permanent }) => [routePattern(source), destination, permanent]);
 
-export function applyPolicy(pathname, response, head = false) {
+export function applyPolicy(pathname, response, { head = false, defaultCors = true } = {}) {
   const headers = new Headers(response.headers);
   if (!headers.has('cache-control')) headers.set('cache-control', REVALIDATE);
   // Vercel's public assets also carry this by default. Keep handler preflights.
-  if (!headers.has('access-control-allow-origin')) headers.set('access-control-allow-origin', '*');
+  if (defaultCors && !headers.has('access-control-allow-origin')) headers.set('access-control-allow-origin', '*');
   for (const [matches, entries] of policies) {
     if (!matches.test(pathname)) continue;
     for (const { key, value } of entries) {

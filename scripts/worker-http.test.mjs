@@ -217,6 +217,49 @@ for (const mode of ['live', 'cold', 'timeout']) {
       assert.equal(await res.text(), md ? await dist('blog.md') : page);
     }
     t.diagnostic(`Writing ${mode}: 200 ${response.headers.get('x-writing-source')}, ${Math.round(elapsed)} ms, sha256 ${sha(page)}; /api/writing/ HTML and Markdown Accept both 200 HTML, HEAD empty, POST 405/Allow; /blog/ Markdown isolated`);
+    if (mode === 'live') await t.test('CORS follows the served representation, not just Accept or the Writing handler', async () => {
+      const cases = [
+        ['/', 'text/html', '*'],
+        ['/', 'text/markdown', null],
+        ['/', 'text/markdown, text/html', '*'],
+        ['/blog', 'text/html', null],
+        ['/blog/', 'text/html', null],
+        ['/blog/', 'text/markdown', null],
+        ['/blog/', 'text/markdown, text/html', null],
+        ['/blog/index.html', 'text/html', '*'],
+        ['/api/writing', 'text/html', '*'],
+        ['/api/writing/', 'text/markdown', '*'],
+        ['/index.md', 'text/markdown', '*'],
+        ['/offline/', 'text/markdown', '*'], // No Markdown twin: serve static HTML.
+      ];
+      const origin = 'https://example.com';
+      for (const [path, accept, cors] of cases) {
+        for (const sendOrigin of [false, true]) {
+          const label = `${path} Accept=${accept} Origin=${sendOrigin}`;
+          const result = await go(path, { headers: sendOrigin ? { accept, origin } : { accept } });
+          assert.equal(result.status, 200, label);
+          assert.equal(result.headers.get('access-control-allow-origin'), cors, label);
+          assert.match(result.headers.get('vary'), /(?:^|,\s*)Accept(?:,|$)/i, label);
+          await result.text();
+        }
+      }
+      for (const path of ['/blog', '/blog/', '/api/writing', '/api/writing/']) {
+        const head = await go(path, { method: 'HEAD', headers: { origin } });
+        assert.equal(head.status, 200, path);
+        assert.equal(head.headers.get('access-control-allow-origin'), path.startsWith('/api/') ? '*' : null, path);
+        assert.equal(await head.text(), '', path);
+        const post = await go(path, { method: 'POST', headers: { origin } });
+        assert.equal(post.status, 405, path);
+        assert.equal(post.headers.get('allow'), 'GET, HEAD', path);
+        assert.equal(post.headers.get('access-control-allow-origin'), '*', path);
+      }
+      for (const path of ['/api/mcp', '/api/a2a']) {
+        const result = await go(path, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST' } });
+        assert.equal(result.status, 204, path);
+        assert.equal(result.headers.get('access-control-allow-origin'), '*', path);
+        assert.equal(result.headers.get('access-control-allow-methods'), 'POST, OPTIONS', path);
+      }
+    });
     if (mode === 'live' && process.env.WORKER_BASELINE) {
       const baseline = JSON.parse(await readFile(process.env.WORKER_BASELINE, 'utf8'));
       for (const item of baseline.cases) {
