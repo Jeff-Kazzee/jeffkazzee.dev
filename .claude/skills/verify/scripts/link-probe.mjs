@@ -34,10 +34,10 @@ async function once(url, fetch) {
 // and a link that is really down still does. The wait is Retry-After in seconds
 // when the server sends it, else 1 s, 2 s, then 4 s, never more than 10 s.
 // GitHub's 503s seen from the Linveo server cleared within a few seconds.
-export async function probe(url, { fetch = globalThis.fetch, sleep = pause, rounds = 4 } = {}) {
+export async function probe(url, { fetch = globalThis.fetch, sleep = pause } = {}) {
   for (let round = 1; ; round++) {
     const { status, retryAfter } = await once(url, fetch);
-    if (!is5xx(status) || round === rounds) return status;
+    if (!is5xx(status) || round === 4) return status;
     const seconds = Number(retryAfter);
     const wait = retryAfter && Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : 1000 * 2 ** (round - 1);
     await sleep(Math.min(wait, 10000));

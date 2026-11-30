@@ -57,10 +57,18 @@ test('Retry-After seconds set the wait, capped at ten seconds', async () => {
 });
 
 test('4xx, 999 and network failures are not retried', async () => {
-  const url = 'https://linkedin.example/';
-  const { fetch, calls } = scripted({ [url]: [999] });
-  assert.equal(await probe(url, { fetch, sleep }), 999);
-  assert.equal(calls.length, 2);
+  waits.length = 0;
+  for (const status of [404, 999]) {
+    const url = `https://s${status}.example/`;
+    const { fetch, calls } = scripted({ [url]: [status] });
+    assert.equal(await probe(url, { fetch, sleep }), status);
+    assert.equal(calls.length, 2);
+  }
+  let tries = 0;
+  const refused = async () => { tries++; throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }); };
+  assert.equal(await probe('https://gone.example/', { fetch: refused, sleep }), 'network ECONNREFUSED');
+  assert.equal(tries, 2);
+  assert.deepEqual(waits, []);
 });
 
 test('github.com links are probed one at a time while other hosts run in parallel', async () => {
