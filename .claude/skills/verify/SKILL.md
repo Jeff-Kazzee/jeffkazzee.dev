@@ -77,7 +77,10 @@ node .claude/skills/verify/scripts/browser.mjs "$PWD" 4410 4411 <state-folder> <
 every built page, external links, the budget, the CSP `connect-src` allowlist
 against the origins client code sends to, and byte parity of every page with
 live production. A10 fails when the bundle carries the Sentry SDK but no ingest
-origin is found.
+origin is found. A8 probes external links through `link-probe.mjs`. A 5xx gets
+up to four rounds with a backoff before it counts, and `github.com` links go
+one at a time, because GitHub answers a parallel burst from a CI runner with
+503.
 
 `browser.mjs` covers A1 to A6 and A12 in headless Chrome over the DevTools
 protocol. It clicks the nav the way a visitor does (`nav[aria-label="Main"] a`
