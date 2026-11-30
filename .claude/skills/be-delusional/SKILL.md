@@ -26,8 +26,11 @@ this conversation. If there is none, ask for the task in one line and stop.
 Ground the target in real numbers before you escalate. Read only what the task
 touches:
 
-- Page weight: `node scripts/check-budget.mjs`. The home page budget is under
-  60 KB gzipped (row A9 in `.claude/skills/verify/acceptance.md`).
+- Page weight: `node scripts/check-budget.mjs` on a built `dist/`. It prints
+  four home page lines (`code` for HTML, CSS and JS gzipped, `fonts`,
+  `heroPhone` and `total`), each against its limit. Name the line the task
+  escalates. Row A9 in `.claude/skills/verify/acceptance.md` holds `code`
+  under 60 KB.
 - Build and tests: the `build` script in `package.json`, and the
   `scripts/*.test.mjs` suites.
 - Visitor behaviour: the journeys in `.claude/skills/verify/acceptance.md`.
@@ -69,22 +72,25 @@ Answer these four briefly before you rewrite:
      origins, canonical URLs, feed parsing), then prove each one or produce a
      concrete counterexample.
 3. **The hard invariant.** What must stay true so the push cannot cheat? The
-   default for this site is that every row in `acceptance.md` still passes, live
-   pages, URLs and canonicals are unchanged, and the gates above hold. Add the
-   invariant that is specific to the task.
+   default for this site is that every row in `acceptance.md` still passes,
+   URLs and canonicals stay the same, and the gates above hold. Pages the task
+   does not mean to change stay byte-identical to live (A11). The prompt has
+   to name every page it means to change, so the verifier can tell an intended
+   `CHANGED` line from a regression. Add the invariant that is specific to the
+   task, including the one that stops a counter from being gamed (such as
+   loosening `check-budget.mjs` or moving bytes out of what it counts).
 4. **The proof bar.** What objective result proves success? The default is
    `.claude/skills/verify/scripts/run-all.sh` printing `VERIFY_RESULT=pass` on
    the exact PR head, run by a session that did not build the change, plus a
-   green `CI` `check` job on that head. Add the
-   task's own metric, such as before and after budget output, a diff stat or
+   green `CI` `check` job on that head. Add the task's own metric, such as before and after budget output, a diff stat or
    test counts. Also name the **honest floor**: if a real wall stops the full
    target, what evidence shows the true ceiling, so the agent stops with a
    verified win instead of a faked one?
 
 ## Rewrite
 
-Put the new prompt in one fenced block the user can copy or run. Keep it short
-and in the user's voice. It must include:
+Put the new prompt in one fenced block the user can copy or run, in the
+user's voice and no longer than its required parts need. It must include:
 
 - the target, as a number or with "every" or "all"
 - the baseline it is measured from
