@@ -16,12 +16,15 @@ const redirects = vercel.redirects.map(({ source, destination, permanent }) => [
 
 export function applyPolicy(pathname, response, { head = false, defaultCors = true } = {}) {
   const headers = new Headers(response.headers);
+  const apiJsonNotFound = pathname.startsWith('/api/') && response.status === 404 && headers.get('content-type') === 'application/json';
   if (!headers.has('cache-control')) headers.set('cache-control', REVALIDATE);
   // Vercel's public assets also carry this by default. Keep handler preflights.
   if (defaultCors && !headers.has('access-control-allow-origin')) headers.set('access-control-allow-origin', '*');
   for (const [matches, entries] of policies) {
     if (!matches.test(pathname)) continue;
     for (const { key, value } of entries) {
+      // A missing API path can end in .md without representing a Markdown file.
+      if (apiJsonNotFound && key.toLowerCase() === 'content-type') continue;
       if (key.toLowerCase() !== 'vary') headers.set(key, value);
       else {
         const current = (headers.get('vary') ?? '').split(',').map(item => item.trim()).filter(Boolean);

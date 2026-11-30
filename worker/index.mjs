@@ -47,9 +47,16 @@ async function serveStatic(request, url, assets, read) {
   if (asset.status === 404 && !pathname.endsWith('/') && !directFiles.test(pathname)) asset = await fetchFile(indexPath);
   if (asset.status !== 404) return asset;
 
-  const wantsHtml = request.headers.get('accept')?.includes('text/html');
-  if (pathname.startsWith('/api/') && !wantsHtml) {
-    return new Response('Not Found', { status: 404, headers: { 'content-type': PLAIN } });
+  const accept = request.headers.get('accept');
+  if (pathname.startsWith('/api/')) {
+    // Vercel checks for lowercase "json" before HTML, regardless of q-value.
+    if (accept?.includes('json')) {
+      const body = request.method === 'HEAD' ? null : '{"error": {"code": "404", "message": "The page could not be found"}}';
+      return new Response(body, { status: 404, headers: { 'content-type': 'application/json' } });
+    }
+    if (!accept?.includes('text/html')) {
+      return new Response('Not Found', { status: 404, headers: { 'content-type': PLAIN } });
+    }
   }
   const notFound = request.method === 'HEAD' ? null : await read(assetUrl(url.origin, '/404.html'));
   return new Response(notFound?.ok ? notFound.body : request.method === 'HEAD' ? null : 'Not Found', {

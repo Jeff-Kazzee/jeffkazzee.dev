@@ -132,6 +132,44 @@ test('configured Worker serves built representations, redirects, 404s, RPC and d
       assert.equal((await rpc(go, path, 'unknown', {}, 404)).error.code, -32601);
     }
   });
+  await t.test('Missing API paths serve the requested 404 representation', async () => {
+    const json = 'application/json';
+    const plain = 'text/plain; charset=utf-8';
+    const missing = '{"error": {"code": "404", "message": "The page could not be found"}}';
+    const cases = [
+      ['/api/hosting40-missing', json, json, missing],
+      ['/api/hosting40-missing', 'text/html, application/json', json, missing],
+      ['/api/hosting40-missing', 'application/json;q=0', json, missing],
+      ['/api/hosting40-missing', 'application/problem+json', json, missing],
+      ['/api/hosting40-missing.md', json, json, missing],
+      ['/api/hosting40-missing', 'Application/JSON', plain, 'Not Found'],
+      ['/api/hosting40-missing', 'text/html, Application/JSON', html, await dist('404.html')],
+      ['/api/hosting40-missing', 'text/html', html, await dist('404.html')],
+      ['/api/hosting40-missing', 'text/plain', plain, 'Not Found'],
+      ['/api/mcp/', json, json, missing],
+      ['/api/a2a/', json, json, missing],
+    ];
+    for (const [path, accept, type, body] of cases) {
+      for (const method of ['GET', 'HEAD']) {
+        const label = `${method} ${path} Accept=${accept}`;
+        const response = await requestWith(go, path, accept, method);
+        assert.equal(response.status, 404, label);
+        assert.equal(response.headers.get('content-type'), type, label);
+        assert.match(response.headers.get('vary'), /(?:^|,\s*)Accept(?:,|$)/i, label);
+        assert.equal(response.headers.get('cache-control'), revalidate, label);
+        assert.equal(response.headers.get('access-control-allow-origin'), '*', label);
+        assert.equal(await response.text(), method === 'HEAD' ? '' : body, label);
+      }
+    }
+    const asset = await requestWith(go, '/api/content.json', json);
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get('access-control-allow-origin'), '*');
+    assert.equal(await asset.text(), await dist('api/content.json'));
+    const post = await requestWith(go, '/api/hosting40-missing', json, 'POST');
+    assert.equal(post.status, 405);
+    assert.equal(post.headers.get('allow'), 'GET, HEAD');
+    assert.equal(await post.text(), '');
+  });
   await t.test('discovery and response policy survive the real assets binding', async () => {
     const home = await go('/');
     assert.equal(home.headers.get('cache-control'), revalidate);
