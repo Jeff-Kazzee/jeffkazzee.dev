@@ -14,9 +14,14 @@ function routePattern(source) {
 const policies = vercel.headers.map(({ source, headers }) => [routePattern(source), headers]);
 const redirects = vercel.redirects.map(({ source, destination, permanent }) => [routePattern(source), destination, permanent]);
 
+export function isApiPath(pathname) {
+  return pathname === '/api' || pathname.startsWith('/api/');
+}
+
 export function applyPolicy(pathname, response, { head = false, defaultCors = true } = {}) {
   const headers = new Headers(response.headers);
-  const apiJsonNotFound = pathname.startsWith('/api/') && response.status === 404 && headers.get('content-type') === 'application/json';
+  const apiNotFound = isApiPath(pathname) && response.status === 404;
+  if (pathname === '/api/content.json' && response.ok) headers.set('content-type', 'application/json; charset=utf-8');
   if (!headers.has('cache-control')) headers.set('cache-control', REVALIDATE);
   // Vercel's public assets also carry this by default. Keep handler preflights.
   if (defaultCors && !headers.has('access-control-allow-origin')) headers.set('access-control-allow-origin', '*');
@@ -24,7 +29,7 @@ export function applyPolicy(pathname, response, { head = false, defaultCors = tr
     if (!matches.test(pathname)) continue;
     for (const { key, value } of entries) {
       // A missing API path can end in .md without representing a Markdown file.
-      if (apiJsonNotFound && key.toLowerCase() === 'content-type') continue;
+      if (apiNotFound && key.toLowerCase() === 'content-type') continue;
       if (key.toLowerCase() !== 'vary') headers.set(key, value);
       else {
         const current = (headers.get('vary') ?? '').split(',').map(item => item.trim()).filter(Boolean);

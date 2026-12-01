@@ -2,12 +2,13 @@ import { A2A_ENDPOINT, MCP_ENDPOINT } from '../src/data/agent-surface.mjs';
 import { twinUrl } from '../src/lib/agent-answers.mjs';
 import { handleA2a } from '../src/lib/a2a-server.mjs';
 import { handleMcp } from '../src/lib/mcp-server.mjs';
-import { applyPolicy, HTML, legacyRedirect, MARKDOWN, PLAIN, REVALIDATE } from './http-policy.mjs';
+import { applyPolicy, HTML, isApiPath, legacyRedirect, MARKDOWN, PLAIN, REVALIDATE } from './http-policy.mjs';
 import { createWritingHandler } from './writing.mjs';
 
 const writingPages = new Set(['/blog', '/blog/']);
 const writingApiPaths = new Set(['/api/writing', '/api/writing/']);
 const directFiles = /^\/(?:_astro(?:\/|$)|images\/|favicon|\.well-known\/|api\/)|\.[^/]+$/i;
+const isDirectFile = pathname => pathname === '/api' || directFiles.test(pathname);
 
 function assetUrl(origin, pathname) {
   const url = new URL(origin);
@@ -25,7 +26,7 @@ function assetReader(assets, origin) {
 
 async function negotiate(request, url, read) {
   const accept = request.headers.get('accept')?.toLowerCase();
-  if (request.method !== 'GET' || !accept?.includes('text/markdown') || accept.includes('text/html') || directFiles.test(url.pathname)) return null;
+  if (request.method !== 'GET' || !accept?.includes('text/markdown') || accept.includes('text/html') || isDirectFile(url.pathname)) return null;
   const target = twinUrl(url.pathname, url.origin);
   if (!target) return null;
   const asset = await read(target);
@@ -43,12 +44,12 @@ async function serveStatic(request, url, assets, read) {
   }
   const fetchFile = (path) => assets.fetch(new Request(assetUrl(url.origin, path), request));
   const indexPath = `${pathname.replace(/\/+$/, '')}/index.html`;
-  let asset = await fetchFile(pathname.endsWith('/') && !directFiles.test(pathname) ? indexPath : pathname);
-  if (asset.status === 404 && !pathname.endsWith('/') && !directFiles.test(pathname)) asset = await fetchFile(indexPath);
+  let asset = await fetchFile(pathname.endsWith('/') && !isDirectFile(pathname) ? indexPath : pathname);
+  if (asset.status === 404 && !pathname.endsWith('/') && !isDirectFile(pathname)) asset = await fetchFile(indexPath);
   if (asset.status !== 404) return asset;
 
   const accept = request.headers.get('accept');
-  if (pathname.startsWith('/api/')) {
+  if (isApiPath(pathname)) {
     // Vercel checks for lowercase "json" before HTML, regardless of q-value.
     if (accept?.includes('json')) {
       const body = request.method === 'HEAD' ? null : '{"error": {"code": "404", "message": "The page could not be found"}}';
@@ -87,7 +88,8 @@ export function createWorker(options = {}) {
           ? await writing(request, env, ctx, read)
           : await serveStatic(request, url, env.ASSETS, read);
       }
-      return applyPolicy(pathname, response, { head, defaultCors: !(writingPage && response.ok) });
+      const bareApiNotFound = pathname === '/api' && response.status === 404;
+      return applyPolicy(pathname, response, { head, defaultCors: !bareApiNotFound && !(writingPage && response.ok) });
     },
   };
 }

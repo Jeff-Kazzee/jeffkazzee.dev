@@ -142,6 +142,14 @@ test('configured Worker serves built representations, redirects, 404s, RPC and d
       ['/api/hosting40-missing', 'application/json;q=0', json, missing],
       ['/api/hosting40-missing', 'application/problem+json', json, missing],
       ['/api/hosting40-missing.md', json, json, missing],
+      ['/api/hosting40-missing.md', 'text/html', html, await dist('404.html')],
+      ['/api/hosting40-missing.md', 'text/markdown', plain, 'Not Found'],
+      ['/api', json, json, missing],
+      ['/api', 'text/html', html, await dist('404.html')],
+      ['/api', 'text/markdown', plain, 'Not Found'],
+      ['/api/', json, json, missing],
+      ['/api/', 'text/html', html, await dist('404.html')],
+      ['/api/', 'text/markdown', plain, 'Not Found'],
       ['/api/hosting40-missing', 'Application/JSON', plain, 'Not Found'],
       ['/api/hosting40-missing', 'text/html, Application/JSON', html, await dist('404.html')],
       ['/api/hosting40-missing', 'text/html', html, await dist('404.html')],
@@ -157,14 +165,18 @@ test('configured Worker serves built representations, redirects, 404s, RPC and d
         assert.equal(response.headers.get('content-type'), type, label);
         assert.match(response.headers.get('vary'), /(?:^|,\s*)Accept(?:,|$)/i, label);
         assert.equal(response.headers.get('cache-control'), revalidate, label);
-        assert.equal(response.headers.get('access-control-allow-origin'), '*', label);
+        assert.equal(response.headers.get('access-control-allow-origin'), path === '/api' ? null : '*', label);
         assert.equal(await response.text(), method === 'HEAD' ? '' : body, label);
       }
     }
-    const asset = await requestWith(go, '/api/content.json', json);
-    assert.equal(asset.status, 200);
-    assert.equal(asset.headers.get('access-control-allow-origin'), '*');
-    assert.equal(await asset.text(), await dist('api/content.json'));
+    const contentIndex = await dist('api/content.json');
+    for (const method of ['GET', 'HEAD']) {
+      const asset = await requestWith(go, '/api/content.json', 'text/markdown', method);
+      assert.equal(asset.status, 200);
+      assert.equal(asset.headers.get('content-type'), 'application/json; charset=utf-8');
+      assert.equal(asset.headers.get('access-control-allow-origin'), '*');
+      assert.equal(await asset.text(), method === 'GET' ? contentIndex : '');
+    }
     const post = await requestWith(go, '/api/hosting40-missing', json, 'POST');
     assert.equal(post.status, 405);
     assert.equal(post.headers.get('allow'), 'GET, HEAD');

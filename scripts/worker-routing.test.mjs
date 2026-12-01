@@ -20,7 +20,8 @@ function runtime(extra = {}) {
     const body = exists ? docs[url.pathname] : 'Not Found';
     return new Response(request.method === 'HEAD' ? null : body, {
       status: exists ? 200 : 404,
-      headers: { 'content-type': url.pathname.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8' },
+      headers: { 'content-type': url.pathname.endsWith('.html') ? 'text/html; charset=utf-8'
+        : url.pathname.endsWith('.json') ? 'application/json' : 'text/plain; charset=utf-8' },
     });
   } } };
   const get = (path, accept, method = 'GET') => worker.fetch(new Request(origin + path, { method, headers: accept ? { accept } : undefined }), env);
@@ -60,6 +61,53 @@ test('legacy redirect keeps raw query and unknown route types stay 404', async (
     assert.ok(response.headers.get('content-type').startsWith(type), path);
     assert.equal(await response.text(), body, path);
   }
+});
+
+test('bare /api negotiates 404 without the /api/ CORS header', async () => {
+  const { get } = runtime();
+  for (const [accept, type] of [
+    ['application/json', 'application/json'],
+    ['text/html', 'text/html; charset=utf-8'],
+    ['text/markdown', 'text/plain; charset=utf-8'],
+  ]) {
+    for (const method of ['GET', 'HEAD']) {
+      const bare = await get('/api', accept, method);
+      assert.equal(bare.status, 404);
+      assert.equal(bare.headers.get('content-type'), type);
+      assert.equal(bare.headers.get('access-control-allow-origin'), null);
+      const slash = await get('/api/', accept, method);
+      assert.equal(slash.status, 404);
+      assert.equal(slash.headers.get('content-type'), type);
+      assert.equal(slash.headers.get('access-control-allow-origin'), '*');
+    }
+  }
+});
+
+test('API paths ending in .md keep the negotiated 404 type', async () => {
+  const { get } = runtime();
+  for (const [accept, type] of [
+    ['text/markdown', 'text/plain; charset=utf-8'],
+    ['text/html', 'text/html; charset=utf-8'],
+    ['application/json', 'application/json'],
+  ]) {
+    const response = await get('/api/missing.md', accept);
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get('content-type'), type);
+  }
+});
+
+test('served content index has UTF-8 JSON and unchanged bytes', async () => {
+  const { get } = runtime();
+  const path = '/api/content.json';
+  for (const method of ['GET', 'HEAD']) {
+    const response = await get(path, 'text/markdown', method);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
+    assert.equal(await response.text(), method === 'GET' ? docs[path] : '');
+  }
+  const post = await get(path, 'application/json', 'POST');
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get('content-type'), null);
 });
 
 test('agent tool dispatch reads the bound index and twin', async () => {
