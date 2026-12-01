@@ -167,3 +167,28 @@ branch that differs from the repository default, the operator must confirm it an
 set `VERIFY_PRODUCTION_BRANCH=main` or `prod` explicitly. It never falls back to
 HEAD or the branch under test. The build release label uses that same fetched SHA.
 These changes do not rename a branch or change Vercel/protection settings.
+
+## Local Cloudflare Worker
+
+Cloudflare uses the same static `dist/` and a Worker for routing, content
+negotiation, agent requests, and live Writing. The Vercel middleware and native
+Writing function remain available. No Cloudflare route or domain is configured
+by this repository.
+
+Use the Node version in `.nvmrc` and Wrangler 4.169.1 from your local toolchain.
+Run from the repository root:
+
+```sh
+npm ci
+SUBSTACK_FEED=off VERCEL_ENV=local VERCEL_GIT_COMMIT_SHA="$(git rev-parse HEAD)" npm run build
+npm run verify
+node --test scripts/worker-routing.test.mjs scripts/worker-writing.test.mjs
+node --test scripts/worker-http.test.mjs
+wrangler dev --local --config wrangler.jsonc
+```
+
+The HTTP suite starts Wrangler on loopback and uses separate, test-only entries
+for healthy, unavailable, and stalled Writing feeds. It accepts an absolute
+`WRANGLER_BIN` path if Wrangler is not on `PATH`. `SUBSTACK_FEED=off` skips the
+build-time fetch; it does not switch off the real Worker's runtime feed.
+Local tests do not prove Cloudflare edge cache or deployment behavior.

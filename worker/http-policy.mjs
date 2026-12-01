@@ -1,0 +1,62 @@
+import vercel from '../vercel.json' with { type: 'json' };
+
+export const REVALIDATE = 'public, max-age=0, must-revalidate';
+export const HTML = 'text/html; charset=utf-8';
+export const MARKDOWN = 'text/markdown; charset=utf-8';
+export const PLAIN = 'text/plain; charset=utf-8';
+
+// Translate only the route syntax in the checked-in Vercel policy. Anchoring
+// prevents, for example, a legacy slug from matching a child of that page.
+function routePattern(source) {
+  return new RegExp('^' + source.replace(/:slug(?=\()/g, '').replace(/\.(?!\*)/g, '\\.') + '$');
+}
+
+const policies = vercel.headers.map(({ source, headers }) => [routePattern(source), headers]);
+const redirects = vercel.redirects.map(({ source, destination, permanent }) => [routePattern(source), destination, permanent]);
+
+export function isApiPath(pathname) {
+  return pathname === '/api' || pathname.startsWith('/api/');
+}
+
+export function applyPolicy(pathname, response, { head = false, defaultCors = true } = {}) {
+  const headers = new Headers(response.headers);
+  const apiNotFound = isApiPath(pathname) && response.status === 404;
+  if (pathname === '/api/content.json' && response.ok) headers.set('content-type', 'application/json; charset=utf-8');
+  if (!headers.has('cache-control')) headers.set('cache-control', REVALIDATE);
+  // Vercel's public assets also carry this by default. Keep handler preflights.
+  if (defaultCors && !headers.has('access-control-allow-origin')) headers.set('access-control-allow-origin', '*');
+  for (const [matches, entries] of policies) {
+    if (!matches.test(pathname)) continue;
+    for (const { key, value } of entries) {
+      // A missing API path can end in .md without representing a Markdown file.
+      if (apiNotFound && key.toLowerCase() === 'content-type') continue;
+      if (key.toLowerCase() !== 'vary') headers.set(key, value);
+      else {
+        const current = (headers.get('vary') ?? '').split(',').map(item => item.trim()).filter(Boolean);
+        if (!current.some(item => item === '*' || item.toLowerCase() === value.toLowerCase())) current.push(value);
+        headers.set(key, current.join(', '));
+      }
+    }
+  }
+  return new Response(head ? null : response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function escapeAttribute(value) {
+  return value.replace(/[&"<>]/g, character => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[character]);
+}
+
+export function legacyRedirect(url, request) {
+  const match = redirects.find(([pattern]) => pattern.test(url.pathname));
+  if (!match) return null;
+  const [, destination, permanent] = match;
+  const location = destination + url.search;
+  const status = permanent ? 308 : 307;
+  const html = request.headers.get('accept')?.includes('text/html');
+  const body = html
+    ? `<!doctype html>\n<h1>Redirecting (${status})</h1>\nThe document has moved\n<a href="${escapeAttribute(location)}">here</a>\n`
+    : 'Redirecting...\n';
+  return new Response(request.method === 'HEAD' ? null : body, {
+    status,
+    headers: { location, 'content-type': html ? 'text/html' : 'text/plain', 'cache-control': REVALIDATE },
+  });
+}
