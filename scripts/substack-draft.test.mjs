@@ -95,6 +95,13 @@ test('an embed inside a paragraph is a note too, and the text around it stays', 
   assert.deepEqual(htmlToMarkdown('<p>A <span>plain</span> <sup>1</sup> word</p>').notes, []);
 });
 
+test('anything in a figure besides its image and caption is a note', () => {
+  const poster = htmlToMarkdown(`<figure><img src="${CDN}"><iframe src="https://example.test/video"></iframe><figcaption>Watch here</figcaption></figure>`);
+  assert.deepEqual(poster.notes, ['a <iframe> element']);
+  assert.ok(poster.markdown.includes('*Watch here*'), poster.markdown);
+  assert.deepEqual(htmlToMarkdown(`<figure><img src="${CDN}"><img src="${CDN}"></figure>`).notes, ['a second image in a figure']);
+});
+
 test('feed text in a note stays text, in a paragraph or a figure', () => {
   const source = '&lt;img src=x onerror=alert(1)&gt;*_`[a](b)';
   for (const html of [`<p><img src="${source}"></p>`, `<figure><img src="${source}"></figure>`]) {

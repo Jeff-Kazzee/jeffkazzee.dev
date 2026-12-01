@@ -15,6 +15,8 @@ const ATTRIBUTE = /([^\s=]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g;
 
 const INLINE = new Set(['a', 'b', 'br', 'code', 'em', 'i', 'img', 'span', 'strong']);
 const IGNORED = new Set(['button', 'picture', 'source', 'svg']);
+/** Wrappers Substack puts around a figure's image: walked, never noted. */
+const FIGURE_PARTS = new Set(['a', 'div', 'span']);
 /** Inline tags that only style text. Their text is kept and the styling dropped. */
 const TEXT_ONLY = new Set(['abbr', 'cite', 'del', 'ins', 'mark', 's', 'small', 'span', 'sub', 'sup', 'time', 'u']);
 /** Site CSP allows images from this origin only, and localize-remote-images copies only this host. */
@@ -157,7 +159,23 @@ export function htmlToMarkdown(html) {
     const picture = find(node, 'img');
     const caption = find(node, 'figcaption');
     const text = caption ? inlineOf(caption.children) : '';
-    return [picture ? image(picture) : unsupported('a figure with no image'), text && wrap('*', text.replace(/\s*\n\s*/g, ' '))]
+    // Only the first image and the caption are carried. Anything else in the
+    // figure, such as a video beside a poster image, gets a note.
+    const missed = [];
+    const walk = (parent) => {
+      for (const child of parent.children) {
+        if (isText(child) || child === caption || IGNORED.has(child.tag)) continue;
+        if (child.tag === 'img') {
+          if (child !== picture) missed.push(unsupported('a second image in a figure'));
+        } else if (FIGURE_PARTS.has(child.tag)) {
+          walk(child);
+        } else {
+          missed.push(unsupported(`a <${child.tag}> element`));
+        }
+      }
+    };
+    walk(node);
+    return [picture ? image(picture) : unsupported('a figure with no image'), ...missed, text && wrap('*', text.replace(/\s*\n\s*/g, ' '))]
       .filter(Boolean)
       .join('\n\n');
   }
