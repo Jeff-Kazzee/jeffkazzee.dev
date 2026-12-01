@@ -84,6 +84,15 @@ test('anything it cannot carry is a visible note, never a silent loss', () => {
   }
 });
 
+test('an embed inside a paragraph is a note too, and the text around it stays', () => {
+  const { markdown, notes } = htmlToMarkdown('<p>Watch <iframe src="https://example.test/video"></iframe> here.</p>');
+  assert.deepEqual(notes, ['a <iframe> element']);
+  assert.ok(markdown.startsWith('Watch '), markdown);
+  assert.ok(markdown.trimEnd().endsWith(' here.'), markdown);
+  assert.equal(md('<p>A <span>plain</span> <u>styled</u> <sup>1</sup> word</p>'), 'A plain styled 1 word');
+  assert.deepEqual(htmlToMarkdown('<p>A <span>plain</span> <sup>1</sup> word</p>').notes, []);
+});
+
 test('feed text in a note stays text, in a paragraph or a figure', () => {
   const source = '&lt;img src=x onerror=alert(1)&gt;*_`[a](b)';
   for (const html of [`<p><img src="${source}"></p>`, `<figure><img src="${source}"></figure>`]) {

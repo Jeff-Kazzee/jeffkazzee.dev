@@ -15,6 +15,8 @@ const ATTRIBUTE = /([^\s=]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g;
 
 const INLINE = new Set(['a', 'b', 'br', 'code', 'em', 'i', 'img', 'span', 'strong']);
 const IGNORED = new Set(['button', 'picture', 'source', 'svg']);
+/** Inline tags that only style text. Their text is kept and the styling dropped. */
+const TEXT_ONLY = new Set(['abbr', 'cite', 'del', 'ins', 'mark', 's', 'small', 'span', 'sub', 'sup', 'time', 'u']);
 /** Site CSP allows images from this origin only, and localize-remote-images copies only this host. */
 const IMAGE_HOST = 'https://substackcdn.com/';
 
@@ -141,7 +143,10 @@ export function htmlToMarkdown(html) {
         return text.trim() && /^(https?:|mailto:)/i.test(href) ? `[${text}](${encodeUrl(href)})` : text;
       }
       default:
-        return IGNORED.has(node.tag) ? '' : inner();
+        if (IGNORED.has(node.tag)) return '';
+        if (TEXT_ONLY.has(node.tag)) return inner();
+        // An embed inside a paragraph: flag it and keep any text it held.
+        return `${unsupported(`a <${node.tag}> element`)} ${inner()}`.trimEnd();
     }
   }
 
