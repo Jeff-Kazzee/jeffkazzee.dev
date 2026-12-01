@@ -10,56 +10,43 @@
  * Markdown to the local path. Astro then serves it from this origin as an
  * optimized, lazily loaded image with its dimensions set.
  *
- *     node scripts/localize-remote-images.mjs [post.md ...]
+ *     node scripts/localize-remote-images.mjs
  *
  * Run it after mirroring a new post. It skips images it has already copied.
- * Given paths, it reads and rewrites only those posts; with none, every post.
  */
 
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BLOG = fileURLToPath(new URL('../src/content/blog', import.meta.url));
 const OUT = join(BLOG, '_images');
 const REMOTE = /!\[([^\]]*)\]\((https:\/\/substackcdn\.com\/[^)\s]+)\)/g;
-/** Code fences and code spans: an image link written there is an example, not an image. */
-const CODE = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$|(`+)(?!`)[\s\S]*?(?<!`)\2(?!`)/gm;
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
 
 mkdirSync(OUT, { recursive: true });
 
 let copied = 0;
-const named = process.argv.slice(2).map((path) => resolve(path));
-const posts = named.length > 0
-  ? named
-  : readdirSync(BLOG).filter((n) => n.endsWith('.md') && !n.startsWith('_')).map((name) => join(BLOG, name));
-
-for (const path of posts) {
-  const slug = basename(path).replace(/\.md$/, '');
+for (const name of readdirSync(BLOG).filter((n) => n.endsWith('.md') && !n.startsWith('_'))) {
+  const path = join(BLOG, name);
+  const slug = name.replace(/\.md$/, '');
   const source = readFileSync(path, 'utf8');
-  const code = [...source.matchAll(CODE)].map((m) => [m.index, m.index + m[0].length]);
-  const inCode = (at) => code.some(([start, end]) => at >= start && at < end);
-  const matches = [...source.matchAll(REMOTE)].filter((m) => !inCode(m.index));
+  const matches = [...source.matchAll(REMOTE)];
   if (!matches.length) continue;
 
-  // Rewritten from the end by position, so an identical link in code is never touched.
   let next = source;
-  for (const { 0: whole, 1: alt, 2: url, index } of matches.reverse()) {
+  for (const [index, [whole, alt, url]] of matches.entries()) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${slug}: HTTP ${response.status} for ${url}`);
     const type = (response.headers.get('content-type') || '').split(';')[0];
     const ext = EXT[type];
     if (!ext) throw new Error(`${slug}: unexpected content type ${type} for ${url}`);
 
-    // Named from the URL, not its position: a rerun on a post that already has
-    // local images must never point a new image at an older file.
-    const file = `${slug}-${createHash('sha256').update(url).digest('hex').slice(0, 12)}.${ext}`;
+    const file = `${slug}-${index + 1}.${ext}`;
     if (!existsSync(join(OUT, file))) {
       writeFileSync(join(OUT, file), Buffer.from(await response.arrayBuffer()));
     }
-    next = `${next.slice(0, index)}![${alt}](./_images/${file})${next.slice(index + whole.length)}`;
+    next = next.replace(whole, `![${alt}](./_images/${file})`);
     copied += 1;
     console.log(`  ${file}`);
   }

@@ -108,8 +108,14 @@ function tidy(text) {
     .trim();
 }
 
-export function htmlToMarkdown(html) {
+/**
+ * @param {string} html one post's body
+ * @param {{ imagePath?: (url: string) => string | undefined }} [options] where a copied image lives
+ * @returns {{ markdown: string, notes: string[], images: string[] }} images: every substackcdn.com URL used
+ */
+export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
   const notes = [];
+  const images = [];
 
   const unsupported = (name) => {
     notes.push(name);
@@ -120,7 +126,8 @@ export function htmlToMarkdown(html) {
     const source = node.attributes.src ?? '';
     if (!source.startsWith(IMAGE_HOST)) return unsupported(`an image from ${source || 'an unknown host'}`);
     const alt = (node.attributes.alt ?? '').replace(/[[\]\s]+/g, ' ').trim();
-    return `![${alt}](${encodeUrl(source)})`;
+    if (!images.includes(source)) images.push(source);
+    return `![${alt}](${imagePath(source) ?? encodeUrl(source)})`;
   };
 
   function inline(node) {
@@ -260,5 +267,5 @@ export function htmlToMarkdown(html) {
     return out.filter(Boolean);
   }
 
-  return { markdown: `${blocks(parse(html).children).join('\n\n')}\n`, notes };
+  return { markdown: `${blocks(parse(html).children).join('\n\n')}\n`, notes, images };
 }

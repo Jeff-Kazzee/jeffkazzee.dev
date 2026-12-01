@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { parseFeed } from '../src/lib/substack-feed.mjs';
-import { draftPaths, draftPosts } from './draft-substack.mjs';
+import { draftPosts } from './draft-substack.mjs';
 import { parse } from './lib/frontmatter.mjs';
 import { htmlToMarkdown } from './lib/substack-markdown.mjs';
 
@@ -32,6 +30,17 @@ const item = (slug, { title = `Title of ${slug}`, description = 'A subtitle', bo
   ${body === null ? '' : `<content:encoded><![CDATA[${body}]]></content:encoded>`}
 </item>`;
 const feed = (...items) => `<?xml version="1.0"?><rss><channel>${items.join('')}</channel></rss>`;
+
+/** Stands in for the network: every image is a tiny PNG, and each URL asked for is recorded. */
+function images(fail = () => false) {
+  const asked = [];
+  const fetchImage = async (url) => {
+    asked.push(url);
+    return fail(url) ? new Response('', { status: 503 }) : new Response(`png of ${url}`, { headers: { 'content-type': 'image/png' } });
+  };
+  return { asked, fetchImage };
+}
+const draft = (xml, options) => draftPosts(xml, { fetchImage: images().fetchImage, ...options });
 
 test('paragraphs, emphasis, links and inline code', () => {
   assert.equal(
@@ -119,10 +128,10 @@ test('a link with an unsafe scheme keeps its text and loses the link', () => {
   assert.equal(md('<p><a href="javascript:alert(1)">click</a></p>'), 'click');
 });
 
-test('writes a draft with the fields the blog collection needs, and draft: true', () => {
+test('writes a draft with the fields the blog collection needs, and draft: true', async () => {
   const dir = blogDir();
   const body = `<p>Hello</p><div class="captioned-image-container"><figure><img src="${CDN}" alt=""></figure></div>`;
-  const { written } = draftPosts(feed(item('new-post', { title: 'Why: a "title"', description: 'Sub: title', body })), { blogDir: dir });
+  const { written } = await draft(feed(item('new-post', { title: 'Why: a "title"', description: 'Sub: title', body })), { blogDir: dir });
   assert.deepEqual(written, [{ id: 'new-post', notes: [] }]);
 
   const text = readFileSync(join(dir, 'new-post.md'), 'utf8');
@@ -130,140 +139,63 @@ test('writes a draft with the fields the blog collection needs, and draft: true'
   assert.ok(text.includes('\npubDate: 2026-10-09\n'));
   assert.ok(text.includes('\ncanonicalUrl: https://jeffkazzee.substack.com/p/new-post\n'));
   assert.ok(text.includes('\ntags: []\ndraft: true\n---\n'));
-  assert.ok(text.endsWith(`Hello\n\n![](${CDN})\n`));
+  assert.match(text, /Hello\n\n!\[\]\(\.\/_images\/new-post-[0-9a-f]{12}\.png\)\n$/);
 });
 
-test('the draft line is always true: nothing the feed says can publish a post', () => {
+test('the draft line is always true: nothing the feed says can publish a post', async () => {
   const dir = blogDir();
-  draftPosts(feed(item('sneaky', { title: 'x\ndraft: false', description: 'draft: false', body: '<p>draft: false</p>' })), { blogDir: dir });
+  await draft(feed(item('sneaky', { title: 'x\ndraft: false', description: 'draft: false', body: '<p>draft: false</p>' })), { blogDir: dir });
   const front = parse(readFileSync(join(dir, 'sneaky.md'), 'utf8'));
   assert.deepEqual(front.blocks.get('draft'), ['draft: true']);
 });
 
-test('skips a post already mirrored by slug, by canonicalUrl, or as a draft', () => {
+test('skips a post already mirrored by slug, by canonicalUrl, or as a draft', async () => {
   const dir = blogDir({
     'same-slug.md': '---\ntitle: x\n---\n',
     'other-name.md': '---\ntitle: x\ncanonicalUrl: "https://jeffkazzee.substack.com/p/moved/"\n---\n',
     'in-review.md': '---\ntitle: x\ndraft: true\ncanonicalUrl: https://jeffkazzee.substack.com/p/in-review\n---\nJeff is editing this.\n',
     '_note.txt': 'ignored',
   });
-  const { written } = draftPosts(feed(item('same-slug'), item('moved'), item('in-review'), item('fresh')), { blogDir: dir });
+  const { written } = await draft(feed(item('same-slug'), item('moved'), item('in-review'), item('fresh')), { blogDir: dir });
   assert.deepEqual(written.map(({ id }) => id), ['fresh']);
   assert.equal(readFileSync(join(dir, 'in-review.md'), 'utf8').includes('Jeff is editing this.'), true);
 });
 
-test('a second run writes nothing', () => {
+test('a second run writes nothing', async () => {
   const dir = blogDir();
   const xml = feed(item('once'));
-  assert.equal(draftPosts(xml, { blogDir: dir }).written.length, 1);
+  assert.equal((await draft(xml, { blogDir: dir })).written.length, 1);
   const first = readFileSync(join(dir, 'once.md'), 'utf8');
-  assert.equal(draftPosts(xml, { blogDir: dir }).written.length, 0);
+  assert.equal((await draft(xml, { blogDir: dir })).written.length, 0);
   assert.equal(readFileSync(join(dir, 'once.md'), 'utf8'), first);
 });
 
-test('named slugs limit the run and an unknown one is reported', () => {
+test('named slugs limit the run and an unknown one is reported', async () => {
   const dir = blogDir();
-  const { written, notInFeed } = draftPosts(feed(item('one'), item('two')), { blogDir: dir, only: ['two', 'gone'] });
+  const { written, notInFeed } = await draft(feed(item('one'), item('two')), { blogDir: dir, only: ['two', 'gone'] });
   assert.deepEqual(written.map(({ id }) => id), ['two']);
   assert.deepEqual(notInFeed, ['gone']);
   assert.deepEqual(readdirSync(dir), ['two.md']);
 });
 
-test('a post with no body in the feed is skipped, never written as a stub', () => {
+test('a post with no body in the feed is skipped, never written as a stub', async () => {
   const dir = blogDir();
-  assert.deepEqual(draftPosts(feed(item('empty', { body: null })), { blogDir: dir }).noBody, ['empty']);
+  assert.deepEqual((await draft(feed(item('empty', { body: null })), { blogDir: dir })).noBody, ['empty']);
   assert.deepEqual(readdirSync(dir), []);
 });
 
-test('a cut-off or empty feed throws and writes nothing', () => {
+test('a cut-off or empty feed throws and writes nothing', async () => {
   const dir = blogDir();
-  assert.throws(() => draftPosts(`<rss><channel>${item('cut')}`, { blogDir: dir }), /incomplete/);
-  assert.throws(() => draftPosts('<rss></rss>', { blogDir: dir }), /no posts/);
+  await assert.rejects(draft(`<rss><channel>${item('cut')}`, { blogDir: dir }), /incomplete/);
+  await assert.rejects(draft('<rss></rss>', { blogDir: dir }), /no posts/);
   assert.deepEqual(readdirSync(dir), []);
 });
 
-test('the saved feed fixture drafts through the same parser the site uses', () => {
+test('the saved feed fixture drafts through the same parser the site uses', async () => {
   const xml = readFileSync(new URL('./fixtures/substack-feed.xml', import.meta.url), 'utf8');
   const dir = blogDir();
-  const { written, noBody } = draftPosts(xml, { blogDir: dir });
+  const { written, noBody } = await draft(xml, { blogDir: dir });
   assert.equal(written.length + noBody.length, parseFeed(xml).length);
-});
-
-test('only posts marked draft: true are draft paths', () => {
-  const dir = blogDir({
-    'published.md': '---\ntitle: x\n---\n',
-    'shipped.md': '---\ntitle: x\ndraft: false\n---\n',
-    'in-review.md': '---\ntitle: x\ndraft: true\n---\n',
-    '_note.md': '---\ndraft: true\n---\n',
-  });
-  assert.deepEqual(draftPaths(dir), [join(dir, 'in-review.md')]);
-});
-
-test('drafting never rewrites a published post, but finishes a draft\'s images', () => {
-  // Runs the real command on a copy of the scripts, with fetch replaced: no network.
-  const root = blogDir();
-  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
-  for (const file of ['scripts/draft-substack.mjs', 'scripts/localize-remote-images.mjs', 'scripts/lib/frontmatter.mjs', 'scripts/lib/substack-markdown.mjs', 'src/lib/substack-feed.mjs']) {
-    mkdirSync(dirname(join(root, file)), { recursive: true });
-    cpSync(join(repo, file), join(root, file));
-  }
-  const blog = join(root, 'src/content/blog');
-  mkdirSync(blog, { recursive: true });
-  const published = '---\ntitle: x\n---\n\n![Keep](https://substackcdn.com/existing.png)\n';
-  writeFileSync(join(blog, 'existing.md'), published);
-  writeFileSync(join(blog, 'half-done.md'), '---\ntitle: x\ndraft: true\n---\n\n![Left](https://substackcdn.com/left.png)\n');
-  writeFileSync(join(root, 'fetch.mjs'), `globalThis.fetch = async (url) => String(url).endsWith('/feed')
-    ? new Response(${JSON.stringify(feed(item('new', { body: '<p>New post.</p>' })))})
-    : new Response('fixture', { headers: { 'content-type': 'image/png' } });\n`);
-  // NODE_OPTIONS, not --import: the image step runs in a child process and must get the fake fetch too.
-  const env = { ...process.env, NODE_OPTIONS: `--import=${join(root, 'fetch.mjs')}` };
-  execFileSync(process.execPath, [join(root, 'scripts/draft-substack.mjs'), 'new'], { cwd: root, env, stdio: 'pipe' });
-  assert.equal(readFileSync(join(blog, 'existing.md'), 'utf8'), published);
-  assert.ok(readFileSync(join(blog, 'new.md'), 'utf8').includes('draft: true'));
-  assert.match(readFileSync(join(blog, 'half-done.md'), 'utf8'), /\]\(\.\/_images\/half-done-[0-9a-f]{12}\.png\)/);
-});
-
-test('a rerun never points a new image at an older local file', () => {
-  const root = blogDir();
-  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
-  for (const file of ['scripts/localize-remote-images.mjs']) {
-    mkdirSync(dirname(join(root, file)), { recursive: true });
-    cpSync(join(repo, file), join(root, file));
-  }
-  const blog = join(root, 'src/content/blog');
-  mkdirSync(join(blog, '_images'), { recursive: true });
-  writeFileSync(join(blog, '_images/post-1.png'), 'old');
-  writeFileSync(join(blog, 'post.md'), '---\ndraft: true\n---\n\n![Old](./_images/post-1.png)\n![New](https://substackcdn.com/new.png)\n![Again](https://substackcdn.com/new.png)\n![Other](https://substackcdn.com/other.png)\n');
-  writeFileSync(join(root, 'fetch.mjs'), `globalThis.fetch = async (url) => new Response(String(url).endsWith('/new.png') ? 'new' : 'other', { headers: { 'content-type': 'image/png' } });\n`);
-  const env = { ...process.env, NODE_OPTIONS: `--import=${join(root, 'fetch.mjs')}` };
-  execFileSync(process.execPath, [join(root, 'scripts/localize-remote-images.mjs'), join(blog, 'post.md')], { env, stdio: 'pipe' });
-  const text = readFileSync(join(blog, 'post.md'), 'utf8');
-  const local = (alt) => text.match(new RegExp(`!\\[${alt}\\]\\(\\./(_images/[^)]+)\\)`))[1];
-  assert.equal(local('Old'), '_images/post-1.png');
-  assert.equal(readFileSync(join(blog, local('Old')), 'utf8'), 'old');
-  assert.equal(readFileSync(join(blog, local('New')), 'utf8'), 'new');
-  assert.equal(local('Again'), local('New'));
-  assert.equal(readFileSync(join(blog, local('Other')), 'utf8'), 'other');
-});
-
-test('an image link written as code is left alone, even beside the same real image', () => {
-  const root = blogDir();
-  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
-  mkdirSync(join(root, 'scripts'), { recursive: true });
-  cpSync(join(repo, 'scripts/localize-remote-images.mjs'), join(root, 'scripts/localize-remote-images.mjs'));
-  const blog = join(root, 'src/content/blog');
-  mkdirSync(blog, { recursive: true });
-  const link = '![Example](https://substackcdn.com/example.png)';
-  const fenced = `\`\`\`\n${link}\n\`\`\``;
-  const span = `\`${link}\``;
-  writeFileSync(join(blog, 'post.md'), `---\ndraft: true\n---\n\n${fenced}\n\nInline ${span} here.\n\n${link}\n`);
-  writeFileSync(join(root, 'fetch.mjs'), `globalThis.fetch = async () => new Response('png', { headers: { 'content-type': 'image/png' } });\n`);
-  const env = { ...process.env, NODE_OPTIONS: `--import=${join(root, 'fetch.mjs')}` };
-  execFileSync(process.execPath, [join(root, 'scripts/localize-remote-images.mjs'), join(blog, 'post.md')], { env, stdio: 'pipe' });
-  const text = readFileSync(join(blog, 'post.md'), 'utf8');
-  assert.ok(text.includes(fenced), text);
-  assert.ok(text.includes(span), text);
-  assert.match(text, /\n!\[Example\]\(\.\/_images\/post-[0-9a-f]{12}\.png\)\n$/);
 });
 
 test('nothing goes missing quietly: every probe, in every container, is kept or noted', () => {
@@ -298,4 +230,46 @@ test('nothing goes missing quietly: every probe, in every container, is kept or 
     }
   }
   assert.deepEqual(lost, []);
+});
+
+test('images are copied while drafting, and a published post is never touched', async () => {
+  const published = '---\ntitle: x\n---\n\n![Keep](https://substackcdn.com/existing.png)\n';
+  const dir = blogDir({ 'existing.md': published });
+  const net = images();
+  const other = 'https://substackcdn.com/other.png';
+  const body = `<p><img src="${CDN}"></p><figure><img src="${CDN}"></figure><p><img src="${other}"></p>`;
+  const { written } = await draftPosts(feed(item('new', { body })), { blogDir: dir, fetchImage: net.fetchImage });
+  assert.deepEqual(written, [{ id: 'new', notes: [] }]);
+  assert.deepEqual(net.asked, [CDN, other]);
+  assert.equal(readFileSync(join(dir, 'existing.md'), 'utf8'), published);
+  const text = readFileSync(join(dir, 'new.md'), 'utf8');
+  const paths = [...text.matchAll(/\]\(\.\/(_images\/[^)]+)\)/g)].map((m) => m[1]);
+  assert.equal(paths.length, 3);
+  assert.equal(paths[0], paths[1]);
+  assert.notEqual(paths[0], paths[2]);
+  assert.equal(readFileSync(join(dir, paths[0]), 'utf8'), `png of ${CDN}`);
+  assert.equal(readFileSync(join(dir, paths[2]), 'utf8'), `png of ${other}`);
+  assert.ok(!text.includes('substackcdn.com'), text);
+});
+
+test('an image that fails to copy leaves no draft, and the next run tries again', async () => {
+  const dir = blogDir();
+  const xml = feed(item('flaky', { body: `<p>Hi</p><p><img src="${CDN}"></p>` }));
+  const first = await draftPosts(xml, { blogDir: dir, fetchImage: images(() => true).fetchImage });
+  assert.deepEqual(first.written, []);
+  assert.equal(first.failed[0].id, 'flaky');
+  assert.deepEqual(readdirSync(dir), []);
+  const second = await draftPosts(xml, { blogDir: dir, fetchImage: images().fetchImage });
+  assert.deepEqual(second.written.map(({ id }) => id), ['flaky']);
+});
+
+test('an image link written as code stays literal and is never fetched', async () => {
+  const dir = blogDir();
+  const link = '![Example](https://substackcdn.com/example.png)';
+  const body = `<pre><code>${link}</code></pre><p>Literal &#96; then <code>${link}</code> then literal &#96;.</p>`;
+  const net = images();
+  await draftPosts(feed(item('code', { body })), { blogDir: dir, fetchImage: net.fetchImage });
+  const text = readFileSync(join(dir, 'code.md'), 'utf8');
+  assert.deepEqual(net.asked, []);
+  assert.equal(text.split(link).length - 1, 2, text);
 });

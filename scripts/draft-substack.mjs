@@ -1,10 +1,12 @@
 /**
  * Drafts blog mirrors from the Substack feed.
  *
- * For each feed post with no file in src/content/blog/, this writes one with
- * draft: true, then copies its images into the repo. Nothing here publishes:
- * a person reads the draft and sets draft: false by hand. It never touches a
- * file that already exists.
+ * For each feed post with no file in src/content/blog/, this copies the post's
+ * images into the repo, then writes the post with draft: true and local image
+ * paths. Nothing here publishes: a person reads the draft and sets
+ * draft: false by hand. It only ever creates files; it never changes one that
+ * exists. If an image fails to copy, that post's draft is not written, so the
+ * next run tries it again.
  *
  *     npm run draft:substack                 every post not mirrored yet
  *     npm run draft:substack -- <slug> ...   only these posts
@@ -13,8 +15,8 @@
  * hand.
  */
 
-import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,7 +25,7 @@ import { get, parse } from './lib/frontmatter.mjs';
 import { htmlToMarkdown } from './lib/substack-markdown.mjs';
 
 const BLOG = fileURLToPath(new URL('../src/content/blog', import.meta.url));
-const LOCALIZE = fileURLToPath(new URL('./localize-remote-images.mjs', import.meta.url));
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
 
 /** Slugs and post keys already taken, by published posts and by drafts alike. */
 function mirrored(blogDir) {
@@ -35,17 +37,6 @@ function mirrored(blogDir) {
     if (canonical) taken.add(postKey(canonical));
   }
   return taken;
-}
-
-/** Every post still marked draft: true. The image step may rewrite these and nothing else. */
-export function draftPaths(blogDir = BLOG) {
-  return readdirSync(blogDir)
-    .filter((name) => name.endsWith('.md') && !name.startsWith('_'))
-    .map((name) => join(blogDir, name))
-    .filter((path) => {
-      const front = parse(readFileSync(path, 'utf8'));
-      return front !== null && get(front, 'draft') === 'true';
-    });
 }
 
 function draftFile(post, markdown) {
@@ -61,13 +52,35 @@ function draftFile(post, markdown) {
 }
 
 /**
- * Writes a draft for each feed post not mirrored yet.
+ * Copies one post's images into _images/, named from each URL so a name never
+ * points at a different picture. Throws before writing anything partial.
+ *
+ * @returns {Promise<Map<string, string>>} each URL to its path from the post
+ */
+async function copyImages(id, urls, blogDir, fetchImage) {
+  const out = join(blogDir, '_images');
+  const files = [];
+  for (const url of urls) {
+    const response = await fetchImage(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+    const type = (response.headers.get('content-type') || '').split(';')[0];
+    if (!EXT[type]) throw new Error(`unexpected content type ${type || 'none'} for ${url}`);
+    const name = `${id}-${createHash('sha256').update(url).digest('hex').slice(0, 12)}.${EXT[type]}`;
+    files.push({ url, name, bytes: Buffer.from(await response.arrayBuffer()) });
+  }
+  if (files.length > 0) mkdirSync(out, { recursive: true });
+  for (const { name, bytes } of files) if (!existsSync(join(out, name))) writeFileSync(join(out, name), bytes);
+  return new Map(files.map(({ url, name }) => [url, `./_images/${name}`]));
+}
+
+/**
+ * Writes a draft for each feed post not mirrored yet, with its images copied.
  *
  * @param {string} xml the feed
- * @param {{ blogDir?: string, only?: string[] }} [options]
- * @returns {{ written: { id: string, notes: string[] }[], noBody: string[], notInFeed: string[] }}
+ * @param {{ blogDir?: string, only?: string[], fetchImage?: typeof fetch }} [options]
+ * @returns {Promise<{ written: { id: string, notes: string[] }[], noBody: string[], notInFeed: string[], failed: { id: string, reason: string }[] }>}
  */
-export function draftPosts(xml, { blogDir = BLOG, only = [] } = {}) {
+export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = fetch } = {}) {
   // Same test the site's feed loader uses for a cut-off answer.
   if (!xml.includes('</rss>')) throw new Error('the feed is incomplete');
   const posts = parseFeed(xml);
@@ -76,7 +89,7 @@ export function draftPosts(xml, { blogDir = BLOG, only = [] } = {}) {
   const bodies = parseBodies(xml);
   const taken = mirrored(blogDir);
   const wanted = (post) => only.length === 0 || only.includes(post.id);
-  const result = { written: [], noBody: [], notInFeed: only.filter((id) => !posts.some((post) => post.id === id)) };
+  const result = { written: [], noBody: [], failed: [], notInFeed: only.filter((id) => !posts.some((post) => post.id === id)) };
 
   for (const post of posts.filter(wanted)) {
     if (taken.has(post.id) || taken.has(postKey(post.url))) continue;
@@ -85,7 +98,16 @@ export function draftPosts(xml, { blogDir = BLOG, only = [] } = {}) {
       result.noBody.push(post.id);
       continue;
     }
-    const { markdown, notes } = htmlToMarkdown(html);
+    let paths;
+    try {
+      paths = await copyImages(post.id, htmlToMarkdown(html).images, blogDir, fetchImage);
+    } catch (error) {
+      result.failed.push({ id: post.id, reason: error.message });
+      continue;
+    }
+    // The images come from the converter, not from scanning the Markdown, so
+    // an image-shaped example in code is never touched.
+    const { markdown, notes } = htmlToMarkdown(html, { imagePath: (url) => paths.get(url) });
     // wx: a draft someone is editing must never be overwritten.
     writeFileSync(join(blogDir, `${post.id}.md`), draftFile(post, markdown), { flag: 'wx' });
     result.written.push({ id: post.id, notes });
@@ -94,27 +116,23 @@ export function draftPosts(xml, { blogDir = BLOG, only = [] } = {}) {
 }
 
 async function main() {
-  const { written, noBody, notInFeed } = draftPosts(await fetchFeed(undefined, { timeoutMs: 30000 }), {
+  const { written, noBody, notInFeed, failed } = await draftPosts(await fetchFeed(undefined, { timeoutMs: 30000 }), {
     only: process.argv.slice(2),
   });
 
   for (const id of notInFeed) console.log(`Not in the feed: ${id}. The feed holds the 20 newest posts.`);
   for (const id of noBody) console.log(`Skipped ${id}: the feed has no body for it.`);
-  // Runs with no new drafts too, so a rerun finishes images a failed run left remote.
-  // Drafts only: a published post is never rewritten here. With no paths the
-  // localizer would scan every post, so it does not run at all.
-  const drafts = draftPaths();
-  if (drafts.length > 0) execFileSync(process.execPath, [LOCALIZE, ...drafts], { stdio: 'inherit' });
+  for (const { id, reason } of failed) console.log(`Not drafted ${id}: an image did not copy (${reason}). Run again to retry.`);
   if (written.length === 0) {
     console.log('No new posts to draft.');
-    return;
+  } else {
+    for (const { id, notes } of written) {
+      console.log(`Drafted src/content/blog/${id}.md`);
+      for (const note of notes) console.log(`  Not mirrored: ${note}`);
+    }
+    console.log('\nEach draft stays off the site until a person reads it and sets draft: false.');
   }
-
-  for (const { id, notes } of written) {
-    console.log(`Drafted src/content/blog/${id}.md`);
-    for (const note of notes) console.log(`  Not mirrored: ${note}`);
-  }
-  console.log('\nEach draft stays off the site until a person reads it and sets draft: false.');
+  if (failed.length > 0) process.exitCode = 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
