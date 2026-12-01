@@ -37,6 +37,17 @@ function mirrored(blogDir) {
   return taken;
 }
 
+/** Every post still marked draft: true. The image step may rewrite these and nothing else. */
+export function draftPaths(blogDir = BLOG) {
+  return readdirSync(blogDir)
+    .filter((name) => name.endsWith('.md') && !name.startsWith('_'))
+    .map((name) => join(blogDir, name))
+    .filter((path) => {
+      const front = parse(readFileSync(path, 'utf8'));
+      return front !== null && get(front, 'draft') === 'true';
+    });
+}
+
 function draftFile(post, markdown) {
   const head = [
     `title: ${JSON.stringify(post.title)}`,
@@ -90,7 +101,10 @@ async function main() {
   for (const id of notInFeed) console.log(`Not in the feed: ${id}. The feed holds the 20 newest posts.`);
   for (const id of noBody) console.log(`Skipped ${id}: the feed has no body for it.`);
   // Runs with no new drafts too, so a rerun finishes images a failed run left remote.
-  execFileSync(process.execPath, [LOCALIZE], { stdio: 'inherit' });
+  // Drafts only: a published post is never rewritten here. With no paths the
+  // localizer would scan every post, so it does not run at all.
+  const drafts = draftPaths();
+  if (drafts.length > 0) execFileSync(process.execPath, [LOCALIZE, ...drafts], { stdio: 'inherit' });
   if (written.length === 0) {
     console.log('No new posts to draft.');
     return;

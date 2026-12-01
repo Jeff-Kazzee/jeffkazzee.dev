@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
 
 import { parseFeed } from '../src/lib/substack-feed.mjs';
-import { draftPosts } from './draft-substack.mjs';
+import { draftPaths, draftPosts } from './draft-substack.mjs';
 import { parse } from './lib/frontmatter.mjs';
 import { htmlToMarkdown } from './lib/substack-markdown.mjs';
 
@@ -176,4 +178,38 @@ test('the saved feed fixture drafts through the same parser the site uses', () =
   const dir = blogDir();
   const { written, noBody } = draftPosts(xml, { blogDir: dir });
   assert.equal(written.length + noBody.length, parseFeed(xml).length);
+});
+
+test('only posts marked draft: true are draft paths', () => {
+  const dir = blogDir({
+    'published.md': '---\ntitle: x\n---\n',
+    'shipped.md': '---\ntitle: x\ndraft: false\n---\n',
+    'in-review.md': '---\ntitle: x\ndraft: true\n---\n',
+    '_note.md': '---\ndraft: true\n---\n',
+  });
+  assert.deepEqual(draftPaths(dir), [join(dir, 'in-review.md')]);
+});
+
+test('drafting never rewrites a published post, but finishes a draft\'s images', () => {
+  // Runs the real command on a copy of the scripts, with fetch replaced: no network.
+  const root = blogDir();
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+  for (const file of ['scripts/draft-substack.mjs', 'scripts/localize-remote-images.mjs', 'scripts/lib/frontmatter.mjs', 'scripts/lib/substack-markdown.mjs', 'src/lib/substack-feed.mjs']) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(repo, file), join(root, file));
+  }
+  const blog = join(root, 'src/content/blog');
+  mkdirSync(blog, { recursive: true });
+  const published = '---\ntitle: x\n---\n\n![Keep](https://substackcdn.com/existing.png)\n';
+  writeFileSync(join(blog, 'existing.md'), published);
+  writeFileSync(join(blog, 'half-done.md'), '---\ntitle: x\ndraft: true\n---\n\n![Left](https://substackcdn.com/left.png)\n');
+  writeFileSync(join(root, 'fetch.mjs'), `globalThis.fetch = async (url) => String(url).endsWith('/feed')
+    ? new Response(${JSON.stringify(feed(item('new', { body: '<p>New post.</p>' })))})
+    : new Response('fixture', { headers: { 'content-type': 'image/png' } });\n`);
+  // NODE_OPTIONS, not --import: the image step runs in a child process and must get the fake fetch too.
+  const env = { ...process.env, NODE_OPTIONS: `--import=${join(root, 'fetch.mjs')}` };
+  execFileSync(process.execPath, [join(root, 'scripts/draft-substack.mjs'), 'new'], { cwd: root, env, stdio: 'pipe' });
+  assert.equal(readFileSync(join(blog, 'existing.md'), 'utf8'), published);
+  assert.ok(readFileSync(join(blog, 'new.md'), 'utf8').includes('draft: true'));
+  assert.ok(readFileSync(join(blog, 'half-done.md'), 'utf8').includes('](./_images/half-done-1.png)'));
 });

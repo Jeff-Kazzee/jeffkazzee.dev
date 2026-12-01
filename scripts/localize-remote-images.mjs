@@ -10,13 +10,14 @@
  * Markdown to the local path. Astro then serves it from this origin as an
  * optimized, lazily loaded image with its dimensions set.
  *
- *     node scripts/localize-remote-images.mjs
+ *     node scripts/localize-remote-images.mjs [post.md ...]
  *
  * Run it after mirroring a new post. It skips images it has already copied.
+ * Given paths, it reads and rewrites only those posts; with none, every post.
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BLOG = fileURLToPath(new URL('../src/content/blog', import.meta.url));
@@ -27,9 +28,13 @@ const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'im
 mkdirSync(OUT, { recursive: true });
 
 let copied = 0;
-for (const name of readdirSync(BLOG).filter((n) => n.endsWith('.md') && !n.startsWith('_'))) {
-  const path = join(BLOG, name);
-  const slug = name.replace(/\.md$/, '');
+const named = process.argv.slice(2).map((path) => resolve(path));
+const posts = named.length > 0
+  ? named
+  : readdirSync(BLOG).filter((n) => n.endsWith('.md') && !n.startsWith('_')).map((name) => join(BLOG, name));
+
+for (const path of posts) {
+  const slug = basename(path).replace(/\.md$/, '');
   const source = readFileSync(path, 'utf8');
   const matches = [...source.matchAll(REMOTE)];
   if (!matches.length) continue;

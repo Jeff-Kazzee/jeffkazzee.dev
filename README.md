@@ -161,8 +161,8 @@ feed-only entries link to their original Substack URLs.
 ## Drafting a mirror
 
 `npm run draft:substack` writes a `draft: true` file for each feed post with no
-mirror, then copies its images into the repo. It never publishes and never
-changes an existing file. Read the draft, fix anything marked **Not mirrored**,
+mirror, then copies the images in drafts into the repo. It never publishes,
+and never changes a published post. Read the draft, fix anything marked **Not mirrored**,
 and set `draft: false` by hand. Until then the post stays off the site and
 `/blog/` keeps linking to Substack. Pass slugs to draft only those posts. The
 feed holds the 20 newest posts, so an older one needs copying by hand.
