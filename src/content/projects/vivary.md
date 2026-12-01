@@ -25,4 +25,4 @@ V1 alpha release acceptance is still underway. A tested Windows candidate exists
 
 The earlier CLI scaffold is part of Vivary's history. Its published packages do not establish readiness of the current desktop app.
 
-See the [active repository](https://github.com/vivary-dev/vivary) and its [acceptance register](https://github.com/vivary-dev/vivary/blob/main/docs/product/multi-project/desktop-acceptance-status.md) for the current evidence and open gaps.
+See the [active repository](https://github.com/vivary-dev/vivary) and its [acceptance register](https://github.com/vivary-dev/vivary/blob/prod/docs/product/multi-project/desktop-acceptance-status.md) for the current evidence and open gaps.
