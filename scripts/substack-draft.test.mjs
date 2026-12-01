@@ -218,5 +218,28 @@ test('drafting never rewrites a published post, but finishes a draft\'s images',
   execFileSync(process.execPath, [join(root, 'scripts/draft-substack.mjs'), 'new'], { cwd: root, env, stdio: 'pipe' });
   assert.equal(readFileSync(join(blog, 'existing.md'), 'utf8'), published);
   assert.ok(readFileSync(join(blog, 'new.md'), 'utf8').includes('draft: true'));
-  assert.ok(readFileSync(join(blog, 'half-done.md'), 'utf8').includes('](./_images/half-done-1.png)'));
+  assert.match(readFileSync(join(blog, 'half-done.md'), 'utf8'), /\]\(\.\/_images\/half-done-[0-9a-f]{12}\.png\)/);
+});
+
+test('a rerun never points a new image at an older local file', () => {
+  const root = blogDir();
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+  for (const file of ['scripts/localize-remote-images.mjs']) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(repo, file), join(root, file));
+  }
+  const blog = join(root, 'src/content/blog');
+  mkdirSync(join(blog, '_images'), { recursive: true });
+  writeFileSync(join(blog, '_images/post-1.png'), 'old');
+  writeFileSync(join(blog, 'post.md'), '---\ndraft: true\n---\n\n![Old](./_images/post-1.png)\n![New](https://substackcdn.com/new.png)\n![Again](https://substackcdn.com/new.png)\n![Other](https://substackcdn.com/other.png)\n');
+  writeFileSync(join(root, 'fetch.mjs'), `globalThis.fetch = async (url) => new Response(String(url).endsWith('/new.png') ? 'new' : 'other', { headers: { 'content-type': 'image/png' } });\n`);
+  const env = { ...process.env, NODE_OPTIONS: `--import=${join(root, 'fetch.mjs')}` };
+  execFileSync(process.execPath, [join(root, 'scripts/localize-remote-images.mjs'), join(blog, 'post.md')], { env, stdio: 'pipe' });
+  const text = readFileSync(join(blog, 'post.md'), 'utf8');
+  const local = (alt) => text.match(new RegExp(`!\\[${alt}\\]\\(\\./(_images/[^)]+)\\)`))[1];
+  assert.equal(local('Old'), '_images/post-1.png');
+  assert.equal(readFileSync(join(blog, local('Old')), 'utf8'), 'old');
+  assert.equal(readFileSync(join(blog, local('New')), 'utf8'), 'new');
+  assert.equal(local('Again'), local('New'));
+  assert.equal(readFileSync(join(blog, local('Other')), 'utf8'), 'other');
 });

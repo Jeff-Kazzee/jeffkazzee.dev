@@ -16,6 +16,7 @@
  * Given paths, it reads and rewrites only those posts; with none, every post.
  */
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,14 +41,16 @@ for (const path of posts) {
   if (!matches.length) continue;
 
   let next = source;
-  for (const [index, [whole, alt, url]] of matches.entries()) {
+  for (const [whole, alt, url] of matches) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${slug}: HTTP ${response.status} for ${url}`);
     const type = (response.headers.get('content-type') || '').split(';')[0];
     const ext = EXT[type];
     if (!ext) throw new Error(`${slug}: unexpected content type ${type} for ${url}`);
 
-    const file = `${slug}-${index + 1}.${ext}`;
+    // Named from the URL, not its position: a rerun on a post that already has
+    // local images must never point a new image at an older file.
+    const file = `${slug}-${createHash('sha256').update(url).digest('hex').slice(0, 12)}.${ext}`;
     if (!existsSync(join(OUT, file))) {
       writeFileSync(join(OUT, file), Buffer.from(await response.arrayBuffer()));
     }
