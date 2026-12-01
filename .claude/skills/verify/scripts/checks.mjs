@@ -6,12 +6,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { answerKey, table } from './answer-key.mjs';
+import { UA, pool, probeAll } from './link-probe.mjs';
 
 const [repo, port, evidence] = process.argv.slice(2);
 const dist = join(repo, 'dist');
 const local = `http://127.0.0.1:${port}`;
 const LIVE = 'https://jeffkazzee.dev';
-const UA = 'jeffkazzee-verify/1 (+https://jeffkazzee.dev/for-agents/)';
 const results = [];
 const report = (id, verdict, name, detail = '') => {
   results.push({ id, verdict, name, detail });
@@ -23,15 +23,6 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
 const files = walk(dist);
 const pages = files.filter((f) => f.endsWith('.html'));
 const urlPath = (file) => '/' + relative(dist, file).replaceAll('\\', '/').replace(/index\.html$/, '').replace(/\.html$/, '');
-
-async function pool(items, size, fn) {
-  const out = [];
-  let next = 0;
-  await Promise.all(Array.from({ length: size }, async () => {
-    while (next < items.length) { const i = next++; out[i] = await fn(items[i]); }
-  }));
-  return out;
-}
 
 // A7 and A8. Links on every built page.
 const links = new Map();
@@ -70,19 +61,7 @@ const isKnown = (line) => line.startsWith('404 ') && known.has(line.split(' ')[1
 report('A7', internalBad.some((l) => !isKnown(l)) ? 'FAIL' : 'PASS', `${internal.length} internal links return 200`, internalBad.filter((l) => !isKnown(l)).join('\n'));
 if (internalBad.some(isKnown)) report('A7', 'KNOWN', 'defects listed in acceptance.md', internalBad.filter(isKnown).join('\n'));
 
-async function probe(url) {
-  for (const method of ['HEAD', 'GET']) {
-    try {
-      const res = await fetch(url, { method, redirect: 'follow', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(12000) });
-      res.body?.cancel();
-      if (method === 'HEAD' && res.status >= 400) continue;
-      return res.status;
-    } catch (error) {
-      if (method === 'GET') return `network ${error.cause?.code ?? error.name}`;
-    }
-  }
-}
-const externalStatus = await pool(external, 6, async (url) => [url, await probe(url)]);
+const externalStatus = await probeAll(external);
 const is5xx = (s) => typeof s === 'number' && s >= 500 && s < 600;
 const server = externalStatus.filter(([, s]) => is5xx(s));
 // LinkedIn answers bots with 999, so anything else outside 2xx and 3xx is a warning.
