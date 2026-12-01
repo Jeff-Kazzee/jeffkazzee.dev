@@ -8,7 +8,8 @@ disable-model-invocation: true
 # Be delusional
 
 Adapted from [DannyMac180/skills `be-delusional`](https://github.com/DannyMac180/skills/tree/main/be-delusional)
-(MIT, Attention Heads). It is inspired by [Lauren Tan (@poteto)](https://x.com/poteto/status/2126754224843473374):
+(MIT, Copyright 2026 Dan McAteer, published by Attention Heads). It is
+inspired by [Lauren Tan (@poteto)](https://x.com/poteto/status/2126754224843473374):
 "your prompts should feel a little delusional."
 
 A prompt that asks for a small gain gets a small tweak. A prompt that asks for
@@ -76,8 +77,13 @@ Answer these four briefly before you rewrite:
    URLs and canonicals stay the same, and the gates above hold. Pages the task
    does not mean to change stay byte-identical to live (A11). The prompt has
    to name every page it means to change, so the verifier can tell an intended
-   `CHANGED` line from a regression. Add the invariant that is specific to the
-   task, including the one that stops a counter from being gamed (such as
+   `CHANGED` line from a regression. Some `CHANGED` lines exist before any
+   change: on 2026-12-01, `/blog/` differed from live by two spaces between
+   tags, because live serves the Writing route's own render. So the prompt
+   has the baseline run on `origin/dev` record those lines, then names them
+   as already there, not caused by the task. Add the invariant that is
+   specific to the task, including the one that stops a counter from being
+   gamed (such as
    loosening `check-budget.mjs` or moving bytes out of what it counts).
 4. **The proof bar.** What objective result proves success? The default is
    `.claude/skills/verify/scripts/run-all.sh` printing `VERIFY_RESULT=pass` on
