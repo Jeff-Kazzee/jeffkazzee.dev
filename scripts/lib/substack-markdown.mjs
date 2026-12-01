@@ -16,7 +16,7 @@ const ATTRIBUTE = /([^\s=]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g;
 const INLINE = new Set(['a', 'b', 'br', 'code', 'em', 'i', 'img', 'span', 'strong']);
 const IGNORED = new Set(['button', 'picture', 'source', 'svg']);
 /** Wrappers Substack puts around a figure's image: walked, never noted. */
-const FIGURE_PARTS = new Set(['a', 'div', 'span']);
+const FIGURE_PARTS = new Set(['a', 'div', 'picture', 'span']);
 /** Inline tags that only style text. Their text is kept and the styling dropped. */
 const TEXT_ONLY = new Set(['abbr', 'cite', 'del', 'ins', 'mark', 's', 'small', 'span', 'sub', 'sup', 'time', 'u']);
 /** Site CSP allows images from this origin only, and localize-remote-images copies only this host. */
@@ -164,12 +164,13 @@ export function htmlToMarkdown(html) {
     const missed = [];
     const walk = (parent) => {
       for (const child of parent.children) {
-        if (isText(child) || child === caption || IGNORED.has(child.tag)) continue;
+        if (isText(child) || child === caption) continue;
         if (child.tag === 'img') {
           if (child !== picture) missed.push(unsupported('a second image in a figure'));
         } else if (FIGURE_PARTS.has(child.tag)) {
+          // Checked before IGNORED: a <picture> holds an image that must be counted.
           walk(child);
-        } else {
+        } else if (!IGNORED.has(child.tag)) {
           missed.push(unsupported(`a <${child.tag}> element`));
         }
       }

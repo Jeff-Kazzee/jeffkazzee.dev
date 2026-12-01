@@ -100,6 +100,8 @@ test('anything in a figure besides its image and caption is a note', () => {
   assert.deepEqual(poster.notes, ['a <iframe> element']);
   assert.ok(poster.markdown.includes('*Watch here*'), poster.markdown);
   assert.deepEqual(htmlToMarkdown(`<figure><img src="${CDN}"><img src="${CDN}"></figure>`).notes, ['a second image in a figure']);
+  const pictures = `<figure><picture><source srcset="x"><img src="${CDN}"></picture><picture><img src="${CDN}"></picture><figcaption>Two</figcaption></figure>`;
+  assert.deepEqual(htmlToMarkdown(pictures).notes, ['a second image in a figure']);
 });
 
 test('feed text in a note stays text, in a paragraph or a figure', () => {
