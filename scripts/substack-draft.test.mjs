@@ -265,3 +265,37 @@ test('an image link written as code is left alone, even beside the same real ima
   assert.ok(text.includes(span), text);
   assert.match(text, /\n!\[Example\]\(\.\/_images\/post-[0-9a-f]{12}\.png\)\n$/);
 });
+
+test('nothing goes missing quietly: every probe, in every container, is kept or noted', () => {
+  // Each probe either survives into the Markdown (its marker is there) or adds a note.
+  const probes = {
+    iframe: { html: '<iframe src="https://example.test/probe"></iframe>', marker: null },
+    table: { html: '<table><tr><td>PROBE-TABLE</td></tr></table>', marker: 'PROBE-TABLE' },
+    text: { html: 'PROBE-TEXT', marker: 'PROBE-TEXT' },
+    image: { html: `<img src="https://substackcdn.com/probe-image.png">`, marker: 'probe-image.png' },
+    unknown: { html: '<widget>PROBE-WIDGET</widget>', marker: 'PROBE-WIDGET' },
+  };
+  const first = `<img src="${CDN}">`;
+  const containers = {
+    'top level': (p) => p,
+    p: (p) => `<p>${p}</p>`,
+    li: (p) => `<ul><li>${p}</li></ul>`,
+    'directly under ul': (p) => `<ul>${p}<li>item</li></ul>`,
+    'directly under ol': (p) => `<ol>${p}<li>item</li></ol>`,
+    blockquote: (p) => `<blockquote>${p}</blockquote>`,
+    heading: (p) => `<h2>Title ${p}</h2>`,
+    a: (p) => `<p><a href="https://example.test/">${p}</a></p>`,
+    figure: (p) => `<figure>${first}${p}<figcaption>Cap</figcaption></figure>`,
+    'figure > div': (p) => `<figure>${first}<div>${p}</div><figcaption>Cap</figcaption></figure>`,
+    'figure > picture': (p) => `<figure><picture>${first}</picture><picture>${p}</picture><figcaption>Cap</figcaption></figure>`,
+  };
+  const lost = [];
+  for (const [where, wrap] of Object.entries(containers)) {
+    for (const [what, { html, marker }] of Object.entries(probes)) {
+      const { markdown, notes } = htmlToMarkdown(wrap(html));
+      const kept = marker !== null && markdown.replaceAll('\\', '').includes(marker);
+      if (!kept && notes.length === 0) lost.push(`${what} in ${where}`);
+    }
+  }
+  assert.deepEqual(lost, []);
+});

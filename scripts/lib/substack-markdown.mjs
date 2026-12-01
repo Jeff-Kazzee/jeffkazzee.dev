@@ -164,8 +164,10 @@ export function htmlToMarkdown(html) {
     const missed = [];
     const walk = (parent) => {
       for (const child of parent.children) {
-        if (isText(child) || child === caption) continue;
-        if (child.tag === 'img') {
+        if (child === caption) continue;
+        if (isText(child)) {
+          if (child.trim()) missed.push(unsupported(`text outside the caption, "${child.trim()}"`));
+        } else if (child.tag === 'img') {
           if (child !== picture) missed.push(unsupported('a second image in a figure'));
         } else if (FIGURE_PARTS.has(child.tag)) {
           // Checked before IGNORED: a <picture> holds an image that must be counted.
@@ -183,13 +185,18 @@ export function htmlToMarkdown(html) {
 
   function list(node, marker) {
     const items = node.children.filter((child) => !isText(child) && child.tag === 'li');
-    return items
+    // Only <li> belongs directly in a list. Anything else is noted after it, never dropped.
+    const stray = node.children
+      .filter((child) => (isText(child) ? child.trim() : child.tag !== 'li' && !IGNORED.has(child.tag)))
+      .map((child) => unsupported(isText(child) ? `text outside a list item, "${child.trim()}"` : `a <${child.tag}> element outside a list item`));
+    const body = items
       .map((item, index) => {
         const lead = marker === 'ol' ? `${index + 1}. ` : '- ';
-        const body = blocks(item.children).join('\n\n');
-        return lead + body.replace(/\n(?=.)/g, `\n${' '.repeat(lead.length)}`);
+        const text = blocks(item.children).join('\n\n');
+        return lead + text.replace(/\n(?=.)/g, `\n${' '.repeat(lead.length)}`);
       })
       .join('\n');
+    return [body, ...stray].filter(Boolean).join('\n\n');
   }
 
   function block(node) {
