@@ -245,3 +245,23 @@ test('a rerun never points a new image at an older local file', () => {
   assert.equal(local('Again'), local('New'));
   assert.equal(readFileSync(join(blog, local('Other')), 'utf8'), 'other');
 });
+
+test('an image link written as code is left alone, even beside the same real image', () => {
+  const root = blogDir();
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  cpSync(join(repo, 'scripts/localize-remote-images.mjs'), join(root, 'scripts/localize-remote-images.mjs'));
+  const blog = join(root, 'src/content/blog');
+  mkdirSync(blog, { recursive: true });
+  const link = '![Example](https://substackcdn.com/example.png)';
+  const fenced = `\`\`\`\n${link}\n\`\`\``;
+  const span = `\`${link}\``;
+  writeFileSync(join(blog, 'post.md'), `---\ndraft: true\n---\n\n${fenced}\n\nInline ${span} here.\n\n${link}\n`);
+  writeFileSync(join(root, 'fetch.mjs'), `globalThis.fetch = async () => new Response('png', { headers: { 'content-type': 'image/png' } });\n`);
+  const env = { ...process.env, NODE_OPTIONS: `--import=${join(root, 'fetch.mjs')}` };
+  execFileSync(process.execPath, [join(root, 'scripts/localize-remote-images.mjs'), join(blog, 'post.md')], { env, stdio: 'pipe' });
+  const text = readFileSync(join(blog, 'post.md'), 'utf8');
+  assert.ok(text.includes(fenced), text);
+  assert.ok(text.includes(span), text);
+  assert.match(text, /\n!\[Example\]\(\.\/_images\/post-[0-9a-f]{12}\.png\)\n$/);
+});

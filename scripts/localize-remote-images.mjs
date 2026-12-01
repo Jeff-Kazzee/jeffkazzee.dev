@@ -24,6 +24,8 @@ import { fileURLToPath } from 'node:url';
 const BLOG = fileURLToPath(new URL('../src/content/blog', import.meta.url));
 const OUT = join(BLOG, '_images');
 const REMOTE = /!\[([^\]]*)\]\((https:\/\/substackcdn\.com\/[^)\s]+)\)/g;
+/** Code fences and code spans: an image link written there is an example, not an image. */
+const CODE = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$|(`+)(?!`)[\s\S]*?(?<!`)\2(?!`)/gm;
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
 
 mkdirSync(OUT, { recursive: true });
@@ -37,11 +39,14 @@ const posts = named.length > 0
 for (const path of posts) {
   const slug = basename(path).replace(/\.md$/, '');
   const source = readFileSync(path, 'utf8');
-  const matches = [...source.matchAll(REMOTE)];
+  const code = [...source.matchAll(CODE)].map((m) => [m.index, m.index + m[0].length]);
+  const inCode = (at) => code.some(([start, end]) => at >= start && at < end);
+  const matches = [...source.matchAll(REMOTE)].filter((m) => !inCode(m.index));
   if (!matches.length) continue;
 
+  // Rewritten from the end by position, so an identical link in code is never touched.
   let next = source;
-  for (const [whole, alt, url] of matches) {
+  for (const { 0: whole, 1: alt, 2: url, index } of matches.reverse()) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${slug}: HTTP ${response.status} for ${url}`);
     const type = (response.headers.get('content-type') || '').split(';')[0];
@@ -54,7 +59,7 @@ for (const path of posts) {
     if (!existsSync(join(OUT, file))) {
       writeFileSync(join(OUT, file), Buffer.from(await response.arrayBuffer()));
     }
-    next = next.replace(whole, () => `![${alt}](./_images/${file})`);
+    next = `${next.slice(0, index)}![${alt}](./_images/${file})${next.slice(index + whole.length)}`;
     copied += 1;
     console.log(`  ${file}`);
   }
