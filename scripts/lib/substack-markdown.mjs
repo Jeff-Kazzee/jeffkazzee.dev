@@ -125,7 +125,8 @@ export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
   const image = (node) => {
     const source = node.attributes.src ?? '';
     if (!source.startsWith(IMAGE_HOST)) return unsupported(`an image from ${source || 'an unknown host'}`);
-    const alt = (node.attributes.alt ?? '').replace(/[[\]\s]+/g, ' ').trim();
+    // Brackets would end the alt early; a backslash would escape the closing one.
+    const alt = (node.attributes.alt ?? '').replace(/[[\]\s]+/g, ' ').trim().replaceAll('\\', '\\\\');
     if (!images.includes(source)) images.push(source);
     return `![${alt}](${imagePath(source) ?? encodeUrl(source)})`;
   };

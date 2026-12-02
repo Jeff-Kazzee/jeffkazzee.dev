@@ -124,6 +124,11 @@ test('feed text in a note stays text, in a paragraph or a figure', () => {
   assert.ok(htmlToMarkdown('<table></table>').markdown.includes('a \\<table> element'));
 });
 
+test('a backslash in alt text is escaped, so it cannot swallow the closing bracket', () => {
+  assert.equal(md(`<figure><img src="${CDN}" alt="C:\\"></figure>`), `![C:\\\\](${CDN})`);
+  assert.equal(md(`<p><img src="${CDN}" alt="a\\b"></p>`), `![a\\\\b](${CDN})`);
+});
+
 test('a link with an unsafe scheme keeps its text and loses the link', () => {
   assert.equal(md('<p><a href="javascript:alert(1)">click</a></p>'), 'click');
 });
