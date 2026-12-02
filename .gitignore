@@ -30,3 +30,6 @@ public/.well-known/agent-skills/index.json
 !.claude/
 .claude/*
 !.claude/skills/
+
+# temporary files scripts/draft-substack.mjs could not remove
+src/content/blog/**/.*.tmp

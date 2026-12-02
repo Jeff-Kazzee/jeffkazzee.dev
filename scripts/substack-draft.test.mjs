@@ -325,7 +325,7 @@ test('a half-written image is never kept: the retry writes it whole', async () =
 test('a half-written draft leaves nothing behind, so the retry drafts it', async () => {
   const dir = blogDir();
   const xml = feed(item('short'));
-  await withShortWrite('.md.' + process.pid + '.tmp', async () => {
+  await withShortWrite('.tmp', async () => {
     await assert.rejects(draft(xml, { blogDir: dir }), { code: 'ENOSPC' });
   });
   assert.deepEqual(readdirSync(dir), []);
@@ -435,7 +435,7 @@ test('once a draft is linked into place, failing to tidy its temporary file chan
   const xml = feed(item('tidy', { body: `<p><img src="${CDN}"></p>` }));
   const remove = fs.rmSync;
   fs.rmSync = (path, ...args) => {
-    if (/\.tidy\.md\.\d+\.tmp$/.test(String(path))) throw Object.assign(new Error('unlink failed (test)'), { code: 'EACCES' });
+    if (/\.tidy\.md\.[\w-]+\.tmp$/.test(String(path))) throw Object.assign(new Error('unlink failed (test)'), { code: 'EACCES' });
     return remove(path, ...args);
   };
   syncBuiltinESMExports();
@@ -449,4 +449,43 @@ test('once a draft is linked into place, failing to tidy its temporary file chan
   assert.deepEqual(outcome.written.map(({ id }) => id), ['tidy']);
   const used = readFileSync(join(dir, 'tidy.md'), 'utf8').match(/\]\(\.\/(_images\/[^)]+)\)/)[1];
   assert.ok(fs.existsSync(join(dir, used)));
+});
+
+test('a leftover temporary name linked to a finished image can never be written through', async () => {
+  const dir = blogDir();
+  const xml = feed(item('stale', { body: `<p><img src="${CDN}"></p>` }));
+  const fetchImage = async () => new Response('complete', { headers: { 'content-type': 'image/png' } });
+  const draftPath = join(dir, 'stale.md');
+  const { rmSync: remove, linkSync: link, writeFileSync: write } = fs;
+  const fault = (code) => Object.assign(new Error(`${code} (test)`), { code });
+  try {
+    // 1. The image links into place, tidying its temporary name fails, then the draft fails.
+    fs.rmSync = (path, ...args) => (String(path).includes('/_images/.') ? (() => { throw fault('EACCES'); })() : remove(path, ...args));
+    fs.linkSync = (from, to) => (to === draftPath ? (() => { throw fault('ENOSPC'); })() : link(from, to));
+    syncBuiltinESMExports();
+    const error = await draftPosts(xml, { blogDir: dir, fetchImage }).catch((caught) => caught);
+    assert.equal(error.code, 'ENOSPC');
+    const [image] = error.leftImages;
+    assert.equal(fs.statSync(image).nlink, 2, 'the leftover temporary name is a second link');
+    fs.rmSync = remove;
+    fs.linkSync = link;
+    // 2. A later run is cut short while writing its temporary image file.
+    fs.writeFileSync = (path, bytes, ...args) => {
+      if (String(path).includes('/_images/.')) {
+        write(path, bytes.slice(0, 3), ...args);
+        throw fault('ENOSPC');
+      }
+      return write(path, bytes, ...args);
+    };
+    syncBuiltinESMExports();
+    assert.equal((await draftPosts(xml, { blogDir: dir, fetchImage })).failed.length, 1);
+    fs.writeFileSync = write;
+    syncBuiltinESMExports();
+    // 3. The retry drafts the post, and the image it points at is still whole.
+    assert.equal((await draftPosts(xml, { blogDir: dir, fetchImage })).written.length, 1);
+    assert.equal(readFileSync(image, 'utf8'), 'complete');
+  } finally {
+    Object.assign(fs, { rmSync: remove, linkSync: link, writeFileSync: write });
+    syncBuiltinESMExports();
+  }
 });

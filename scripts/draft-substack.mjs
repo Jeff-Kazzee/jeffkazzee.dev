@@ -15,7 +15,7 @@
  * hand.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { linkSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,9 +59,12 @@ function draftFile(post, markdown) {
  * @returns {boolean} true if this call created the file, false if it existed
  */
 function createOnce(path, bytes, { mayExist = false } = {}) {
-  const temporary = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
+  // A fresh random name, created with wx so it fails rather than reuse a file.
+  // A leftover temporary name can still be a second link to a finished file,
+  // and writing through it would truncate that file.
+  const temporary = join(dirname(path), `.${basename(path)}.${process.pid}-${randomBytes(6).toString('hex')}.tmp`);
   try {
-    writeFileSync(temporary, bytes);
+    writeFileSync(temporary, bytes, { flag: 'wx' });
     linkSync(temporary, path);
     return true;
   } catch (error) {
@@ -166,7 +169,7 @@ async function main() {
   try {
     outcome = await draftPosts(await fetchFeed(undefined, { timeoutMs: 30000 }), { only: process.argv.slice(2) });
   } catch (error) {
-    for (const path of error.leftImages ?? []) console.log(`Added, but no draft uses it yet: ${relative(process.cwd(), path)}`);
+    for (const path of error.leftImages ?? []) console.log(`Image added for a post that was not drafted (another draft may share it): ${relative(process.cwd(), path)}`);
     throw error;
   }
   const { written, noBody, notInFeed, failed } = outcome;
@@ -175,7 +178,7 @@ async function main() {
   for (const id of noBody) console.log(`Skipped ${id}: the feed has no body for it.`);
   for (const { id, reason, leftImages } of failed) {
     console.log(`Not drafted ${id}: an image did not copy (${reason}). Run again to retry.`);
-    for (const path of leftImages) console.log(`  Added, but no draft uses it yet: ${relative(process.cwd(), path)}`);
+    for (const path of leftImages) console.log(`  Image added for a post that was not drafted (another draft may share it): ${relative(process.cwd(), path)}`);
   }
   if (written.length === 0) {
     console.log('No new posts to draft.');
