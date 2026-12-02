@@ -111,6 +111,10 @@ function wrap(marker, text) {
 }
 
 function codeSpan(text) {
+  // A code span renders a line break as a space anyway. Making it one here
+  // means a line in a paragraph never starts inside code, so line-start
+  // escaping can't put a backslash into a code sample.
+  text = text.replace(/\r?\n/g, ' ');
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
   const fence = '`'.repeat(longest + 1);
   return longest ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
