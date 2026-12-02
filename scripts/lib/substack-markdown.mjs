@@ -244,7 +244,11 @@ export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
       case 'h6': {
         // The page title is the h1, so a heading in the body starts at h2.
         const level = Math.max(2, Number(node.tag[1]));
-        const text = inlineOf(node.children).replace(/\s*\n\s*/g, ' ');
+        const text = inlineOf(node.children)
+          .replace(/\s*\n\s*/g, ' ')
+          // A trailing run of # after a space is a heading's optional closing
+          // marker, so "Issue #" would render as "Issue". Escaped, it stays.
+          .replace(/(^|\s)(#+)$/, (run, space, hashes) => space + hashes.replaceAll('#', '\\#'));
         return text && `${'#'.repeat(level)} ${text}`;
       }
       case 'ul':

@@ -522,3 +522,15 @@ test('a taken temporary name fails the post, leaves that file alone, and the ret
   const used = readFileSync(join(dir, 'taken.md'), 'utf8').match(/\]\(\.\/(_images\/[^)]+)\)/)[1];
   assert.equal(readFileSync(join(dir, used), 'utf8'), 'complete');
 });
+
+test('heading text renders as that same text on the site', async () => {
+  const site = await createSatteriMarkdownProcessor({ syntaxHighlight: false, mdastPlugins: [markdownTidy] });
+  const wrong = [];
+  for (const heading of ['Issue #', 'Tags ##', 'C#', '#1 tip', '#', 'Done! #', 'A # in the middle', '## both ##', 'x * y', 'a_b_c', 'Cost ~$5', 'Read this!']) {
+    const html = heading.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const { metadata } = await site.render(htmlToMarkdown(`<h2>${html}</h2>`).markdown);
+    const text = metadata.headings?.[0]?.text;
+    if (text !== heading) wrong.push(`${JSON.stringify(heading)} -> ${JSON.stringify(text)}`);
+  }
+  assert.deepEqual(wrong, []);
+});
