@@ -61,23 +61,37 @@ function draftFile(post, markdown) {
 function createOnce(path, bytes, { mayExist = false } = {}) {
   // A fresh random name, created with wx so it fails rather than reuse a file.
   // A leftover temporary name can still be a second link to a finished file,
-  // and writing through it would truncate that file.
+  // and writing through it would truncate that file. Any failure here, even
+  // EEXIST, is an error: it says nothing about whether the final file exists,
+  // and the name taken is not ours to remove.
   const temporary = join(dirname(path), `.${basename(path)}.${process.pid}-${randomBytes(6).toString('hex')}.tmp`);
   try {
     writeFileSync(temporary, bytes, { flag: 'wx' });
+  } catch (error) {
+    // wx created the file unless the name was taken, so a cut-short write is ours to remove.
+    if (error.code !== 'EEXIST') removeQuietly(temporary);
+    throw error;
+  }
+  try {
     linkSync(temporary, path);
     return true;
   } catch (error) {
+    // Only the link's EEXIST means the final file is already there.
     if (mayExist && error.code === 'EEXIST') return false;
     throw error;
   } finally {
     // The link is the commit point. Failing to tidy the temporary name after it
     // must not turn a created file into an error.
-    try {
-      rmSync(temporary, { force: true });
-    } catch {
-      // A leftover .tmp file is harmless: nothing reads names starting with a dot.
-    }
+    removeQuietly(temporary);
+  }
+}
+
+/** A leftover .tmp file is harmless: nothing reads names starting with a dot, and git ignores them. */
+function removeQuietly(path) {
+  try {
+    rmSync(path, { force: true });
+  } catch {
+    // Left for a person to delete.
   }
 }
 

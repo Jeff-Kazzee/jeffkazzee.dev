@@ -489,3 +489,33 @@ test('a leftover temporary name linked to a finished image can never be written 
     syncBuiltinESMExports();
   }
 });
+
+test('a taken temporary name fails the post, leaves that file alone, and the retry drafts it', async () => {
+  const dir = blogDir();
+  const xml = feed(item('taken', { body: `<p><img src="${CDN}"></p>` }));
+  const fetchImage = async () => new Response('complete', { headers: { 'content-type': 'image/png' } });
+  const write = fs.writeFileSync;
+  let taken;
+  fs.writeFileSync = (path, bytes, options) => {
+    if (!taken && String(path).includes('/_images/.')) {
+      taken = path;
+      write(path, 'someone else', { flag: 'wx' });
+    }
+    return write(path, bytes, options);
+  };
+  syncBuiltinESMExports();
+  let first;
+  try {
+    first = await draftPosts(xml, { blogDir: dir, fetchImage });
+  } finally {
+    fs.writeFileSync = write;
+    syncBuiltinESMExports();
+  }
+  assert.ok(taken);
+  assert.equal(first.failed.length, 1);
+  assert.equal(fs.existsSync(join(dir, 'taken.md')), false);
+  assert.equal(readFileSync(taken, 'utf8'), 'someone else');
+  assert.equal((await draftPosts(xml, { blogDir: dir, fetchImage })).written.length, 1);
+  const used = readFileSync(join(dir, 'taken.md'), 'utf8').match(/\]\(\.\/(_images\/[^)]+)\)/)[1];
+  assert.equal(readFileSync(join(dir, used), 'utf8'), 'complete');
+});
