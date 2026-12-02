@@ -17,7 +17,7 @@
 
 import { createHash } from 'node:crypto';
 import { linkSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fetchFeed, parseBodies, parseFeed, postKey } from '../src/lib/substack-feed.mjs';
@@ -68,7 +68,13 @@ function createOnce(path, bytes, { mayExist = false } = {}) {
     if (mayExist && error.code === 'EEXIST') return false;
     throw error;
   } finally {
-    rmSync(temporary, { force: true });
+    // The link is the commit point. Failing to tidy the temporary name after it
+    // must not turn a created file into an error.
+    try {
+      rmSync(temporary, { force: true });
+    } catch {
+      // A leftover .tmp file is harmless: nothing reads names starting with a dot.
+    }
   }
 }
 
@@ -76,7 +82,8 @@ function createOnce(path, bytes, { mayExist = false } = {}) {
  * Copies one post's images into _images/. Each is named from a hash of its
  * bytes, so a name always means the same picture: an existing file is reused,
  * never replaced, and a concurrent run can't swap another draft's image.
- * Throws after removing any image it created, so a failure leaves nothing.
+ * Nothing here deletes an image, because another draft may already use the
+ * same file. On a failure, the error lists the images this call added.
  *
  * @returns {Promise<{ paths: Map<string, string>, created: string[] }>} each URL's path from the post, and the files this call made
  */
@@ -99,14 +106,10 @@ async function copyImages(id, urls, blogDir, fetchImage) {
       if (createOnce(join(out, name), bytes, { mayExist: true })) created.push(join(out, name));
     }
   } catch (error) {
-    removeAll(created);
+    error.leftImages = created;
     throw error;
   }
   return { paths: new Map(files.map(({ url, name }) => [url, `./_images/${name}`])), created };
-}
-
-function removeAll(paths) {
-  for (const path of paths) rmSync(path, { force: true });
 }
 
 /**
@@ -114,7 +117,7 @@ function removeAll(paths) {
  *
  * @param {string} xml the feed
  * @param {{ blogDir?: string, only?: string[], fetchImage?: typeof fetch }} [options]
- * @returns {Promise<{ written: { id: string, notes: string[] }[], noBody: string[], notInFeed: string[], failed: { id: string, reason: string }[] }>}
+ * @returns {Promise<{ written: { id: string, notes: string[] }[], noBody: string[], notInFeed: string[], failed: { id: string, reason: string, leftImages: string[] }[] }>}
  */
 export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = fetch } = {}) {
   // Same test the site's feed loader uses for a cut-off answer.
@@ -138,19 +141,19 @@ export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = 
     try {
       ({ paths, created } = await copyImages(post.id, htmlToMarkdown(html).images, blogDir, fetchImage));
     } catch (error) {
-      result.failed.push({ id: post.id, reason: error.message });
+      result.failed.push({ id: post.id, reason: error.message, leftImages: error.leftImages ?? [] });
       continue;
     }
     // The images come from the converter, not from scanning the Markdown, so
     // an image-shaped example in code is never touched.
     const { markdown, notes } = htmlToMarkdown(html, { imagePath: (url) => paths.get(url) });
     // Never overwrites: a draft someone is editing must stay as it is. If the
-    // draft can't be made, for one because another run made it first, the
-    // images this run added go too. Images it reused stay.
+    // draft can't be made, the images stay too, since another run's draft may
+    // use the same files; the error lists the ones this run added.
     try {
       createOnce(join(blogDir, `${post.id}.md`), draftFile(post, markdown));
     } catch (error) {
-      removeAll(created);
+      error.leftImages = created;
       throw error;
     }
     result.written.push({ id: post.id, notes });
@@ -159,13 +162,21 @@ export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = 
 }
 
 async function main() {
-  const { written, noBody, notInFeed, failed } = await draftPosts(await fetchFeed(undefined, { timeoutMs: 30000 }), {
-    only: process.argv.slice(2),
-  });
+  let outcome;
+  try {
+    outcome = await draftPosts(await fetchFeed(undefined, { timeoutMs: 30000 }), { only: process.argv.slice(2) });
+  } catch (error) {
+    for (const path of error.leftImages ?? []) console.log(`Added, but no draft uses it yet: ${relative(process.cwd(), path)}`);
+    throw error;
+  }
+  const { written, noBody, notInFeed, failed } = outcome;
 
   for (const id of notInFeed) console.log(`Not in the feed: ${id}. The feed holds the 20 newest posts.`);
   for (const id of noBody) console.log(`Skipped ${id}: the feed has no body for it.`);
-  for (const { id, reason } of failed) console.log(`Not drafted ${id}: an image did not copy (${reason}). Run again to retry.`);
+  for (const { id, reason, leftImages } of failed) {
+    console.log(`Not drafted ${id}: an image did not copy (${reason}). Run again to retry.`);
+    for (const path of leftImages) console.log(`  Added, but no draft uses it yet: ${relative(process.cwd(), path)}`);
+  }
   if (written.length === 0) {
     console.log('No new posts to draft.');
   } else {

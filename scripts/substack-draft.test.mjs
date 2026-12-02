@@ -3,6 +3,7 @@ import fs, { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } fro
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { after, test } from 'node:test';
 
 import { createSatteriMarkdownProcessor } from '@astrojs/markdown-satteri';
@@ -375,12 +376,15 @@ test('a run that loses a race for the same draft changes nothing the winner wrot
   const winner = await draftPosts(xml('Winner'), { blogDir: dir, fetchImage: async () => png('winner bytes') });
   assert.equal(winner.written.length, 1);
   gate.resolve();
-  await assert.rejects(loser, { code: 'EEXIST' });
-  assert.match(readFileSync(join(dir, 'race.md'), 'utf8'), /title: "Winner"/);
-  const images = readdirSync(join(dir, '_images'));
-  assert.equal(images.length, 1);
-  assert.equal(readFileSync(join(dir, '_images', images[0]), 'utf8'), 'winner bytes');
-  assert.ok(readFileSync(join(dir, 'race.md'), 'utf8').includes(`./_images/${images[0]}`));
+  const lost = await loser.catch((error) => error);
+  assert.equal(lost.code, 'EEXIST');
+  const draftText = readFileSync(join(dir, 'race.md'), 'utf8');
+  assert.match(draftText, /title: "Winner"/);
+  const used = draftText.match(/\]\(\.\/(_images\/[^)]+)\)/)[1];
+  assert.equal(readFileSync(join(dir, used), 'utf8'), 'winner bytes');
+  // The loser's own image is kept and reported, never deleted: it can't know no draft uses it.
+  assert.equal(lost.leftImages.length, 1);
+  assert.equal(readFileSync(lost.leftImages[0], 'utf8'), 'loser bytes');
 });
 
 test('an image file that already exists is reused, never replaced', async () => {
@@ -394,4 +398,55 @@ test('an image file that already exists is reused, never replaced', async () => 
   await draftPosts(feed(item('first', { body: `<p><img src="${CDN}"></p>` })), { blogDir: dir, fetchImage });
   assert.deepEqual(readdirSync(join(dir, '_images')), [name]);
   assert.equal(fs.statSync(join(dir, '_images', name)).ino, before);
+});
+
+test('a run that loses the race for a draft never deletes an image the winner uses', async () => {
+  // Same bytes, so both runs share one image file. The other run, a real
+  // process, finishes its draft while this one is between its image and its draft.
+  const dir = blogDir();
+  const xml = feed(item('shared', { body: `<p><img src="${CDN}"></p>` }));
+  const draftPath = join(dir, 'shared.md');
+  const link = fs.linkSync;
+  fs.linkSync = (from, to) => {
+    if (to === draftPath) {
+      const other = spawnSync(process.execPath, ['--input-type=module', '-e', `
+        import { draftPosts } from ${JSON.stringify(new URL('./draft-substack.mjs', import.meta.url).href)};
+        const fetchImage = async () => new Response('same', { headers: { 'content-type': 'image/png' } });
+        const r = await draftPosts(${JSON.stringify(xml)}, { blogDir: ${JSON.stringify(dir)}, fetchImage });
+        if (r.written.length !== 1) throw new Error(JSON.stringify(r));`], { encoding: 'utf8' });
+      assert.equal(other.status, 0, other.stderr);
+    }
+    return link(from, to);
+  };
+  syncBuiltinESMExports();
+  try {
+    const fetchImage = async () => new Response('same', { headers: { 'content-type': 'image/png' } });
+    await assert.rejects(draftPosts(xml, { blogDir: dir, fetchImage }), { code: 'EEXIST' });
+  } finally {
+    fs.linkSync = link;
+    syncBuiltinESMExports();
+  }
+  const used = readFileSync(draftPath, 'utf8').match(/\]\(\.\/(_images\/[^)]+)\)/)[1];
+  assert.equal(readFileSync(join(dir, used), 'utf8'), 'same');
+});
+
+test('once a draft is linked into place, failing to tidy its temporary file changes nothing', async () => {
+  const dir = blogDir();
+  const xml = feed(item('tidy', { body: `<p><img src="${CDN}"></p>` }));
+  const remove = fs.rmSync;
+  fs.rmSync = (path, ...args) => {
+    if (/\.tidy\.md\.\d+\.tmp$/.test(String(path))) throw Object.assign(new Error('unlink failed (test)'), { code: 'EACCES' });
+    return remove(path, ...args);
+  };
+  syncBuiltinESMExports();
+  let outcome;
+  try {
+    outcome = await draft(xml, { blogDir: dir });
+  } finally {
+    fs.rmSync = remove;
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(outcome.written.map(({ id }) => id), ['tidy']);
+  const used = readFileSync(join(dir, 'tidy.md'), 'utf8').match(/\]\(\.\/(_images\/[^)]+)\)/)[1];
+  assert.ok(fs.existsSync(join(dir, used)));
 });
