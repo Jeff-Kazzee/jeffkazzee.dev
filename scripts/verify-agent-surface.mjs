@@ -256,7 +256,16 @@ const blogNeedles = blogDrafts.flatMap(({ text }) => text.match(/BLOG_DRAFT_SENT
 // A draft's path as a whole segment: /blog/cheap-ai must not match a published
 // /blog/cheap-ai-was-a-sale-the-bill-is-coming/.
 const blogPaths = blogDrafts.map(({ slug }) => new RegExp('/blog/' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9_-])'));
-const leaksBlogDraft = (text) => blogNeedles.some((needle) => text.includes(needle)) || blogPaths.some((path) => path.test(text));
+// %64raft-sentinel is the same route as draft-sentinel, so paths are also checked decoded.
+const decodePercents = (text) => text.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+  try {
+    return decodeURIComponent(run);
+  } catch {
+    return run;
+  }
+});
+const leaksBlogDraft = (text) => blogNeedles.some((needle) => text.includes(needle))
+  || [text, decodePercents(text)].some((form) => blogPaths.some((path) => path.test(form)));
 for await (const file of walk(ROOT)) {
   const body = await readFile(file);
   check('blog draft exclusion: ' + relative(ROOT, file), !leaksBlogDraft(body.toString('latin1')));
