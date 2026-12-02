@@ -16,7 +16,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,10 +52,33 @@ function draftFile(post, markdown) {
 }
 
 /**
- * Copies one post's images into _images/, named from each URL so a name never
- * points at a different picture. Throws before writing anything partial.
+ * Puts bytes at a path only if nothing is there, and only ever whole: they are
+ * written under a temporary name in the same folder, then hard-linked into
+ * place, which fails if the name exists.
  *
- * @returns {Promise<Map<string, string>>} each URL to its path from the post
+ * @returns {boolean} true if this call created the file, false if it existed
+ */
+function createOnce(path, bytes, { mayExist = false } = {}) {
+  const temporary = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
+  try {
+    writeFileSync(temporary, bytes);
+    linkSync(temporary, path);
+    return true;
+  } catch (error) {
+    if (mayExist && error.code === 'EEXIST') return false;
+    throw error;
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+}
+
+/**
+ * Copies one post's images into _images/. Each is named from a hash of its
+ * bytes, so a name always means the same picture: an existing file is reused,
+ * never replaced, and a concurrent run can't swap another draft's image.
+ * Throws after removing any image it created, so a failure leaves nothing.
+ *
+ * @returns {Promise<{ paths: Map<string, string>, created: string[] }>} each URL's path from the post, and the files this call made
  */
 async function copyImages(id, urls, blogDir, fetchImage) {
   const out = join(blogDir, '_images');
@@ -65,37 +88,25 @@ async function copyImages(id, urls, blogDir, fetchImage) {
     if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
     const type = (response.headers.get('content-type') || '').split(';')[0];
     if (!EXT[type]) throw new Error(`unexpected content type ${type || 'none'} for ${url}`);
-    const name = `${id}-${createHash('sha256').update(url).digest('hex').slice(0, 12)}.${EXT[type]}`;
-    files.push({ url, name, bytes: Buffer.from(await response.arrayBuffer()) });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const name = `${id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.${EXT[type]}`;
+    files.push({ url, name, bytes });
   }
   if (files.length > 0) mkdirSync(out, { recursive: true });
-  // Always rewritten, through a temporary file and a rename, so the final name
-  // only ever holds a complete image. A half-written one from a failed run is replaced.
-  for (const { name, bytes } of files) {
-    const temporary = join(out, `.${name}.${process.pid}.tmp`);
-    try {
-      writeFileSync(temporary, bytes);
-      renameSync(temporary, join(out, name));
-    } finally {
-      rmSync(temporary, { force: true });
+  const created = [];
+  try {
+    for (const { name, bytes } of files) {
+      if (createOnce(join(out, name), bytes, { mayExist: true })) created.push(join(out, name));
     }
+  } catch (error) {
+    removeAll(created);
+    throw error;
   }
-  return new Map(files.map(({ url, name }) => [url, `./_images/${name}`]));
+  return { paths: new Map(files.map(({ url, name }) => [url, `./_images/${name}`])), created };
 }
 
-/**
- * Creates the draft only if no file has its name, and only ever as a complete
- * file: it is written under a temporary name, then hard-linked into place, which
- * fails if the name exists. A failed write leaves nothing that would block a retry.
- */
-function createDraft(path, text) {
-  const temporary = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
-  try {
-    writeFileSync(temporary, text);
-    linkSync(temporary, path);
-  } finally {
-    rmSync(temporary, { force: true });
-  }
+function removeAll(paths) {
+  for (const path of paths) rmSync(path, { force: true });
 }
 
 /**
@@ -123,9 +134,9 @@ export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = 
       result.noBody.push(post.id);
       continue;
     }
-    let paths;
+    let paths, created;
     try {
-      paths = await copyImages(post.id, htmlToMarkdown(html).images, blogDir, fetchImage);
+      ({ paths, created } = await copyImages(post.id, htmlToMarkdown(html).images, blogDir, fetchImage));
     } catch (error) {
       result.failed.push({ id: post.id, reason: error.message });
       continue;
@@ -133,8 +144,15 @@ export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = 
     // The images come from the converter, not from scanning the Markdown, so
     // an image-shaped example in code is never touched.
     const { markdown, notes } = htmlToMarkdown(html, { imagePath: (url) => paths.get(url) });
-    // Never overwrites: a draft someone is editing must stay as it is.
-    createDraft(join(blogDir, `${post.id}.md`), draftFile(post, markdown));
+    // Never overwrites: a draft someone is editing must stay as it is. If the
+    // draft can't be made, for one because another run made it first, the
+    // images this run added go too. Images it reused stay.
+    try {
+      createOnce(join(blogDir, `${post.id}.md`), draftFile(post, markdown));
+    } catch (error) {
+      removeAll(created);
+      throw error;
+    }
     result.written.push({ id: post.id, notes });
   }
   return result;

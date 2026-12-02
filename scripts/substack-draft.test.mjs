@@ -363,3 +363,33 @@ test('text that looks like Markdown renders as that same text on the site', asyn
   }
   assert.deepEqual(wrong, []);
 });
+
+test('a run that loses a race for the same draft changes nothing the winner wrote', async () => {
+  const dir = blogDir();
+  const xml = (title) => feed(item('race', { title, body: `<p><img src="${CDN}"></p>` }));
+  const png = (text) => new Response(text, { headers: { 'content-type': 'image/png' } });
+  const gate = Promise.withResolvers();
+  const loser = draftPosts(xml('Loser'), { blogDir: dir, fetchImage: async () => (await gate.promise, png('loser bytes')) });
+  const winner = await draftPosts(xml('Winner'), { blogDir: dir, fetchImage: async () => png('winner bytes') });
+  assert.equal(winner.written.length, 1);
+  gate.resolve();
+  await assert.rejects(loser, { code: 'EEXIST' });
+  assert.match(readFileSync(join(dir, 'race.md'), 'utf8'), /title: "Winner"/);
+  const images = readdirSync(join(dir, '_images'));
+  assert.equal(images.length, 1);
+  assert.equal(readFileSync(join(dir, '_images', images[0]), 'utf8'), 'winner bytes');
+  assert.ok(readFileSync(join(dir, 'race.md'), 'utf8').includes(`./_images/${images[0]}`));
+});
+
+test('an image file that already exists is reused, never replaced', async () => {
+  const dir = blogDir();
+  const bytes = 'same picture';
+  const fetchImage = async () => new Response(bytes, { headers: { 'content-type': 'image/png' } });
+  await draftPosts(feed(item('first', { body: `<p><img src="${CDN}"></p>` })), { blogDir: dir, fetchImage });
+  const [name] = readdirSync(join(dir, '_images'));
+  const before = fs.statSync(join(dir, '_images', name)).ino;
+  rmSync(join(dir, 'first.md'));
+  await draftPosts(feed(item('first', { body: `<p><img src="${CDN}"></p>` })), { blogDir: dir, fetchImage });
+  assert.deepEqual(readdirSync(join(dir, '_images')), [name]);
+  assert.equal(fs.statSync(join(dir, '_images', name)).ino, before);
+});
