@@ -76,7 +76,9 @@ function escapeText(text) {
   return text
     .replace(/\s+/g, ' ')
     .replace(/[\\`*_[\]<~|]/g, '\\$&')
-    .replace(/&(?=#?\w+;)/g, '\\&');
+    .replace(/&(?=#?\w+;)/g, '\\&')
+    // A ! that ends a run of text can meet a link's [ and make an image: "this![link](url)".
+    .replace(/!$/, '\\!');
 }
 
 /** A paragraph that happens to start like a heading, quote or list must stay a paragraph. */

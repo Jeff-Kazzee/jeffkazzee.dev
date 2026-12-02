@@ -359,6 +359,9 @@ test('text that looks like Markdown renders as that same text on the site', asyn
     ['<p><strong>*x*</strong> and <em>_y_</em></p>', '<p><strong>*x*</strong> and <em>_y_</em></p>'],
     ['<p>Kimi~$67, MiniMax~$11</p>', '<p>Kimi~$67, MiniMax~$11</p>'],
     ['<p>Sample <code>foo\n-bar</code>.</p>', '<p>Sample <code>foo -bar</code>.</p>'],
+    ['<p>Read this!<a href="https://example.test/article">Article</a></p>', '<p>Read this!<a href="https://example.test/article">Article</a></p>'],
+    ['<p>Wow! Really!</p>', '<p>Wow! Really!</p>'],
+    ['<p><em>Look!</em><a href="https://example.test/">here</a></p>', '<p><em>Look!</em><a href="https://example.test/">here</a></p>'],
     ['<p>Sample <code>a\n# b\n&gt; c</code>.</p>', '<p>Sample <code>a # b &gt; c</code>.</p>'],
   ]) {
     const { code } = await site.render(htmlToMarkdown(body).markdown);
