@@ -225,6 +225,9 @@ test('nothing goes missing quietly: every probe, in every container, is kept or 
     figure: (p) => `<figure>${first}${p}<figcaption>Cap</figcaption></figure>`,
     'figure > div': (p) => `<figure>${first}<div>${p}</div><figcaption>Cap</figcaption></figure>`,
     'figure > picture': (p) => `<figure><picture>${first}</picture><picture>${p}</picture><figcaption>Cap</figcaption></figure>`,
+    picture: (p) => `<picture><source srcset="x">${p}</picture>`,
+    'div > picture': (p) => `<div><picture>${p}</picture></div>`,
+    'p > picture': (p) => `<p>Text <picture>${p}</picture></p>`,
   };
   const lost = [];
   for (const [where, wrap] of Object.entries(containers)) {

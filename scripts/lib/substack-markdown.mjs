@@ -13,8 +13,8 @@ const VOID = new Set(['br', 'hr', 'img', 'source', 'input', 'line', 'path', 'pol
 const TOKEN = /<!--[\s\S]*?-->|<\/([a-z][a-z0-9]*)\s*>|<([a-z][a-z0-9]*)((?:\s+[^\s=>/]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/gi;
 const ATTRIBUTE = /([^\s=]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g;
 
-const INLINE = new Set(['a', 'b', 'br', 'code', 'em', 'i', 'img', 'span', 'strong']);
-const IGNORED = new Set(['button', 'picture', 'source', 'svg']);
+const INLINE = new Set(['a', 'b', 'br', 'code', 'em', 'i', 'img', 'picture', 'span', 'strong']);
+const IGNORED = new Set(['button', 'source', 'svg']);
 /** Wrappers Substack puts around a figure's image: walked, never noted. */
 const FIGURE_PARTS = new Set(['a', 'div', 'picture', 'span']);
 /** Inline tags that only style text. Their text is kept and the styling dropped. */
@@ -147,6 +147,9 @@ export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
         return HARD_BREAK;
       case 'img':
         return image(node);
+      case 'picture':
+        // Its <source> children are ignored; its <img> is the image.
+        return inner();
       case 'a': {
         const text = inner();
         const href = node.attributes.href ?? '';
@@ -178,7 +181,7 @@ export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
         } else if (child.tag === 'img') {
           if (child !== picture) missed.push(unsupported('a second image in a figure'));
         } else if (FIGURE_PARTS.has(child.tag)) {
-          // Checked before IGNORED: a <picture> holds an image that must be counted.
+          // Walked, so an image inside a <picture> or a link is counted.
           walk(child);
         } else if (!IGNORED.has(child.tag)) {
           missed.push(unsupported(`a <${child.tag}> element`));
