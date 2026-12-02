@@ -75,23 +75,39 @@ function find(node, tag) {
 function escapeText(text) {
   return text
     .replace(/\s+/g, ' ')
-    .replace(/[\\`*_[\]<]/g, '\\$&')
+    .replace(/[\\`*_[\]<~|]/g, '\\$&')
     .replace(/&(?=#?\w+;)/g, '\\&');
 }
 
 /** A paragraph that happens to start like a heading, quote or list must stay a paragraph. */
+/** Characters that make Markdown syntax at the start of a line: headings, quotes, lists, rules, heading underlines. */
+const LINE_START = /[-+=#>]/;
+/** A line of only marker characters, such as --- or ===. Escaping the first one is not enough: \--- still renders as a dash. */
+const MARKERS_ONLY = /^[\s\\*_~`+=#>-]+$/;
+
 function escapeLineStarts(text) {
   return text
     .split('\n')
-    .map((line) => line.replace(/^(\s*)(#{1,6}\s|>|[-+]\s)/, '$1\\$2').replace(/^(\s*\d+)([.)]\s)/, '$1\\$2'))
+    .map((line) => {
+      if (MARKERS_ONLY.test(line) && LINE_START.test(line)) return line.replace(/(?<!\\)[-+=#>]/g, '\\$&');
+      return line.replace(/^(\s*)([-+=#>])/, '$1\\$2').replace(/^(\s*\d+)([.)])/, '$1\\$2');
+    })
     .join('\n');
 }
 
 const encodeUrl = (url) => url.replace(/\s/g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
 
+/**
+ * Bold or italic. ** and * only open or close beside a word when the text
+ * inside starts and ends with a letter or digit, so text that starts or ends
+ * with punctuation, like **~$5**, gets HTML tags, which always work.
+ */
 function wrap(marker, text) {
   const [, before, core, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
-  return core ? `${before}${marker}${core}${marker}${after}` : text;
+  if (!core) return text;
+  const tag = marker === '**' ? 'strong' : 'em';
+  const edge = /^[\p{P}\p{S}]|[\p{P}\p{S}]$/u;
+  return edge.test(core) ? `${before}<${tag}>${core}</${tag}>${after}` : `${before}${marker}${core}${marker}${after}`;
 }
 
 function codeSpan(text) {

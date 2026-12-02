@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
+import { createSatteriMarkdownProcessor } from '@astrojs/markdown-satteri';
+
+import markdownTidy from '../src/lib/markdown-tidy.mjs';
 import { parseFeed } from '../src/lib/substack-feed.mjs';
 import { draftPosts } from './draft-substack.mjs';
 import { parse } from './lib/frontmatter.mjs';
@@ -327,4 +330,36 @@ test('a half-written draft leaves nothing behind, so the retry drafts it', async
   assert.deepEqual(readdirSync(dir), []);
   assert.equal((await draft(xml, { blogDir: dir })).written.length, 1);
   assert.match(readFileSync(join(dir, 'short.md'), 'utf8'), /\ndraft: true\n/);
+});
+
+test('text that looks like Markdown renders as that same text on the site', async () => {
+  // The site's own processor and plugin, as astro.config.mjs sets them.
+  const site = await createSatteriMarkdownProcessor({ syntaxHighlight: false, mdastPlugins: [markdownTidy] });
+  const literals = [
+    '---', '***', '___', '- - -', '===', '-', '+', '# Not a heading', '#hashtag', '> not a quote',
+    '- not a list', '+ not a list', '* not a list', '1. not a list', '2) not a list', '~~~', '```',
+    '~~not struck~~', 'a | b', '| a | b |', '<div>not html</div>', '[not](a link)', 'x * y',
+    'snake_case_name', '1.5 million', '=sum(A1)', '+1 vote', '#1 priority', 'a\\b',
+  ];
+  const html = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const text = (rendered) => rendered.replace(/<br>\n?/g, '\n').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const wrong = [];
+  for (const literal of literals) {
+    for (const [body, expected] of [[`<p>${html(literal)}</p>`, literal], [`<p>Start<br>${html(literal)}</p>`, `Start\n${literal}`]]) {
+      const { code } = await site.render(htmlToMarkdown(body).markdown);
+      const paragraph = code.match(/^<p>([\s\S]*)<\/p>\n?$/);
+      if (!paragraph || /<(?!br>)/.test(paragraph[1]) || text(paragraph[1]) !== expected) wrong.push(`${JSON.stringify(expected)} -> ${JSON.stringify(code)}`);
+    }
+  }
+  for (const [body, expected] of [
+    ['<p>API<strong>~$0.67.</strong></p>', '<p>API<strong>~$0.67.</strong></p>'],
+    ['<p>word<em>(aside)</em>word</p>', '<p>word<em>(aside)</em>word</p>'],
+    ['<p>a <b>bold</b> b</p>', '<p>a <strong>bold</strong> b</p>'],
+    ['<p><strong>*x*</strong> and <em>_y_</em></p>', '<p><strong>*x*</strong> and <em>_y_</em></p>'],
+    ['<p>Kimi~$67, MiniMax~$11</p>', '<p>Kimi~$67, MiniMax~$11</p>'],
+  ]) {
+    const { code } = await site.render(htmlToMarkdown(body).markdown);
+    if (code.trim() !== expected) wrong.push(`${JSON.stringify(body)} -> ${JSON.stringify(code)}`);
+  }
+  assert.deepEqual(wrong, []);
 });
