@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -280,4 +281,50 @@ test('an image link written as code stays literal and is never fetched', async (
   const text = readFileSync(join(dir, 'code.md'), 'utf8');
   assert.deepEqual(net.asked, []);
   assert.equal(text.split(link).length - 1, 2, text);
+});
+
+/** Makes the next write of a file ending in `suffix` stop after 3 bytes, as a full disk would. */
+async function withShortWrite(suffix, run) {
+  const write = fs.writeFileSync;
+  let armed = true;
+  fs.writeFileSync = (path, data, options) => {
+    if (armed && String(path).endsWith(suffix)) {
+      armed = false;
+      write(path, data.slice(0, 3), options);
+      throw Object.assign(new Error('disk full (test)'), { code: 'ENOSPC' });
+    }
+    return write(path, data, options);
+  };
+  syncBuiltinESMExports();
+  try {
+    await run();
+  } finally {
+    fs.writeFileSync = write;
+    syncBuiltinESMExports();
+  }
+}
+
+test('a half-written image is never kept: the retry writes it whole', async () => {
+  const dir = blogDir();
+  const xml = feed(item('short', { body: `<p><img src="${CDN}"></p>` }));
+  const fetchImage = async () => new Response('complete', { headers: { 'content-type': 'image/png' } });
+  await withShortWrite('.tmp', async () => {
+    assert.equal((await draftPosts(xml, { blogDir: dir, fetchImage })).failed.length, 1);
+  });
+  assert.deepEqual(readdirSync(dir).filter((name) => name.endsWith('.md')), []);
+  assert.deepEqual(readdirSync(join(dir, '_images')), []);
+  assert.equal((await draftPosts(xml, { blogDir: dir, fetchImage })).written.length, 1);
+  const [image] = readdirSync(join(dir, '_images'));
+  assert.equal(readFileSync(join(dir, '_images', image), 'utf8'), 'complete');
+});
+
+test('a half-written draft leaves nothing behind, so the retry drafts it', async () => {
+  const dir = blogDir();
+  const xml = feed(item('short'));
+  await withShortWrite('.md.' + process.pid + '.tmp', async () => {
+    await assert.rejects(draft(xml, { blogDir: dir }), { code: 'ENOSPC' });
+  });
+  assert.deepEqual(readdirSync(dir), []);
+  assert.equal((await draft(xml, { blogDir: dir })).written.length, 1);
+  assert.match(readFileSync(join(dir, 'short.md'), 'utf8'), /\ndraft: true\n/);
 });

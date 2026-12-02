@@ -16,8 +16,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fetchFeed, parseBodies, parseFeed, postKey } from '../src/lib/substack-feed.mjs';
@@ -69,8 +69,33 @@ async function copyImages(id, urls, blogDir, fetchImage) {
     files.push({ url, name, bytes: Buffer.from(await response.arrayBuffer()) });
   }
   if (files.length > 0) mkdirSync(out, { recursive: true });
-  for (const { name, bytes } of files) if (!existsSync(join(out, name))) writeFileSync(join(out, name), bytes);
+  // Always rewritten, through a temporary file and a rename, so the final name
+  // only ever holds a complete image. A half-written one from a failed run is replaced.
+  for (const { name, bytes } of files) {
+    const temporary = join(out, `.${name}.${process.pid}.tmp`);
+    try {
+      writeFileSync(temporary, bytes);
+      renameSync(temporary, join(out, name));
+    } finally {
+      rmSync(temporary, { force: true });
+    }
+  }
   return new Map(files.map(({ url, name }) => [url, `./_images/${name}`]));
+}
+
+/**
+ * Creates the draft only if no file has its name, and only ever as a complete
+ * file: it is written under a temporary name, then hard-linked into place, which
+ * fails if the name exists. A failed write leaves nothing that would block a retry.
+ */
+function createDraft(path, text) {
+  const temporary = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
+  try {
+    writeFileSync(temporary, text);
+    linkSync(temporary, path);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
 }
 
 /**
@@ -108,8 +133,8 @@ export async function draftPosts(xml, { blogDir = BLOG, only = [], fetchImage = 
     // The images come from the converter, not from scanning the Markdown, so
     // an image-shaped example in code is never touched.
     const { markdown, notes } = htmlToMarkdown(html, { imagePath: (url) => paths.get(url) });
-    // wx: a draft someone is editing must never be overwritten.
-    writeFileSync(join(blogDir, `${post.id}.md`), draftFile(post, markdown), { flag: 'wx' });
+    // Never overwrites: a draft someone is editing must stay as it is.
+    createDraft(join(blogDir, `${post.id}.md`), draftFile(post, markdown));
     result.written.push({ id: post.id, notes });
   }
   return result;
