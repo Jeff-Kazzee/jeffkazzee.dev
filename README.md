@@ -158,6 +158,16 @@ route, response headers and function packaging on the Vercel preview before
 promotion. Full-text mirrors still require separately published local content;
 feed-only entries link to their original Substack URLs.
 
+## Drafting a mirror
+
+`npm run draft:substack` writes a `draft: true` file for each feed post with no
+mirror, with its images copied into the repo first. It never publishes, and it
+only creates files: it never changes one that exists. If an image fails to
+copy, that post is not drafted, and the next run tries again. Read the draft, fix anything marked **Not mirrored**,
+and set `draft: false` by hand. Until then the post stays off the site and
+`/blog/` keeps linking to Substack. Pass slugs to draft only those posts. The
+feed holds the 20 newest posts, so an older one needs copying by hand.
+
 ## Production branch compatibility
 
 CI accepts `main`, `prod` and `dev` while the production rename is prepared.
