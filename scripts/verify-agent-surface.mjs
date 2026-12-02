@@ -252,10 +252,14 @@ for (const name of await readdir(blogRoot)) {
 }
 check('blog sentinel is a real draft collection entry', blogDrafts.some(({ slug }) => slug === 'draft-sentinel'));
 check('Astro loaded the blog sentinel before publication filtering', store.includes('BLOG_DRAFT_SENTINEL_TITLE_4c9a27'));
-const blogNeedles = blogDrafts.flatMap(({ slug, text }) => ['/blog/' + slug, ...(text.match(/BLOG_DRAFT_SENTINEL_[A-Z_0-9a-z]+/g) ?? [])]);
+const blogNeedles = blogDrafts.flatMap(({ text }) => text.match(/BLOG_DRAFT_SENTINEL_[A-Z_0-9a-z]+/g) ?? []);
+// A draft's path as a whole segment: /blog/cheap-ai must not match a published
+// /blog/cheap-ai-was-a-sale-the-bill-is-coming/.
+const blogPaths = blogDrafts.map(({ slug }) => new RegExp('/blog/' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9_-])'));
+const leaksBlogDraft = (text) => blogNeedles.some((needle) => text.includes(needle)) || blogPaths.some((path) => path.test(text));
 for await (const file of walk(ROOT)) {
   const body = await readFile(file);
-  check('blog draft exclusion: ' + relative(ROOT, file), blogNeedles.every((needle) => !body.includes(Buffer.from(needle))));
+  check('blog draft exclusion: ' + relative(ROOT, file), !leaksBlogDraft(body.toString('latin1')));
 }
 for (const { slug } of blogDrafts) {
   for (const path of ['/blog/' + slug + '/', '/blog/' + slug + '.md', '/blog/' + slug + '/index.html']) {
@@ -266,7 +270,7 @@ for (const { slug } of blogDrafts) {
 const writingResponse = await post(handleMcp, { jsonrpc: '2.0', id: 31, method: 'tools/call', params: { name: 'list_writing' } });
 const writingResult = await writingResponse.json();
 const writingText = writingResult.result?.content?.[0]?.text ?? '';
-check('MCP writing excludes drafts', [...needles, ...blogNeedles].every((needle) => !writingText.includes(needle)));
+check('MCP writing excludes drafts', needles.every((needle) => !writingText.includes(needle)) && !leaksBlogDraft(writingText));
 const guideAnswerResponse = await post(handleA2a, { jsonrpc: '2.0', id: 32, method: 'SendMessage', params: { message: { role: 'ROLE_USER', parts: [{ text: 'Where are the DeepSeek Harness guides?' }], messageId: 'guides' } } });
 const guideAnswerResult = await guideAnswerResponse.json();
 const guideAnswerText = guideAnswerResult.result?.message?.parts?.[0]?.text ?? '';
