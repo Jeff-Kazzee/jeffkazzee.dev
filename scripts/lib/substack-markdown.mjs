@@ -72,13 +72,47 @@ function find(node, tag) {
   return null;
 }
 
-function escapeText(text) {
-  return text
-    .replace(/\s+/g, ' ')
-    .replace(/[\\`*_[\]<~|]/g, '\\$&')
-    .replace(/&(?=#?\w+;)/g, '\\&')
-    // A ! that ends a run of text can meet a link's [ and make an image: "this![link](url)".
-    .replace(/!$/, '\\!');
+/** A bare URL, as the site's Markdown auto-links it (GFM autolink literals). */
+const BARE_URL = /\b(?:https?:\/\/|www\.)[^\s<]+/gi;
+
+function escapePlain(text) {
+  return text.replace(/[\\`*_[\]<~|]/g, '\\$&').replace(/&(?=#?\w+;)/g, '\\&');
+}
+
+/**
+ * Splits a bare URL from the punctuation after it that GFM leaves out of the
+ * link: trailing ?!.,:*_~'" and a ) with no ( to match.
+ */
+function urlAndTail(run) {
+  let url = run;
+  for (;;) {
+    const trimmed = url.replace(/[?!.,:*_~'"]+$/, '');
+    const open = (trimmed.match(/\(/g) ?? []).length;
+    const close = (trimmed.match(/\)/g) ?? []).length;
+    const next = trimmed.endsWith(')') && close > open ? trimmed.slice(0, -1) : trimmed;
+    if (next === url) return [url, run.slice(url.length)];
+    url = next;
+  }
+}
+
+function escapeText(text, { linkUrls = true } = {}) {
+  text = text.replace(/\s+/g, ' ');
+  // Inside a link the site never auto-links, and a link can't hold another one.
+  if (!linkUrls) return escapePlain(text).replace(/!$/, '\\!');
+  // The site auto-links a bare URL, and an escape inside one becomes part of
+  // the link, as %5C. So each is written as the link it would become, with the
+  // URL literal in <...> and its text escaped like any other.
+  let out = '';
+  let last = 0;
+  for (const match of text.matchAll(BARE_URL)) {
+    const [url, tail] = urlAndTail(match[0]);
+    const href = /^www\./i.test(url) ? `http://${url}` : url;
+    out += escapePlain(text.slice(last, match.index)) + `[${escapePlain(url)}](<${href}>)` + escapePlain(tail);
+    last = match.index + match[0].length;
+  }
+  out += escapePlain(text.slice(last));
+  // A ! that ends a run of text can meet a link's [ and make an image: "this![link](url)".
+  return out.replace(/!$/, '\\!');
 }
 
 /** A paragraph that happens to start like a heading, quote or list must stay a paragraph. */
@@ -138,6 +172,7 @@ function tidy(text) {
 export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
   const notes = [];
   const images = [];
+  let linkDepth = 0;
 
   const unsupported = (name) => {
     notes.push(name);
@@ -154,7 +189,7 @@ export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
   };
 
   function inline(node) {
-    if (isText(node)) return escapeText(node);
+    if (isText(node)) return escapeText(node, { linkUrls: linkDepth === 0 });
     const inner = () => node.children.map(inline).join('');
     switch (node.tag) {
       case 'strong':
@@ -173,9 +208,13 @@ export function htmlToMarkdown(html, { imagePath = () => undefined } = {}) {
         // Its <source> children are ignored; its <img> is the image.
         return inner();
       case 'a': {
-        const text = inner();
         const href = node.attributes.href ?? '';
-        return text.trim() && /^(https?:|mailto:)/i.test(href) ? `[${text}](${encodeUrl(href)})` : text;
+        if (!/^(https?:|mailto:)/i.test(href)) return inner();
+        linkDepth += 1;
+        const text = inner();
+        linkDepth -= 1;
+        // Empty text makes no link; converted again outside one, its URLs still link.
+        return text.trim() ? `[${text}](${encodeUrl(href)})` : inner();
       }
       default:
         if (IGNORED.has(node.tag)) return '';

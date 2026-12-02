@@ -96,7 +96,9 @@ test('anything it cannot carry is a visible note, never a silent loss', () => {
   ]) {
     const { markdown, notes } = htmlToMarkdown(html);
     assert.deepEqual(notes, [note]);
-    assert.ok(markdown.replaceAll('\\', '').includes(`**Not mirrored:** ${note}`), markdown);
+    // A URL in a note is written as a link, [url](<url>), like any bare URL.
+    const text = markdown.replaceAll('\\', '').replace(/\[([^\]]+)\]\(<[^>]+>\)/g, '$1');
+    assert.ok(text.includes(`**Not mirrored:** ${note}`), markdown);
   }
 });
 
@@ -531,6 +533,34 @@ test('heading text renders as that same text on the site', async () => {
     const { metadata } = await site.render(htmlToMarkdown(`<h2>${html}</h2>`).markdown);
     const text = metadata.headings?.[0]?.text;
     if (text !== heading) wrong.push(`${JSON.stringify(heading)} -> ${JSON.stringify(text)}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a bare URL in text renders as a link to exactly that URL', async () => {
+  const site = await createSatteriMarkdownProcessor({ syntaxHighlight: false, mdastPlugins: [markdownTidy] });
+  const wrong = [];
+  for (const [text, url, shown = url] of [
+    ['Source: https://example.test/archive/Login_PIA_(March_2026).pdf', 'https://example.test/archive/Login_PIA_(March_2026).pdf'],
+    ['See https://x.test/a*b*c.', 'https://x.test/a*b*c'],
+    ['Home: https://x.test/~user/a_b, then more', 'https://x.test/~user/a_b'],
+    ['Query https://x.test/path?q=a_b&r=1!', 'https://x.test/path?q=a_b&amp;r=1', 'https://x.test/path?q=a_b&amp;r=1'],
+    ['(see https://x.test/a_b)', 'https://x.test/a_b'],
+    ['Visit www.x.test/a_b.', 'http://www.x.test/a_b', 'www.x.test/a_b'],
+    ['Wiki https://x.test/wiki/Foo_(bar) now', 'https://x.test/wiki/Foo_(bar)'],
+  ]) {
+    const { code } = await site.render(htmlToMarkdown(`<p>${text.replace(/&/g, '&amp;')}</p>`).markdown);
+    const plain = code.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
+    if (!code.includes(`<a href="${url}">${shown}</a>`) || plain !== text) wrong.push(`${JSON.stringify(text)} -> ${JSON.stringify(code)}`);
+  }
+  // A link whose text is or holds a URL stays one link, with that text.
+  for (const [body, expected] of [
+    ['<p>Join at <a href="https://luma.com/zo-3fd5">https://luma.com/zo-3fd5</a> today</p>', '<p>Join at <a href="https://luma.com/zo-3fd5">https://luma.com/zo-3fd5</a> today</p>'],
+    ['<p><a href="https://x.test/a_b">read https://x.test/a_b now</a></p>', '<p><a href="https://x.test/a_b">read https://x.test/a_b now</a></p>'],
+    ['<p><a href="javascript:x">https://x.test/a_b</a></p>', '<p><a href="https://x.test/a_b">https://x.test/a_b</a></p>'],
+  ]) {
+    const { code } = await site.render(htmlToMarkdown(body).markdown);
+    if (code.trim() !== expected) wrong.push(`${JSON.stringify(body)} -> ${JSON.stringify(code)}`);
   }
   assert.deepEqual(wrong, []);
 });
