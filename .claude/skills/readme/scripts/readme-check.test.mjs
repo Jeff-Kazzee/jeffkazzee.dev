@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { lint, online, quickStartCommands, quickStartScript, runQuickStart, urls } from './readme-check.mjs'
+import { lint, online, quickStartCommands, quickStartScript, repoIdentities, reuseCheckout, runQuickStart, urls } from './readme-check.mjs'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
 const dirs = []
@@ -455,6 +455,7 @@ const branchWithout = file => {
 test('a quick start that clones and enters the repo runs in the checkout under test', () => {
   const remote = publicRepo().replace(/\\/g, '/')
   const broken = branchWithout('setup.txt')
+  execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: broken, stdio: 'pipe' })
   for (const steps of [`git clone ${remote}\ncd lantern`, `git clone --depth 1 ${remote} demo && cd demo/`, `$ git clone ${remote} "demo"\n$ cd ./demo`]) {
     const text = good().replace('echo built > out.txt\ntest -f out.txt', () => `${steps}\ntest -f branch.txt`)
     assert.deepEqual(runQuickStart(text, broken), [], steps)
@@ -477,12 +478,40 @@ test('a quick start that clones and enters a folder below the repo runs there in
   execFileSync('git', ['clone', '-q', published, candidate], { stdio: 'pipe' })
   git(candidate, 'rm', '-q', 'examples/required.txt')
   git(candidate, 'commit', '-qm', 'drop required')
+  git(candidate, 'remote', 'set-url', 'origin', remote)
   for (const cd of ['cd demo/examples', 'cd ./demo/examples', 'cd demo/examples/']) {
     const steps = `git clone ${remote.replace(/\\/g, '/')} demo\n${cd}`
     const quick = check => good().replace('echo built > out.txt\ntest -f out.txt', () => `${steps}\n${check}`)
     assert.match(runQuickStart(quick('test -f required.txt'), candidate).join(), /failed on a fresh clone/, cd)
     assert.deepEqual(runQuickStart(quick('test -f keep.txt && test ! -e demo'), candidate), [], cd)
   }
+})
+
+test('a clone of the repository under test is reused under any spelling of its URL', () => {
+  const checkout = repo('one')
+  execFileSync('git', ['remote', 'add', 'upstream', 'https://GitHub.com/Owner/Lantern.git'], { cwd: checkout, stdio: 'pipe' })
+  const ids = repoIdentities(checkout)
+  for (const url of ['git@github.com:owner/lantern.git', 'https://github.com/owner/lantern/', 'ssh://git@GitHub.com:22/Owner/lantern', 'https://github.com/OWNER/lantern.git']) {
+    assert.equal(reuseCheckout(`git clone ${url}\ncd lantern\nls`, ids), 'true\ntrue\nls', url)
+  }
+  assert.equal(reuseCheckout('git clone git@github.com:owner/lantern.git\ncd lantern', repoIdentities('https://github.com/owner/lantern')), 'true\ntrue')
+  for (const url of ['git@github.com:owner/fixtures.git', 'https://github.com/other/lantern', 'https://gitlab.com/owner/lantern']) {
+    assert.equal(reuseCheckout(`git clone ${url}\ncd lantern`, ids), `git clone ${url}\ncd lantern`, url)
+  }
+  assert.equal(reuseCheckout('git clone https://github.com/owner/lantern\ncd lantern'), 'git clone https://github.com/owner/lantern\ncd lantern')
+})
+
+test('a quick start that clones and enters another repository runs in that repository', () => {
+  const fixtures = repo('fixtures')
+  writeFileSync(join(fixtures, 'fixture.txt'), 'x')
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'add', '.'], { cwd: fixtures, stdio: 'pipe' })
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-qm', 'fixture'], { cwd: fixtures, stdio: 'pipe' })
+  const other = join(fresh(), 'fixtures.git')
+  execFileSync('git', ['clone', '-q', '--bare', fixtures, other], { stdio: 'pipe' })
+  const project = branchWithout('setup.txt')
+  execFileSync('git', ['remote', 'add', 'origin', publicRepo()], { cwd: project, stdio: 'pipe' })
+  const steps = `git clone ${other.replace(/\\/g, '/')} fx\ncd fx\ntest -f fixture.txt\ntest ! -e branch.txt`
+  assert.deepEqual(runQuickStart(good().replace('echo built > out.txt\ntest -f out.txt', () => steps), project), [])
 })
 
 test('the checker runs when started through a symlinked skill folder', t => {

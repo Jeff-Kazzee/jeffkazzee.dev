@@ -278,7 +278,7 @@ function floorCli(settings) {
     ['pulls/5/files', JSON.stringify([[{ filename: 'docs/guide.md', additions: 1, deletions: 0, patch: '+a line' }]])],
     ['check-runs', JSON.stringify([{ check_runs: [] }])],
     ['actions/runs', JSON.stringify([{ workflow_runs: [workflow('success', at('10'))] }])],
-    [`commits/${sha}/status`, JSON.stringify({ statuses: [] })],
+    [`commits/${sha}/status`, JSON.stringify([{ state: 'pending', total_count: 0, statuses: [] }])],
     ['pr view 5', JSON.stringify(pr)],
   ]
   try {
@@ -406,4 +406,28 @@ test('a PR retargeted during the check is not judged by the rules of its old bas
   assert.equal(run.status, 2, run.stdout)
   assert.doesNotMatch(run.stdout, /nothing blocks it/)
   assert.match(run.stderr, /base changed from dev to release.*treat it as blocked|treat it as blocked.*base changed from dev to release/)
+})
+
+const statusPage = (state, total, statuses) => ({ state, total_count: total, statuses })
+const success = n => Array.from({ length: n }, (_, i) => ({ context: `deploy ${i}`, state: 'success' }))
+const statusCli = pages => floorCli([[`commits/${'a'.repeat(40)}/status`, ...pages], ['protection/required_status_checks', '', absent('Branch not protected')], ['contents/.github/risk-paths', '', absent('')]])
+test('a failed or pending status past the first page blocks', () => {
+  for (const state of ['failure', 'pending']) {
+    const run = statusCli([JSON.stringify([statusPage(state, 31, success(30)), statusPage(state, 31, [{ context: 'late', state }])])])
+    assert.equal(run.status, 1, `${state}: ${run.stdout}${run.stderr}`)
+    assert.doesNotMatch(run.stdout, /nothing blocks it/)
+  }
+  const run = statusCli([JSON.stringify([statusPage('success', 31, success(30)), statusPage('success', 31, success(1))])])
+  assert.equal(run.status, 0, run.stderr)
+})
+
+test('the combined state blocks on its own, and statuses short of the total or unreadable fail closed', () => {
+  const run = statusCli([JSON.stringify([statusPage('failure', 30, success(30))])])
+  assert.equal(run.status, 1, run.stdout)
+  for (const reply of [[JSON.stringify([statusPage('failure', 31, success(30))])], ['', 'gh: Server Error (HTTP 500)']]) {
+    const run = statusCli(reply)
+    assert.equal(run.status, 2, run.stdout)
+    assert.doesNotMatch(run.stdout, /nothing blocks it/)
+    assert.match(run.stderr, /treat it as blocked/)
+  }
 })

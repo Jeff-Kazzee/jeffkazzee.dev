@@ -342,8 +342,44 @@ const folder = path => unquote(path).replace(/^\.\//, '').replace(/\/+$/, '')
 // git clone options that take the next word as their value.
 const CLONE_VALUE = /^(-b|--branch|--depth|-o|--origin|-c|--config|--reference|--reference-if-able|-j|--jobs|-u|--upload-pack|--template|--separate-git-dir|--shallow-since|--shallow-exclude)$/
 
-// The folder a top-level `git clone` step makes, or null when the step is something else.
-function clonedFolder(step) {
+// One spelling for every way to name a repository: host/owner/repo for https, ssh and
+// git@host:owner/repo, or the absolute path for a local repo, lowercased, with no .git or trailing slash.
+export function repoId(url) {
+  const raw = unquote(url.trim())
+  let id
+  const scp = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/.exec(raw)
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(raw)) {
+    let parsed
+    try { parsed = new URL(raw) } catch { return null }
+    id = parsed.protocol === 'file:' ? resolve(fileURLToPath(parsed)) : `${parsed.hostname}${decode(parsed.pathname)}`
+  } else if (scp && !/^[a-z]$/i.test(scp[1])) {
+    id = `${scp[1]}/${scp[2]}`
+  } else {
+    id = resolve(raw)
+  }
+  return id.replace(/\\/g, '/').replace(/\/+$/, '').replace(/\.git$/, '').replace(/\/+$/, '').toLowerCase()
+}
+
+// Every id the repository under test goes by: the --clone source and, for a local checkout, its remotes.
+export function repoIdentities(source) {
+  const ids = new Set()
+  const add = url => { const id = repoId(url); if (id) ids.add(id) }
+  add(source)
+  let local = source
+  if (/^file:\/\//i.test(source)) {
+    try { local = fileURLToPath(source) } catch { local = null }
+  }
+  if (local && existsSync(local)) {
+    try {
+      const remotes = execFileSync('git', ['-C', local, 'remote', '-v'], { stdio: 'pipe', encoding: 'utf8' })
+      for (const line of remotes.split('\n')) if (line.trim()) add(line.split(/\s+/)[1])
+    } catch {}
+  }
+  return ids
+}
+
+// The URL and folder of a top-level `git clone` step, or null when the step is something else.
+function cloneStep(step) {
   const words = step.trim().split(/\s+/)
   if (words[0] !== 'git' || words[1] !== 'clone') return null
   const args = []
@@ -352,14 +388,20 @@ function clonedFolder(step) {
     else if (!words[i].startsWith('-')) args.push(unquote(words[i]))
   }
   if (!args.length) return null
-  return folder(args[1] ?? args[0].replace(/[\\/]+$/, '').split(/[\\/:]/).at(-1).replace(/\.git$/, ''))
+  return { url: args[0], folder: folder(args[1] ?? args[0].replace(/[\\/]+$/, '').split(/[\\/:]/).at(-1).replace(/\.git$/, '')) }
 }
 
 // A quick start that clones the repo and enters it would test a second checkout of the
-// remote default branch, not the one passed to --clone. Each `git clone` step that a later
+// remote default branch, not the one passed to --clone. Each `git clone` of the repository under
+// test (ids from repoIdentities) that a later
 // `cd` enters becomes a no-op. A `cd` into the folder becomes a no-op too, and a `cd` into a
 // path below it enters that path in the checkout under test, so the rest runs there.
-export function reuseCheckout(script) {
+// A clone of any other repository, or one whose URL names no known id, runs as written.
+export function reuseCheckout(script, ids = new Set()) {
+  const ours = step => {
+    const clone = cloneStep(step)
+    return clone && ids.has(repoId(clone.url)) ? clone.folder : null
+  }
   // The cloned folder a cd target is in, and the path below it, or null.
   const within = (target, folders) => {
     const path = folder(target)
@@ -372,7 +414,7 @@ export function reuseCheckout(script) {
   const entered = new Set()
   for (const parts of steps) {
     for (const part of parts) {
-      const made = clonedFolder(part)
+      const made = ours(part)
       if (made) cloned.add(made)
       const cd = /^\s*cd\s+(\S+)\s*$/.exec(part)
       const inside = cd && within(cd[1], cloned)
@@ -386,7 +428,7 @@ export function reuseCheckout(script) {
       const cd = /^(\s*)cd\s+(\S+)(\s*)$/.exec(part)
       const inside = cd && within(cd[2], entered)
       if (inside?.rest) return `${cd[1]}cd ${inside.rest}${cd[3]}`
-      if (inside || entered.has(clonedFolder(part))) return `${/^\s*/.exec(part)[0]}true${/\s*$/.exec(part)[0]}`
+      if (inside || entered.has(ours(part))) return `${/^\s*/.exec(part)[0]}true${/\s*$/.exec(part)[0]}`
       return part
     }).join('&&')
   }).join('\n')
@@ -397,7 +439,7 @@ export function runQuickStart(text, source, timeoutMs = 300000) {
   try {
     execFileSync('git', ['clone', '--quiet', '--depth', '1', source, dir], { stdio: 'pipe' })
     // The last line keeps its own status, as the script's exit code, unless it is a forgiven SIGPIPE pipeline.
-    const script = `${STOP_ON_FAILURE}${reuseCheckout(quickStartScript(text))}\n__readme_check_end "$?" "\${PIPESTATUS[@]}"\n`
+    const script = `${STOP_ON_FAILURE}${reuseCheckout(quickStartScript(text), repoIdentities(source))}\n__readme_check_end "$?" "\${PIPESTATUS[@]}"\n`
     const shell = existsSync(GIT_BASH) ? GIT_BASH : 'bash'
     const run = spawnSync(shell, ['-c', script], { cwd: dir, stdio: 'pipe', timeout: timeoutMs, encoding: 'utf8' })
     if (run.status === 0) return []
