@@ -107,7 +107,10 @@ async function main([number, flag, repo]) {
     ci: ciState(checks, runs, { required: rules.required, statuses, contexts }),
     extra: rules.extra,
   })
-  if (view(number, repo).headRefOid !== head) throw new Error(`the head moved from ${head.slice(0, 7)} during this check`)
+  // The rules come from the base branch, so a retarget during the check makes them the wrong rules.
+  const now = view(number, repo)
+  if (now.headRefOid !== head) throw new Error(`the head moved from ${head.slice(0, 7)} during this check`)
+  if (now.baseRefName !== pr.baseRefName) throw new Error(`the base changed from ${pr.baseRefName} to ${now.baseRefName} during this check`)
   console.log(`PR #${number} at ${head}: level ${result.level}, ${result.ready ? 'nothing blocks it' : 'blocked'}`)
   for (const line of [...result.reasons, ...result.blockers]) console.log(`- ${line}`)
   console.log('Merge approval stays with Jeff at every level.')

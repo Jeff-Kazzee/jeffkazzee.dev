@@ -357,8 +357,15 @@ function clonedFolder(step) {
 
 // A quick start that clones the repo and enters it would test a second checkout of the
 // remote default branch, not the one passed to --clone. Each `git clone` step that a later
-// `cd` enters becomes a no-op, and so does that `cd`, so the rest runs in the checkout under test.
+// `cd` enters becomes a no-op. A `cd` into the folder becomes a no-op too, and a `cd` into a
+// path below it enters that path in the checkout under test, so the rest runs there.
 export function reuseCheckout(script) {
+  // The cloned folder a cd target is in, and the path below it, or null.
+  const within = (target, folders) => {
+    const path = folder(target)
+    const top = [...folders].find(name => path === name || path.startsWith(`${name}/`))
+    return top === undefined ? null : { top, rest: path.slice(top.length + 1) }
+  }
   const lines = scriptLines(script)
   const steps = lines.map(({ line, data }) => (data ? [] : line.split('&&')))
   const cloned = new Set()
@@ -368,7 +375,8 @@ export function reuseCheckout(script) {
       const made = clonedFolder(part)
       if (made) cloned.add(made)
       const cd = /^\s*cd\s+(\S+)\s*$/.exec(part)
-      if (cd && cloned.has(folder(cd[1]))) entered.add(folder(cd[1]))
+      const inside = cd && within(cd[1], cloned)
+      if (inside) entered.add(inside.top)
     }
   }
   if (!entered.size) return script
@@ -376,7 +384,9 @@ export function reuseCheckout(script) {
     if (data) return line
     return steps[index].map(part => {
       const cd = /^(\s*)cd\s+(\S+)(\s*)$/.exec(part)
-      if (entered.has(clonedFolder(part)) || (cd && entered.has(folder(cd[2])))) return `${/^\s*/.exec(part)[0]}true${/\s*$/.exec(part)[0]}`
+      const inside = cd && within(cd[2], entered)
+      if (inside?.rest) return `${cd[1]}cd ${inside.rest}${cd[3]}`
+      if (inside || entered.has(clonedFolder(part))) return `${/^\s*/.exec(part)[0]}true${/\s*$/.exec(part)[0]}`
       return part
     }).join('&&')
   }).join('\n')

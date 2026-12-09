@@ -463,6 +463,28 @@ test('a quick start that clones and enters the repo runs in the checkout under t
   }
 })
 
+test('a quick start that clones and enters a folder below the repo runs there in the checkout under test', () => {
+  const published = repo('public')
+  const git = (dir, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], { cwd: dir, stdio: 'pipe' })
+  mkdirSync(join(published, 'examples'))
+  writeFileSync(join(published, 'examples', 'required.txt'), 'x')
+  writeFileSync(join(published, 'examples', 'keep.txt'), 'x')
+  git(published, 'add', '.')
+  git(published, 'commit', '-qm', 'examples')
+  const remote = join(fresh(), 'lantern.git')
+  execFileSync('git', ['clone', '-q', '--bare', published, remote], { stdio: 'pipe' })
+  const candidate = fresh()
+  execFileSync('git', ['clone', '-q', published, candidate], { stdio: 'pipe' })
+  git(candidate, 'rm', '-q', 'examples/required.txt')
+  git(candidate, 'commit', '-qm', 'drop required')
+  for (const cd of ['cd demo/examples', 'cd ./demo/examples', 'cd demo/examples/']) {
+    const steps = `git clone ${remote.replace(/\\/g, '/')} demo\n${cd}`
+    const quick = check => good().replace('echo built > out.txt\ntest -f out.txt', () => `${steps}\n${check}`)
+    assert.match(runQuickStart(quick('test -f required.txt'), candidate).join(), /failed on a fresh clone/, cd)
+    assert.deepEqual(runQuickStart(quick('test -f keep.txt && test ! -e demo'), candidate), [], cd)
+  }
+})
+
 test('the checker runs when started through a symlinked skill folder', t => {
   const link = join(fresh(), 'scripts')
   try {

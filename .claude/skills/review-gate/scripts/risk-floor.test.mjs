@@ -248,15 +248,17 @@ test('the false green from PRs 6 and 7: a skipped bot and a run that never start
 })
 
 // The command line, with every gh call answered by a stub loaded before the script, so nothing leaves the machine.
+// A reply marked 'once' answers only the first matching call, so a later call can see a changed PR.
 const SCRIPT = fileURLToPath(new URL('./risk-floor.mjs', import.meta.url))
 const STUB = `import cp from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 const replies = JSON.parse(process.env.GH_STUB)
 cp.execFileSync = (cmd, args) => {
   const call = [cmd, ...args].join(' ')
-  const reply = replies.find(([part]) => call.includes(part))
+  const reply = replies.find(entry => call.includes(entry[0]) && !entry.used)
   if (!reply) throw Object.assign(new Error('Command failed: ' + call), { stderr: 'not stubbed: ' + call })
-  if (reply.length < 3) return reply[1]
+  if (reply[3] === 'once') reply.used = true
+  if (reply[2] == null) return reply[1]
   const failure = typeof reply[2] === 'string' ? { stderr: reply[2] } : reply[2]
   throw Object.assign(new Error('Command failed: ' + call), { stdout: reply[1] }, failure)
 }
@@ -392,4 +394,16 @@ test('rulesets that cannot be read fail closed', () => {
     assert.doesNotMatch(run.stdout, /nothing blocks it/)
     assert.match(run.stderr, /treat it as blocked/)
   }
+})
+
+test('a PR retargeted during the check is not judged by the rules of its old base', () => {
+  const pr = base => JSON.stringify({ baseRefName: base, headRefName: 'task/1-x', headRefOid: 'a'.repeat(40), author: { login: 'Jeff-Kazzee' }, isCrossRepository: false, isDraft: false, changedFiles: 1 })
+  const run = floorCli([
+    ['pr view 5', pr('dev'), null, 'once'], ['pr view 5', pr('release')],
+    ['rules/branches/release', ruleset('security-scan')],
+    ['protection/required_status_checks', '', absent('Branch not protected')], ['contents/.github/risk-paths', '', absent('')],
+  ])
+  assert.equal(run.status, 2, run.stdout)
+  assert.doesNotMatch(run.stdout, /nothing blocks it/)
+  assert.match(run.stderr, /base changed from dev to release.*treat it as blocked|treat it as blocked.*base changed from dev to release/)
 })
