@@ -62,7 +62,7 @@ Run `unslop` on the prose. Done when no `{{field}}` is left.
 
 ## 4. Check it
 
-Run from the repo root, in the repo's checkout on `linveo-16gb` when it has one:
+Run from the repo root. Add `--clone` and `--online` only where the rule below allows:
 
 ```sh
 node <this skill's folder>/scripts/readme-check.mjs README.md --online --clone <repo url or path>
@@ -78,10 +78,12 @@ The check fails on any of these:
   look at the visual yourself.
 - With `--clone`, a quick start command that fails on a fresh clone.
 
-`--clone` runs the quick start's commands on the machine you run it on. For a repo Jeff
-owns, run it on `linveo-16gb`. For anything else, run it inside a Daytona sandbox. If you
-have neither, leave `--clone` off and say so in your report. A URL clones the default
-branch, so pass the path of a checkout to test a branch before it merges.
+`--clone` runs the quick start's commands on the machine you run it on. Run --clone in a
+sandbox (see the e2b-sandbox skill) unless every setup command traces to commits Jeff
+authored. A branch or PR from anyone else always runs in the sandbox. Run --online only in
+that same setting. If you cannot, leave the flag off and say so in your report. A URL
+clones the default branch, so pass the path of a checkout to test a branch before it
+merges. A quick start that clones the repo and enters it runs in that checkout instead.
 
 `--online` treats a local link outside the folder that holds `.git` as broken. For a tree
 with no `.git` folder, such as an archive export, pass `--root <dir>` to name the root.

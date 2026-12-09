@@ -12,6 +12,8 @@ const LABELS = {
 }
 const ANY_LABEL = new RegExp(`\\*\\*(?:${Object.values(LABELS).flat().join('|')}):\\*\\*`)
 export const VIDEOS = new Set(['.mp4', '.webm', '.mov'])
+// One task-id format for attach and check, such as 179 or T11. It also matches "none".
+export const TASK_ID = /^\w[\w-]*$/
 const PIN = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^?#]+)\?raw=true$/
 const GITHUB_HOSTED = /^https:\/\/(github\.com\/user-attachments\/|github\.com\/[\w.-]+\/[\w.-]+\/assets\/|(private-)?user-images\.githubusercontent\.com\/|github\.githubassets\.com\/images\/icons\/emoji\/)/
 const EM_DASH = String.fromCharCode(0x2014)
@@ -160,7 +162,8 @@ export function lintSource(raw, head) {
   const prose = blocks.filter(block => block.kind === 'text').map(block => block.text.replace(/`[^`]*`/g, '')).join('\n')
   if (prose.includes('{{')) problems.push('unfilled {{field}}')
   if (raw.includes(EM_DASH)) problems.push('em dash')
-  if (!/\n\s*Task: (\d+|none)\s*$/.test(raw)) problems.push('last line is not Task: <id or none>')
+  const taskLine = raw.match(/\n[ \t]*Task: (\S+)\s*$/)
+  if (!taskLine || !TASK_ID.test(taskLine[1])) problems.push('last line is not Task: <id or none>')
   if (head) {
     const proof = [testing, inSection('Risk')].filter(Boolean).flatMap(section => section.blocks).map(block => block.text).join('\n')
     if (!new RegExp(`\\b${head}\\b`).test(proof)) problems.push(`Testing or Verification does not name the full head ${head}`)

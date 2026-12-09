@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, extname, join, resolve } from 'node:path'
-import { classifyMedia, fail, lintSource, render, renderedProblems, run, SECTIONS, VIDEOS } from './rules.mjs'
+import { classifyMedia, fail, lintSource, render, renderedProblems, run, SECTIONS, TASK_ID, VIDEOS } from './rules.mjs'
 
 const IMAGES = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
 const MAX_BYTES = 50 * 1024 * 1024
@@ -106,7 +106,7 @@ function attach(args) {
     else if (args[i].startsWith('--')) fail(`unknown option ${args[i]}. A file with that name is ./${args[i]}`)
     else files.push(args[i])
   }
-  if (!task || !/^\w[\w-]*$/.test(task) || files.length === 0) {
+  if (!task || !TASK_ID.test(task) || files.length === 0) {
     fail('usage: pr-body.mjs attach --task <id> --upload-approved [--public-ok] [--replace] <file>...')
   }
   if (!approved) fail('attach uploads these files to a persistent ref. Get the approval, then pass --upload-approved.')

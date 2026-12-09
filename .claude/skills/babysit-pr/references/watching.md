@@ -62,9 +62,10 @@ Every watcher on one GitHub account shares one limit.
   `reset` with one background command. Never retry in a tight loop.
 - Each poll reads only the newest 100 review threads. `pr-wait` reads the older pages
   on its first poll, so their comments are not reported later as new, and again right
-  before it decides `ready`. Between those reads, a reply on an older thread is not an
-  event. With `--until ready` it is reported at the decision, and with `green` or
-  `any-change` it is never reported. Until the decision, the summary line counts
+  before it decides `ready`. With `any-change` it also reads them every two minutes.
+  Between those reads, a reply on an older thread is not an event. With `--until ready`
+  it is reported at the decision, with `any-change` at the next read, and with `green`
+  it is never reported. Until the decision, the summary line counts
   unresolved threads in the newest 100 only, and says so.
 - The REST limit is separate. Read a PR with `gh api repos/<owner>/<repo>/pulls/<n>` and
   checks with `gh api repos/<owner>/<repo>/commits/<sha>/check-runs`.

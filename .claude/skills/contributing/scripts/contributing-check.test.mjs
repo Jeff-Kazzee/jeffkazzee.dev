@@ -222,6 +222,24 @@ test('commands chained after the clone still run', () => {
   assert.match(runSetup(text, repo()).join(), /failed on a fresh clone/)
 })
 
+test('a failure before the last stage of a pipeline fails the tests', () => {
+  const text = good().replace('test -f out.txt', 'false | cat')
+  assert.match(runSetup(text, repo()).join(), /failed on a fresh clone/)
+})
+
+test('a producer cut off by head does not fail the tests', () => {
+  const text = good().replace('test -f out.txt', 'yes ready | head -n 1')
+  assert.deepEqual(runSetup(text, repo()), [])
+})
+
+test('the setup still stops at the first failure that is not SIGPIPE', () => {
+  const source = repo()
+  for (const script of ['false && echo never', '! true', 'false\necho after', '(false)\necho after', 'yes ready | head -n 1 | false\necho after', 'f() { false\necho inside\n}\nf\necho after']) {
+    const text = good().replace('test -f out.txt', () => script)
+    assert.match(runSetup(text, source).join(), /failed on a fresh clone, exit 1:/, script)
+  }
+})
+
 const pointer = () => `# Contributing to Lantern
 
 Thank you for helping with Lantern. The contributor guide lives at [lantern.dev/contributing](https://lantern.dev/contributing).

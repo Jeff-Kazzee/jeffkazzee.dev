@@ -313,6 +313,14 @@ test('online probes an autolink with its character references decoded', async ()
   assert.deepEqual(urls('<https://x.test/q?a=1&#38;b=2&#x26;c=3&AMP;d=4>').links, ['https://x.test/q?a=1&b=2&c=3&d=4'])
 })
 
+test('online probes an HTML href and src with their character references decoded', async () => {
+  const text = live().replace('## Documentation', [`<a href="${base}/page?a=1&amp;b=2">page</a>`, `<img src="${base}/shot.svg?a=1&amp;b=2" alt="shot" />`, '', '## Documentation'].join('\n'))
+  assert.deepEqual(await online(text, repoDir()), [])
+  const found = urls('<a href="https://x.test/q?a=1&amp;b=2"><img src="https://x.test/i.png?a=1&#38;b=2" /></a>')
+  assert.deepEqual(found.links, ['https://x.test/q?a=1&b=2'])
+  assert.deepEqual(found.images, ['https://x.test/i.png?a=1&b=2'])
+})
+
 test('online rejects a local asset outside the repository', async () => {
   const outer = fresh()
   const dir = repoDir(join(outer, 'repo'))
@@ -409,6 +417,33 @@ test('the quick start still stops at the first failure that is not SIGPIPE', () 
   for (const script of ['false && echo never', '! true', 'false\necho after', '(false)\necho after', 'yes ready | head -n 1 | false\necho after', 'f() { false\necho inside\n}\nf\necho after']) {
     const text = good().replace(['echo built > out.txt', 'test -f out.txt'].join('\n'), () => script)
     assert.match(runQuickStart(text, source).join(), /failed on a fresh clone, exit 1:/, script)
+  }
+})
+
+// The README's own clone of its public URL, as a bare repo, and a branch checkout that differs from it.
+const publicRepo = () => {
+  const bare = join(fresh(), 'lantern.git')
+  execFileSync('git', ['clone', '-q', '--bare', repo('public'), bare], { stdio: 'pipe' })
+  return bare
+}
+const branchWithout = file => {
+  const dir = repo('one')
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], { cwd: dir, stdio: 'pipe' })
+  git('rm', '-q', file)
+  writeFileSync(join(dir, 'branch.txt'), 'branch')
+  git('add', '.')
+  git('commit', '-qm', 'branch')
+  return dir
+}
+
+test('a quick start that clones and enters the repo runs in the checkout under test', () => {
+  const remote = publicRepo().replace(/\\/g, '/')
+  const broken = branchWithout('setup.txt')
+  for (const steps of [`git clone ${remote}\ncd lantern`, `git clone --depth 1 ${remote} demo && cd demo/`, `$ git clone ${remote} "demo"\n$ cd ./demo`]) {
+    const text = good().replace('echo built > out.txt\ntest -f out.txt', () => `${steps}\ntest -f branch.txt`)
+    assert.deepEqual(runQuickStart(text, broken), [], steps)
+    const needsSetup = good().replace('echo built > out.txt\ntest -f out.txt', () => `${steps}\ntest -f setup.txt`)
+    assert.match(runQuickStart(needsSetup, broken).join(), /failed on a fresh clone/, steps)
   }
 })
 

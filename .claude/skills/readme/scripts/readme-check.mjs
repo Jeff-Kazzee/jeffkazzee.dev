@@ -69,13 +69,15 @@ export function urls(text, definedIn = text) {
   const targets = referenceTargets(definedIn)
   const imageRefs = [...plain.matchAll(/!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()/g)].map(m => (m[2] || m[1]).toLowerCase())
   const images = [
-    ...[...plain.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g), ...plain.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]),
+    ...[...plain.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map(m => m[1]),
+    // An HTML attribute, like an autolink, can carry a character reference such as &amp;.
+    ...[...plain.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m => unescapeEntities(m[1])),
     ...imageRefs.flatMap(ref => (targets.has(ref) ? [targets.get(ref)] : [])),
   ]
   const linkRefs = [...plain.matchAll(/(?<!!)\[([^\]]+)\](?:\[([^\]]*)\]|(?![(:\[]))/g)].map(m => (m[2] || m[1]).toLowerCase())
   const links = [
-    ...[...plain.matchAll(/\]\(\s*<?([^)\s>]+)/g), ...plain.matchAll(/\bhref="([^"]+)"/g)].map(m => m[1]),
-    ...[...plain.matchAll(/<(https?:\/\/[^\s>]+)>/g)].map(m => unescapeEntities(m[1])),
+    ...[...plain.matchAll(/\]\(\s*<?([^)\s>]+)/g)].map(m => m[1]),
+    ...[...plain.matchAll(/\bhref="([^"]+)"/g), ...plain.matchAll(/<(https?:\/\/[^\s>]+)>/g)].map(m => unescapeEntities(m[1])),
     ...linkRefs.flatMap(ref => (targets.has(ref) ? [targets.get(ref)] : [])),
     ...[...referenceTargets(text).values()].filter(url => !images.includes(url)),
     ...[...withoutCode(text).matchAll(/<!--\s*source:\s*(\S+)\s*-->/g)].map(m => m[1]),
@@ -333,12 +335,57 @@ const STOP_ON_FAILURE = [
   '',
 ].join('\n')
 
+const unquote = word => word.replace(/^(['"])(.*)\1$/, '$2')
+const folder = path => unquote(path).replace(/^\.\//, '').replace(/\/+$/, '')
+// git clone options that take the next word as their value.
+const CLONE_VALUE = /^(-b|--branch|--depth|-o|--origin|-c|--config|--reference|--reference-if-able|-j|--jobs|-u|--upload-pack|--template|--separate-git-dir|--shallow-since|--shallow-exclude)$/
+
+// The folder a top-level `git clone` step makes, or null when the step is something else.
+function clonedFolder(step) {
+  const words = step.trim().split(/\s+/)
+  if (words[0] !== 'git' || words[1] !== 'clone') return null
+  const args = []
+  for (let i = 2; i < words.length; i++) {
+    if (CLONE_VALUE.test(words[i])) i++
+    else if (!words[i].startsWith('-')) args.push(unquote(words[i]))
+  }
+  if (!args.length) return null
+  return folder(args[1] ?? args[0].replace(/[\\/]+$/, '').split(/[\\/:]/).at(-1).replace(/\.git$/, ''))
+}
+
+// A quick start that clones the repo and enters it would test a second checkout of the
+// remote default branch, not the one passed to --clone. Each `git clone` step that a later
+// `cd` enters becomes a no-op, and so does that `cd`, so the rest runs in the checkout under test.
+export function reuseCheckout(script) {
+  const lines = scriptLines(script)
+  const steps = lines.map(({ line, data }) => (data ? [] : line.split('&&')))
+  const cloned = new Set()
+  const entered = new Set()
+  for (const parts of steps) {
+    for (const part of parts) {
+      const made = clonedFolder(part)
+      if (made) cloned.add(made)
+      const cd = /^\s*cd\s+(\S+)\s*$/.exec(part)
+      if (cd && cloned.has(folder(cd[1]))) entered.add(folder(cd[1]))
+    }
+  }
+  if (!entered.size) return script
+  return lines.map(({ line, data }, index) => {
+    if (data) return line
+    return steps[index].map(part => {
+      const cd = /^(\s*)cd\s+(\S+)(\s*)$/.exec(part)
+      if (entered.has(clonedFolder(part)) || (cd && entered.has(folder(cd[2])))) return `${/^\s*/.exec(part)[0]}true${/\s*$/.exec(part)[0]}`
+      return part
+    }).join('&&')
+  }).join('\n')
+}
+
 export function runQuickStart(text, source, timeoutMs = 300000) {
   const dir = mkdtempSync(join(tmpdir(), 'readme-clone-'))
   try {
     execFileSync('git', ['clone', '--quiet', '--depth', '1', source, dir], { stdio: 'pipe' })
     // The last line keeps its own status, as the script's exit code, unless it is a forgiven SIGPIPE pipeline.
-    const script = `${STOP_ON_FAILURE}${quickStartScript(text)}\n__readme_check_end "$?" "\${PIPESTATUS[@]}"\n`
+    const script = `${STOP_ON_FAILURE}${reuseCheckout(quickStartScript(text))}\n__readme_check_end "$?" "\${PIPESTATUS[@]}"\n`
     const shell = existsSync(GIT_BASH) ? GIT_BASH : 'bash'
     const run = spawnSync(shell, ['-c', script], { cwd: dir, stdio: 'pipe', timeout: timeoutMs, encoding: 'utf8' })
     if (run.status === 0) return []

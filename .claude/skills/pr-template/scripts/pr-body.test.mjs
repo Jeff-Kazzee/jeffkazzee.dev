@@ -233,3 +233,12 @@ test('no test leaves a scratch folder behind', () => {
     rmSync(temp, { recursive: true, force: true })
   }
 })
+
+test('check accepts the task ids attach accepts, such as T11', () => {
+  const body = lintCases['filled template'].body.replace('Task: 179', 'Task: T11')
+  assert.deepEqual(lintSource(body), [])
+  assert.deepEqual(lintSource(body.replace('Task: T11', 'Task: task-11')), [])
+  assert.deepEqual(lintSource(body.replace('Task: T11', 'Task: T 11')), ['last line is not Task: <id or none>'])
+  const passed = sealed(script, 'check', bodyFile(body))
+  assert.equal(passed.status, 0, passed.stderr)
+})

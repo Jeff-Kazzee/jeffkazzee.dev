@@ -65,6 +65,20 @@ function repoRules(repo, base) {
   }
 }
 
+// The status checks the base branch requires, from its rulesets and from classic branch protection
+// together. A repo can require checks through either, so a check named in only one of them still has to
+// pass. Either read failing for any reason but 404 or the plan limit stops the check, so a requirement
+// that cannot be read is never reported as met.
+function requiredContexts(repo, base) {
+  const ruled = optional(() => pages(`repos/${repo}/rules/branches/${base}?per_page=100`), [], repo)
+    .filter(rule => rule.type === 'required_status_checks')
+    .flatMap(rule => rule.parameters?.required_status_checks ?? [])
+    .map(check => check.context)
+  const classic = optional(() => JSON.parse(gh('api', `repos/${repo}/branches/${base}/protection/required_status_checks`)), {}, repo)
+  const named = [...ruled, ...(classic.contexts ?? []), ...(classic.checks ?? []).map(check => check.context)]
+  return [...new Set(named.filter(Boolean))]
+}
+
 function view(number, repo) {
   return JSON.parse(gh('pr', 'view', number, '-R', repo, '--json',
     'baseRefName,headRefName,headRefOid,author,isCrossRepository,isDraft,changedFiles'))
@@ -83,7 +97,7 @@ async function main([number, flag, repo]) {
   const checks = pages(`repos/${repo}/commits/${head}/check-runs?per_page=100`, 'check_runs')
   const runs = pages(`repos/${repo}/actions/runs?head_sha=${head}&per_page=100`, 'workflow_runs')
   const statuses = JSON.parse(gh('api', `repos/${repo}/commits/${head}/status`)).statuses
-  const contexts = optional(() => JSON.parse(gh('api', `repos/${repo}/branches/${pr.baseRefName}/protection/required_status_checks`)).contexts, [], repo)
+  const contexts = requiredContexts(repo, pr.baseRefName)
   const rules = repoRules(repo, pr.baseRefName)
   const result = floor({
     files,

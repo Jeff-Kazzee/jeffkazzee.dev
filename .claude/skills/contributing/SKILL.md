@@ -67,7 +67,8 @@ Follow the Writing law. Run `unslop` on the prose. Done when no `{{field}}` is l
 
 ## 4. Check it
 
-Run from the repo root, in the repo's checkout on `linveo-16gb` when it has one:
+Run from the repo root. Add `--clone` and `--online` only where the rule at the end of this
+section allows:
 
 ```sh
 node <this skill's folder>/scripts/contributing-check.mjs CONTRIBUTING.md --online --clone <repo url or path>
@@ -92,9 +93,11 @@ The check fails on any of these:
 - With `--clone`, a setup or test command, or a pointer file's command, that fails on a
   fresh clone. The check skips the clone and the first `cd` into the cloned folder.
 
-`--clone` runs the commands on the machine you run it on. For a repo Jeff owns, run it
-on `linveo-16gb`. For anything else, run it in a sandbox, or leave `--clone` off and say
-so. Pass `--root <dir>` when the file is not inside a git checkout.
+`--clone` runs the commands on the machine you run it on. Run `--clone` in a sandbox
+(see the `e2b-sandbox` skill) unless every setup command traces to commits Jeff authored.
+A branch or PR from anyone else always runs in the sandbox. Run `--online` only in that
+same setting. Or leave `--clone` off and say so. Pass `--root <dir>` when the file is
+not inside a git checkout.
 
 Done when the command exits 0 on the commit you will publish. A failure means the guide
 or the project is wrong. Fix whichever one lied.

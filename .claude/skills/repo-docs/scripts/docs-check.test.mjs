@@ -239,3 +239,8 @@ test('an anchor on a folder with no index page is reported', () => {
   const found = problems({ 'README.md': page('Docs', '[Guide](guide/#missing) [Page](guide/page.md) [Folder](guide/)'), 'guide/page.md': page('Page') })
   assert.deepEqual(found, ['README.md:7: broken anchor guide/#missing: the folder has no index page to hold it'])
 })
+
+test('a fragment that is not valid percent-encoding is reported, and the audit goes on', () => {
+  const found = problems({ 'README.md': page('Docs', '[a](#100%) [b](other.md#50%zz) [c](other.md#here)'), 'other.md': page('Other', '## Here\n\n[up](README.md)') })
+  assert.deepEqual(found, ['README.md:7: broken anchor #100%', 'README.md:7: broken anchor other.md#50%zz'])
+})

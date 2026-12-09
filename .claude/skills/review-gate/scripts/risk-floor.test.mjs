@@ -271,6 +271,7 @@ function floorCli(settings) {
   const pr = { baseRefName: 'dev', headRefName: 'task/1-x', headRefOid: sha, author: { login: 'Jeff-Kazzee' }, isCrossRepository: false, isDraft: false, changedFiles: 1 }
   const replies = [
     ...settings,
+    ['rules/branches/dev', JSON.stringify([[]])],
     ['repo view o/r', 'PRIVATE'],
     ['pulls/5/files', JSON.stringify([[{ filename: 'docs/guide.md', additions: 1, deletions: 0, patch: '+a line' }]])],
     ['check-runs', JSON.stringify([{ check_runs: [] }])],
@@ -358,5 +359,37 @@ test('a failed rule read with no error text fails closed and names the cause', (
     const run = floorCli([['protection/required_status_checks', '', failure], ['contents/.github/risk-paths', '', absent('')]])
     assert.equal(run.status, 2, run.stdout)
     assert.match(run.stderr, /gh printed no error/, JSON.stringify(failure))
+  }
+})
+
+const ruleset = (...names) => JSON.stringify([[{ type: 'required_status_checks', ruleset_id: 1, parameters: { strict_required_status_checks_policy: false, required_status_checks: names.map(context => ({ context })) } }]])
+const passed = name => ({ app: { slug: 'github-actions' }, conclusion: 'success', status: 'completed', name, started_at: at('10') })
+test('a check required only by a ruleset blocks until it passes', () => {
+  const run = floorCli([['rules/branches/dev', ruleset('security-scan')], ['protection/required_status_checks', '', absent('Branch not protected')], ['contents/.github/risk-paths', '', absent('')]])
+  assert.equal(run.status, 1, run.stderr)
+  assert.doesNotMatch(run.stdout, /nothing blocks it/)
+})
+
+test('required checks from rulesets and branch protection both count', () => {
+  const protection = JSON.stringify({ contexts: ['lint'], checks: [{ context: 'lint' }] })
+  const settings = checks => [
+    ['check-runs', JSON.stringify([{ check_runs: checks.map(passed) }])],
+    ['rules/branches/dev', ruleset('security-scan')], ['protection/required_status_checks', protection], ['contents/.github/risk-paths', '', absent('')],
+  ]
+  for (const missing of [['lint'], ['security-scan']]) {
+    const run = floorCli(settings(missing))
+    assert.equal(run.status, 1, `${missing}: ${run.stderr}`)
+  }
+  const run = floorCli(settings(['lint', 'security-scan']))
+  assert.equal(run.status, 0, run.stderr)
+  assert.match(run.stdout, /nothing blocks it/)
+})
+
+test('rulesets that cannot be read fail closed', () => {
+  for (const said of ['gh: Resource not accessible by integration (HTTP 403)', 'gh: Server Error (HTTP 500)']) {
+    const run = floorCli([['rules/branches/dev', '', said], ['protection/required_status_checks', '', absent('Branch not protected')], ['contents/.github/risk-paths', '', absent('')]])
+    assert.equal(run.status, 2, `${said}: ${run.stdout}`)
+    assert.doesNotMatch(run.stdout, /nothing blocks it/)
+    assert.match(run.stderr, /treat it as blocked/)
   }
 })

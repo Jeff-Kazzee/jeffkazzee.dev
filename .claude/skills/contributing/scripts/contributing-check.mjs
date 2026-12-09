@@ -382,12 +382,37 @@ export function setupScript(text) {
   return lines.join('\n')
 }
 
+// Stops at the first failure, as set -e does, with one exception. A pipeline passes when its
+// last stage succeeds and each earlier stage either succeeds or dies of SIGPIPE (141), which
+// is how a producer such as yes ends once head has read enough.
+const STOP_ON_FAILURE = [
+  '__contributing_check_err() {',
+  '  local code=0 s last=${!#}',
+  '  for s in "$@"; do',
+  '    if [ "$s" != 0 ] && [ "$s" != 141 ]; then code=$s; fi',
+  '  done',
+  '  if [ "$last" != 0 ]; then code=$last; fi',
+  '  if [ "$code" != 0 ]; then exit "$code"; fi',
+  '}',
+  '__contributing_check_end() {',
+  '  local code=$1',
+  '  shift',
+  '  if [ "$code" = 141 ]; then __contributing_check_err "$@"; exit 0; fi',
+  '  exit "$code"',
+  '}',
+  'trap \'__contributing_check_err "${PIPESTATUS[@]}"\' ERR',
+  'set -Eo pipefail',
+  '',
+].join('\n')
+
 export function runSetup(text, source, timeoutMs = 600000) {
   const dir = mkdtempSync(join(tmpdir(), 'contributing-clone-'))
   try {
     execFileSync('git', ['clone', '--quiet', '--depth', '1', source, dir], { stdio: 'pipe' })
     const shell = existsSync(GIT_BASH) ? GIT_BASH : 'bash'
-    const run = spawnSync(shell, ['-c', `set -e\n${setupScript(text)}`], { cwd: dir, stdio: 'pipe', timeout: timeoutMs, encoding: 'utf8' })
+    // The last line keeps its own status, as the script's exit code, unless it is a forgiven SIGPIPE pipeline.
+    const script = `${STOP_ON_FAILURE}${setupScript(text)}\n__contributing_check_end "$?" "\${PIPESTATUS[@]}"\n`
+    const run = spawnSync(shell, ['-c', script], { cwd: dir, stdio: 'pipe', timeout: timeoutMs, encoding: 'utf8' })
     if (run.status === 0) return []
     return [`setup or tests failed on a fresh clone, exit ${run.status}: ${(run.stderr || run.stdout || '').trim().split('\n').at(-1)}`]
   } catch (error) {

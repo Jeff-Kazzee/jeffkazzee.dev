@@ -302,8 +302,11 @@ export function checkTree(root, { wiki = false, index, site = false } = {}) {
       const [rawPath, fragment] = target.split('#')
       let path
       try { path = decodeURIComponent(rawPath.split('?')[0]) } catch { path = rawPath }
+      // A fragment that is not valid percent-encoding is checked as written, so it is reported, not thrown.
+      let id = fragment
+      try { if (fragment) id = decodeURIComponent(fragment) } catch {}
       if (!path) {
-        if (fragment && !anchorsOf(full).has(decodeURIComponent(fragment))) report(file, link.line, `broken anchor #${fragment}`)
+        if (fragment && !anchorsOf(full).has(id)) report(file, link.line, `broken anchor #${fragment}`)
         continue
       }
       let hit = resolveTarget(full, path, root, site)
@@ -316,7 +319,7 @@ export function checkTree(root, { wiki = false, index, site = false } = {}) {
       if (hit.unlisted) { report(file, link.line, `cannot check ${target}: the folder ${relative(root, hit.unlisted).split(sep).join('/')} cannot be listed to compare the case`); continue }
       const rel = relative(root, hit).split(sep).join('/')
       if (graph.has(rel)) graph.get(file).add(rel)
-      if (fragment && PAGE.test(hit) && !anchorsOf(hit).has(decodeURIComponent(fragment))) {
+      if (fragment && PAGE.test(hit) && !anchorsOf(hit).has(id)) {
         report(file, link.line, `broken anchor ${target}`)
       } else if (fragment && statSync(hit).isDirectory()) {
         report(file, link.line, `broken anchor ${target}: the folder has no index page to hold it`)

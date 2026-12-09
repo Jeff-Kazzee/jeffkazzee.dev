@@ -34,6 +34,7 @@ _loader.exec_module(pr_wait)
 REPO = "octo/demo"
 PR = 7
 HEAD = "abc1234def5678"
+NEW_HEAD = "fff9999eee8888"
 BASE_OID = "base000111222"
 
 
@@ -75,8 +76,13 @@ class FakeGitHub:
 
     def __init__(self, checks=None, reviews=None, thread_pages=None, rules=None, max_polls=12,
                  checks_from_poll=1, workflows=None, comments=None, pages_from_poll=None,
-                 base_workflows=None):
+                 base_workflows=None, protection=None, push_after_poll=None):
         self.checks = checks or []
+        # The head commit. After poll push_after_poll reads it, a push moves it to NEW_HEAD.
+        self.head = HEAD
+        self.push_after_poll = push_after_poll
+        # The classic branch protection result: required check names or a GhError to raise.
+        self.protection = protection if protection is not None else []
         self.comments = comments or []
         # Thread pages that replace thread_pages from a given poll on, as {poll: pages}.
         self.pages_from_poll = pages_from_poll or {}
@@ -114,8 +120,12 @@ class FakeGitHub:
             if isinstance(result, Exception):
                 raise result
             return self.done("\n".join(result))
-        if args[0] == "api" and "/protection/required_status_checks" in args[1]:
-            raise pr_wait.GhError("HTTP 404: Branch not protected", False)
+        if args[0] == "api" and (args[1].endswith("/branches/dev") or "/protection/" in args[1]):
+            if isinstance(self.protection, Exception):
+                raise self.protection
+            return self.done("\n".join(self.protection))
+        if args[:2] == ["pr", "view"]:
+            return self.done(self.head + "\n")
         if args[0] == "api" and "/compare/" in args[1]:
             return self.done("0")
         raise AssertionError(f"unexpected gh call: {args}")
@@ -125,9 +135,9 @@ class FakeGitHub:
         or one file (base64, as GitHub returns it). Each read pins the head commit
         or the base branch."""
         target, ref = path.split("/contents/", 1)[1].split("?ref=", 1)
-        assert ref in (HEAD, "dev"), path
+        assert ref in (HEAD, NEW_HEAD, "dev"), path
         self.workflow_calls += 1
-        files = self.workflows if ref == HEAD else self.base_workflows
+        files = self.workflows if ref != "dev" else self.base_workflows
         if files is None:
             raise pr_wait.GhError("HTTP 404: Not Found", False)
         if target == ".github/workflows":
@@ -155,7 +165,7 @@ class FakeGitHub:
         pr = {
             "url": f"https://github.com/{REPO}/pull/{PR}",
             "state": "OPEN",
-            "headRefOid": HEAD,
+            "headRefOid": self.head,
             "baseRefName": "dev",
             "mergeStateStatus": "CLEAN",
             "author": {"login": "jeff", "__typename": "User"},
@@ -168,6 +178,8 @@ class FakeGitHub:
             },
         }
         body = {"data": {"viewer": {"login": "jeff"}, "repository": {"pullRequest": pr}}}
+        if cursor is None and self.polls == self.push_after_poll:
+            self.head = NEW_HEAD
         return self.done(json.dumps(body))
 
 
@@ -621,6 +633,81 @@ class BaseBranchWorkflows(unittest.TestCase):
         run = watch(fake, until="green")
         self.assertEqual(run.code, 0, run.lines)
         self.assertIn("no CI configured", run.lines[-1])
+
+
+class UnreadableProtection(unittest.TestCase):
+    """Codex/Greptile: a protection endpoint that refuses to answer is not the same as no protection."""
+
+    def test_forbidden_rules_endpoint_stops_the_watcher(self):
+        fake = FakeGitHub(checks=[check("build", "pass")], rules=[pr_wait.GhError("HTTP 403: Forbidden", False)])
+        run = watch(fake, until="green")
+        self.assertEqual(run.code, 1, run.lines)
+        self.assertIn("required checks", run.lines[-1])
+
+    def test_forbidden_branch_protection_stops_the_watcher(self):
+        fake = FakeGitHub(checks=[check("build", "pass")], protection=pr_wait.GhError("HTTP 403: Forbidden", False))
+        run = watch(fake, until="green")
+        self.assertEqual(run.code, 1, run.lines)
+        self.assertIn("required checks", run.lines[-1])
+
+    def test_branch_protection_required_checks_gate_the_run(self):
+        fake = FakeGitHub(checks=[check("build", "pass")], protection=["required-ci"], max_polls=5)
+        run = watch(fake, until="green")
+        self.assertIsNone(run.code, run.lines)
+
+    def test_rules_endpoint_404_counts_as_no_rulesets(self):
+        fake = FakeGitHub(checks=[check("build", "pass")], rules=[pr_wait.GhError("HTTP 404: Not Found", False)])
+        run = watch(fake, until="green")
+        self.assertEqual(run.code, 0, run.lines)
+
+
+class SkippedRequiredCheck(unittest.TestCase):
+    """Codex/Greptile: a required check needs a pass. A skip is not one."""
+
+    def test_skipped_required_check_is_not_green(self):
+        fake = FakeGitHub(checks=[check("build", "skipping")], rules=[["build"]])
+        run = watch(fake, until="green")
+        self.assertEqual(run.code, 1, run.lines)
+        self.assertIn("required check skipped: build", run.lines[-1])
+
+    def test_skipped_check_with_no_required_set_does_not_block_green(self):
+        fake = FakeGitHub(checks=[check("build", "pass"), check("docs", "skipping")])
+        run = watch(fake, until="green")
+        self.assertEqual(run.code, 0, run.lines)
+
+
+class HeadMovedDuringPoll(unittest.TestCase):
+    """Codex/Greptile: a push during a poll must not end the run green or ready on the old head."""
+
+    def test_push_before_green_is_not_green_on_the_old_head(self):
+        fake = FakeGitHub(checks=[check("build", "pass")], push_after_poll=2, max_polls=10)
+        run = watch(fake, until="green")
+        self.assertFalse(any(f"green on {HEAD[:7]}" in line for line in run.lines), run.lines)
+        self.assertEqual(run.code, 0, run.lines)
+        self.assertTrue(run.lines[-1].startswith(f"#{PR} green on {NEW_HEAD[:7]}"), run.lines)
+
+    def test_push_before_ready_is_not_ready_on_the_old_head(self):
+        fake = FakeGitHub(checks=[check("build", "pass")], reviews=[greptile_review()], push_after_poll=2, max_polls=10)
+        run = watch(fake)
+        self.assertNotEqual(run.code, 0, run.lines)
+        self.assertFalse(any("ready on" in line for line in run.lines), run.lines)
+
+
+class AnyChangeOlderThreads(unittest.TestCase):
+    """Codex/Greptile: any-change reports a reply on a thread outside the newest 100."""
+
+    def test_reply_on_an_older_page_ends_an_any_change_watch(self):
+        fake = FakeGitHub(
+            checks=[check("build", "pending")],
+            thread_pages=[[thread(True, "new")], [thread(True, "old")]],
+            pages_from_poll={3: [[thread(True, "new")], [with_reply(thread(True, "old"), "oldreply")]]},
+            max_polls=30,
+        )
+        run = watch(fake, until="any-change")
+        self.assertEqual(run.code, 0, run.lines)
+        self.assertTrue(any("discussion_oldreply" in line for line in run.lines), run.lines)
+        # Read on the baseline and once more two minutes later, not on every poll.
+        self.assertEqual(fake.older_page_calls, 2)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,8 @@ Progress and errors that do not end the run go to stderr.
 
 --until
   green       required checks passed on the current head (every CI check when
-              the base branch requires none). A head with no CI check counts only
+              the base branch requires none). A skipped required check is not a
+              pass, so it ends the run with exit 1. A head with no CI check counts only
               when no workflow in .github/workflows at the head runs on push or
               pull requests, none on the base branch runs on pull_request_target,
               and two minutes passed. That line says "no CI configured". If such a
@@ -21,7 +22,8 @@ Progress and errors that do not end the run go to stderr.
 
 Exit codes
   0  the --until condition is met, or the PR merged
-  1  the condition cannot be met without action: a required check failed, the
+  1  the condition cannot be met without action: a required check failed or was
+     skipped, the required checks could not be read, the
      branch conflicts with its base, the PR closed, `ready` is blocked by
      unresolved threads or a BEHIND branch, a push or pull request workflow
      produced no check, or GitHub stayed unreachable
@@ -83,6 +85,9 @@ NO_CI_GRACE_SECONDS = 120
 # When such a workflow exists, wait this long for its first check.
 NO_CHECKS_TIMEOUT_SECONDS = 600
 WORKFLOWS_DIR = ".github/workflows"
+# In any-change mode, read the review thread pages past the newest 100 this often,
+# so a reply on an older thread is reported too.
+OLDER_THREADS_REFRESH_SECONDS = 120
 # gh pr checks lists push runs on the head too, so push counts as CI.
 CI_EVENTS = {"push", "pull_request", "pull_request_target"}
 TRANSIENT = re.compile(
@@ -245,25 +250,35 @@ def lock(repo: str, pr: int) -> Any:
 def required_checks(repo: str, base: str) -> set[str]:
     """Required check names for the base branch, from rulesets and classic branch
     protection. Knowing them up front means a required check that has not started
-    yet counts as pending, instead of green by omission."""
+    yet counts as pending, instead of green by omission. Any answer other than
+    these, such as HTTP 403, stops the watcher: a partial set could let an unseen
+    required check pass."""
     sources = (
+        # An empty list means no rulesets. A 404 means no rulesets API here.
         (
             f"repos/{repo}/rules/branches/{base}",
             '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context',
+            True,
         ),
-        (f"repos/{repo}/branches/{base}/protection/required_status_checks", ".contexts[]?, .checks[]?.context"),
+        # The branch, not branches/{base}/protection: that endpoint needs admin
+        # rights and answers 404 to everyone else, even on a protected branch.
+        (
+            f"repos/{repo}/branches/{base}",
+            ".protection.required_status_checks | .contexts[]?, .checks[]?.context",
+            False,
+        ),
     )
     names: set[str] = set()
-    for path, jq in sources:
+    for path, jq, absent_on_404 in sources:
         try:
             names.update(gh_lines(["api", path, "--jq", jq]))
         except GhError as error:
             # A transient failure goes to the poll loop, which retries discovery.
-            # Treating it as no protection would let an unseen required check pass.
             if error.transient:
                 raise
-            if "HTTP 404" not in str(error):  # 404 means no protection, which is normal
-                log(f"could not read required checks from {path}: {error}")
+            if absent_on_404 and "HTTP 404" in str(error):
+                continue
+            raise GhError(f"could not read required checks from {path}: {error}", False) from error
     return names
 
 
@@ -416,6 +431,7 @@ class Watcher:
         self.head_since: tuple[str, float] | None = None
         self.pr_files: dict[str, set[str]] = {}
         self.workflows: dict[tuple[str, str], list[str]] = {}
+        self.older_read_at = float("-inf")
 
     def load(self) -> Json | None:
         try:
@@ -529,6 +545,15 @@ class Watcher:
             return ""
         return f"; {count} commit{'' if count == '1' else 's'} behind {base}"
 
+    def head_moved(self, head: str) -> bool:
+        """Whether a push moved the head since this poll read it. A green or ready
+        line must describe the head that is current when it prints."""
+        current = gh(["pr", "view", str(self.pr), "-R", self.repo, "--json", "headRefOid", "--jq", ".headRefOid"]).stdout.strip()
+        if current and current != head:
+            log(f"head moved from {head[:7]} to {current[:7]} during the poll; polling again")
+            return True
+        return False
+
     def poll(self) -> None:
         pr = self.fetch_pr()
         if pr["state"] == "MERGED":
@@ -550,11 +575,14 @@ class Watcher:
         threads = pr["reviewThreads"]["nodes"]
         # Older thread pages are read on the baseline poll, so their comments are
         # recorded and not reported later as new, and again right before ready.
+        # any-change has no ready decision, so it rereads them every few minutes.
         older_info: Json | None = pr["reviewThreads"]["pageInfo"]
+        refresh = self.until == "any-change" and time.time() - self.older_read_at >= OLDER_THREADS_REFRESH_SECONDS
         if not older_info["hasPreviousPage"]:
             older_info = None
-        elif self.baseline:
+        elif self.baseline or refresh:
             threads = self.older_threads(older_info) + threads
+            self.older_read_at = time.time()
             older_info = None
         self.events = 0
 
@@ -568,9 +596,12 @@ class Watcher:
 
         fail_lines: list[str] = []
         for name in sorted(gate):
-            if bucket(name) in FAILED:
+            # A required check needs a pass. A skipped one never ran, and it will
+            # not run on this head, so it blocks like a failure.
+            skipped = bool(self.required) and bucket(name) == "skipping"
+            if bucket(name) in FAILED or skipped:
                 link = checks[name]["link"]
-                fail_lines.append(f"{label} failed: {name} {link}")
+                fail_lines.append(f"{label} {'skipped' if skipped else 'failed'}: {name} {link}")
                 self.emit(f"fail:{head}:{name}:{link}", fail_lines[-1])
         watched = {name: c for name, c in checks.items() if bot_name(name) not in ADVISORY_BOTS}
         if self.head_since is None or self.head_since[0] != head:
@@ -700,7 +731,7 @@ class Watcher:
             ", ".join(f"{n} {b}" for b, n in sorted(counts.items()))
             + (f" ({', '.join(failed_names)})" if failed_names else "")
             or "no checks",
-            f"required {sum(bucket(n) in ('pass', 'skipping') for n in self.required)}/{len(self.required)} green"
+            f"required {sum(bucket(n) == 'pass' for n in self.required)}/{len(self.required)} green"
             if self.required
             else "",
             ", ".join(bot_status[b] for b in GATING_BOTS + ADVISORY_BOTS if b in bot_status)
@@ -725,16 +756,22 @@ class Watcher:
                     "A branch or path filter may skip this PR, or a run may wait for approval in the Actions tab."
                 ])
             if green and self.until == "green":
+                behind = self.behind(base, base_oid, head)
+                if self.head_moved(head):
+                    return
                 self.reported.add(checks_key)
-                self.finish(0, [f"green on {short}: {summary}{self.behind(base, base_oid, head)}"])
+                self.finish(0, [f"green on {short}: {summary}{behind}"])
             # ready waits for Greptile or Macroscope, never for CodeRabbit.
             if green and reviewed:
                 if unresolved:
                     self.finish(1, [f"blocked by {len(unresolved)} unresolved threads on {short}: {' '.join(unresolved)}"])
                 if merge_state == "BEHIND":
                     self.finish(1, [behind_line])
+                behind = self.behind(base, base_oid, head)
+                if self.head_moved(head):
+                    return
                 self.reported.add(checks_key)
-                self.finish(0, [f"ready on {short}: {summary}{self.behind(base, base_oid, head)}"])
+                self.finish(0, [f"ready on {short}: {summary}{behind}"])
         if all_done and (stable or self.baseline):
             self.emit(checks_key, f"checks finished on {short}: {summary}")
         if self.until == "any-change" and self.events:
