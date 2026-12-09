@@ -331,6 +331,22 @@ test('online rejects a local asset outside the repository', async () => {
   }
 })
 
+test('online resolves a root-relative link against the repository root', async () => {
+  const outer = fresh()
+  const root = join(outer, 'repo')
+  mkdirSync(join(root, '.git'), { recursive: true })
+  writeFileSync(join(root, 'LICENSE'), 'x')
+  writeFileSync(join(outer, 'secret.png'), PNG)
+  const dir = repoDir(join(root, 'docs'))
+  rmSync(join(dir, 'LICENSE'))
+  const withLink = link => live().replace('href="LICENSE"', 'href="../LICENSE"').replace('(LICENSE)', '(../LICENSE)').replace('## Documentation', [`[License](${link})`, '', '## Documentation'].join('\n'))
+  for (const link of ['/LICENSE', '/%4CICENSE', '../LICENSE']) assert.deepEqual(await online(withLink(link), dir, root), [], link)
+  assert.match((await online(withLink('/NOTICE'), dir, root)).join(), /missing file \/NOTICE/)
+  for (const link of ['/../secret.png', '/%2e%2e/secret.png']) {
+    assert.match((await online(withLink(link), dir, root)).join(), /outside the repository/, link)
+  }
+})
+
 test('online accepts a parent path that stays inside the repository', async () => {
   const root = repoDir()
   mkdirSync(join(root, '.git'))

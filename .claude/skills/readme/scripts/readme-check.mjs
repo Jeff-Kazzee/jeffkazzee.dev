@@ -297,7 +297,9 @@ export async function online(text, dir, root = repoRoot(dir)) {
       if (failure) problems.push(`${url}: ${failure}`)
     } else if (!/^(mailto:|tel:)/i.test(url)) {
       const [target, fragment] = url.split('#')
-      const path = join(dir, decode(target.split('?')[0]))
+      // GitHub resolves a link that starts with / from the repository root, not the README's folder.
+      const local = decode(target.split('?')[0])
+      const path = local.startsWith('/') ? join(root, local) : join(dir, local)
       if (outside(path)) problems.push(`${url}: outside the repository`)
       else if (!existsSync(path)) problems.push(`missing file ${url}`)
       else if (images.includes(url) && !looksLikeImage(readFileSync(path))) problems.push(`${url}: not a valid image`)

@@ -427,6 +427,8 @@ class Watcher:
         self.printed: set[str] = set()
         self.events = 0
         self.required: set[str] | None = None
+        # The base branch self.required was read for. A retargeted PR reads them again.
+        self.required_base: str | None = None
         self.prev_snapshot: list[tuple[str, str]] | None = None
         self.head_since: tuple[str, float] | None = None
         self.pr_files: dict[str, set[str]] = {}
@@ -545,12 +547,16 @@ class Watcher:
             return ""
         return f"; {count} commit{'' if count == '1' else 's'} behind {base}"
 
-    def head_moved(self, head: str) -> bool:
-        """Whether a push moved the head since this poll read it. A green or ready
-        line must describe the head that is current when it prints."""
-        current = gh(["pr", "view", str(self.pr), "-R", self.repo, "--json", "headRefOid", "--jq", ".headRefOid"]).stdout.strip()
-        if current and current != head:
-            log(f"head moved from {head[:7]} to {current[:7]} during the poll; polling again")
+    def head_moved(self, head: str, base: str) -> bool:
+        """Whether a push moved the head, or a retarget moved the base, since this
+        poll read them. A green or ready line must describe the current head, judged
+        by the current base's required checks."""
+        current = gh([
+            "pr", "view", str(self.pr), "-R", self.repo,
+            "--json", "headRefOid,baseRefName", "--jq", '.headRefOid + " " + .baseRefName',
+        ]).stdout.split()
+        if len(current) == 2 and current != [head, base]:
+            log(f"PR moved from {head[:7]} on {base} to {current[0][:7]} on {current[1]} during the poll; polling again")
             return True
         return False
 
@@ -562,8 +568,9 @@ class Watcher:
             self.finish(1, [f"closed without merging: {pr['url']}"])
 
         base = pr["baseRefName"]
-        if self.required is None:
+        if self.required is None or self.required_base != base:
             self.required = required_checks(self.repo, base)
+            self.required_base = base
             gate = ", ".join(sorted(self.required)) or "none set, so every CI check gates"
             log(f"watching {self.repo}#{self.pr} until {self.until}; required checks: {gate}")
         checks = self.fetch_checks()
@@ -757,7 +764,7 @@ class Watcher:
                 ])
             if green and self.until == "green":
                 behind = self.behind(base, base_oid, head)
-                if self.head_moved(head):
+                if self.head_moved(head, base):
                     return
                 self.reported.add(checks_key)
                 self.finish(0, [f"green on {short}: {summary}{behind}"])
@@ -768,7 +775,7 @@ class Watcher:
                 if merge_state == "BEHIND":
                     self.finish(1, [behind_line])
                 behind = self.behind(base, base_oid, head)
-                if self.head_moved(head):
+                if self.head_moved(head, base):
                     return
                 self.reported.add(checks_key)
                 self.finish(0, [f"ready on {short}: {summary}{behind}"])
