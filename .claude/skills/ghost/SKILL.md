@@ -12,7 +12,7 @@ metadata:
   cli: ghost
 ---
 
-> **Local route (jeffkazzee.dev).** This repo pins ghost as a devDependency
+> **Local route (jeffkazzee.dev).** Added in this repo; not part of upstream ghost. This repo pins ghost as a devDependency
 > (`@design-intelligence/ghost`, exact version in `package.json`). Run
 > `npm ci` first, then run every `ghost <cmd>` in this skill as
 > `npx --no -- ghost <cmd>`. The `--no` flag stops npx from downloading the
