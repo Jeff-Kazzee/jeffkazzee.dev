@@ -14,6 +14,8 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "wrangler types && vite build",
+		"budget": "node scripts/check-budget.mjs",
+		"test": "node --test scripts/*.test.mjs",
 		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "wrangler types && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
