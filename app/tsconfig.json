@@ -2,9 +2,6 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
-		// `wrangler types` references the built Worker. Without this, a check that
-		// runs after a build would typecheck compiled JavaScript in .svelte-kit.
-		"checkJs": false,
 		"types": ["$app/types", "./worker-configuration.d.ts"]
 	},
 	"include": ["src", "vite.config.ts", "prettier.config.js"]
