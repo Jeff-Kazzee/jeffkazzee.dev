@@ -1,47 +1,42 @@
 ---
-for: Choosing or applying color.
+for: Choosing or applying color on jeffkazzee.dev.
+materials:
+  - locator: src/styles/global.css
+    note: The color tokens named below
+source: DESIGN.md (Visual Theme, Color Palette), PRODUCT.md (Design Principle 4, Accessibility). Confirmed by Jeff 2026-12-09.
 ---
-
-Starter guidance the brand owner has not yet reviewed. Cite it as provisional
-until a human edits or confirms this chapter.
 
 ## Usage
 
-Color is assigned by role, not by taste. The roles are the source of truth;
-raw color values are implementation detail, never product language. If a
-container needs a color, it first needs a role. Richness beyond the base
-spine comes from a closed expression set, used at the volume the situation
-allows — a marketing page may turn it up; a settings form stays quiet.
-
-The status roles exist only when meaning demands them. None of them are
-brand accents.
+Dark only: a deep-space background, star-white text and one amber accent taken
+from the nebula. The color strategy is restrained. Amber is the only loud color
+on any screen, and the hero image carries the rest. Status words carry meaning;
+color backs them up.
 
 ## Rules
 
-- Every colored element uses a named role: `background`, `foreground`,
-  `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `border`,
-  `input`, `ring`, or a status role.
-- Status roles carry their meaning exactly: destructive means destructive or
-  error, success means success, warning warns, info informs.
-- When a status color is present, the rest of the view stays on the base
-  roles. One view does not perform a color palette.
-- Expression color comes only from the closed `--expression-*` set, at the
-  volume the situation allows.
-- Known gap — the palette is unanswered. The fixed relationship: a quiet
-  base spine is the default atmosphere in every medium, and a closed
-  expression set supplies the rest, its volume set by situation, never by
-  taste. The open question: what is this brand's base spine, and what are
-  the named hues of its expression set — how many, and which? Ask the human;
-  do not invent values. Until answered, proceed with a quiet provisional
-  spine and label it provisional. When answered, restate this rule as the
-  brand's current answer and record the values where your materials live.
+- Use the tokens in `src/styles/global.css` by role:
+  - `--bg` `#0b0e1a`: page background.
+  - `--bg-raised` `#11152a`: code blocks.
+  - `--surface` `#161b2e`: panels, cards, screenshot frames.
+  - `--ink` `#f4f1ea`: headings and body.
+  - `--ink-soft` `#c9c7c0`: secondary text.
+  - `--ink-faint` `#8a8fa3`: captions, metadata, dates.
+  - `--line` `rgb(123 156 194 / 0.22)`: hairline borders.
+  - `--accent` `#e8a04c`: links, primary buttons, active-work status, the live dot.
+  - `--accent-bright` `#f2c879`: hover, and links over the hero.
+  - `--glacier` `#7b9cc2`: shipped status.
+  - `--neutral` `#b8bccb`: demo and deprecated status.
+  - `--rust` `#b5532a`: large text and borders only.
+- Amber is the only loud color on a screen.
+- Every status is printed as a word. Color is never the only signal.
+- `--rust` is about 3.3:1 on `--bg`, so it never sets small text.
+- Body text holds 7:1 contrast on the background. The accent sets text only
+  where it passes 4.5:1.
 
 ## Never
 
-- Never use status colors as atmosphere, in any context — status color
-  appears only where its meaning applies.
-- Never put expression color on what you click. Buttons, inputs, and links
-  stay on the base roles everywhere; a colored control is a different design
-  system.
-- Never use a one-off hex value — if a color has no role, it has no place;
-  give it a role or delete it.
+- Never a second accent to make a section pop. Instead: let the hero or a
+  screenshot carry color and keep the chrome on the ink and surface tokens.
+- Never a light theme or a light section. Instead: `--bg` and `--surface`.
+- Never a one-off hex value. Instead: a token from the list above.

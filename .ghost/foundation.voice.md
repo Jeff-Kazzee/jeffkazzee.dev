@@ -1,34 +1,27 @@
 ---
-for: Writing or editing any copy.
+for: Writing or editing any copy on jeffkazzee.dev.
+source: PRODUCT.md (Users, Product Purpose, Brand Personality, Design Principles 2 and 3), DESIGN.md (Bans). Confirmed by Jeff 2026-12-09.
 ---
-
-Starter guidance the brand owner has not yet reviewed. Cite it as provisional
-until a human edits or confirms this chapter.
 
 ## Usage
 
-Copy states what happened, what is possible, or what the user must decide.
-It does not perform personality. Confidence comes from precision, not
-enthusiasm.
-
-Voice and motion carry the same temperature: a brand whose copy is warm does
-not move coldly, and a brand whose copy is spare does not bounce. When you
-set one, check the other.
+Plainspoken first person, a little playful. The visuals carry credibility, so
+the copy does not have to sell. Readers are recruiters, founders, clients and
+collaborators, usually skimming on a laptop to decide in under a minute
+whether Jeff ships real things. Lead with work they can open.
 
 ## Rules
 
-- Error and failure copy states the fact and the next step.
-- Known gap — the warmth is unanswered. The open question: how warm or cool
-  does this brand sound — and, by the shared temperature, how does it move?
-  See the motion foundation for the other half. Ask the human; do not invent
-  an answer. Until answered, write plainly and label the tone provisional.
-  When answered, restate this rule as the brand's current answer.
+- Write in Jeff's first person.
+- One small touch of play per page: never more, never zero.
+- Project status says whether something is in development or shipped as a
+  release. A passing link check is not a release.
+- No em dashes in copy.
 
 ## Never
 
-- Never use exclamation points as a substitute for having something to
-  say — state the fact.
-- Never apologize for the interface ("Oops!") — state the fact and the next
-  step.
-- Never restate an open question as answered when the answer was your own
-  provisional choice — label it provisional until a human confirms it.
+- Never launch or hype language. Instead: a plain first-person statement and
+  a link to the work.
+- Never call work shipped or released while it is in development. Instead:
+  name its actual status.
+- Never an em dash. Instead: a period, colon or comma.

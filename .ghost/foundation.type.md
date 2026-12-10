@@ -1,51 +1,34 @@
 ---
-for: Any view containing text.
+for: Setting or styling any text on jeffkazzee.dev.
+materials:
+  - locator: src/styles/global.css
+    note: Font faces, fallbacks and type sizes
+source: DESIGN.md (Typography). Confirmed by Jeff 2026-12-09.
 ---
-
-Starter guidance the brand owner has not yet reviewed. Cite it as provisional
-until a human edits or confirms this chapter.
 
 ## Usage
 
-Hierarchy is a closed vocabulary, not a size slider. Every piece of text
-picks from a named set; anything outside the set is a broken primitive, not
-a variant. Variant names are jobs: display leads a rare editorial moment,
-headline names a section, title anchors a card, dialog, or compact region,
-body carries reading, label names structure — field labels, category tags,
-metadata, compact status — and mono carries code and machine detail.
-
-Tone is part of the message. Hierarchy starts with tone and weight before
-size — a secondary note usually wants muted body or label, not a smaller
-custom font. If prose needs emphasis, improve the sentence before adding a
-style.
-
-The heading scale is editorial: it exists for pages composed outside the
-text variants — heroes and editorial moments. Product UI never mixes the two
-vocabularies in one view. A modal title is not a poster.
+Calm and readable on a laptop first. The type was revised on 2026-10-26 after
+the first version read as too large and too loud, so when in doubt go smaller
+and quieter.
 
 ## Rules
 
-- The text variants are exactly six: display, headline, title, body, label,
-  mono.
-- The tones are exactly seven: default, muted, inverse, success, warning,
-  info, destructive.
-- Status tones appear only when the words carry that state meaning.
-- Balanced text is for headings and compact statements, never long body
-  copy.
-- Known gap — the typeface is unanswered. The fixed relationship: one
-  typeface is the voice of the interface, everywhere, with a mono partner
-  only for code, tool detail, and machine output. The open question: what
-  typeface is this brand's voice, what mono partners it, and what rhythm
-  does the editorial heading scale carry? Ask the human; do not invent
-  values. Until answered, choose a quiet provisional pair and label it
-  provisional. When answered, restate this rule as the brand's current
-  answer.
+- Headings and body use IBM Plex Sans. Headings are 600 and sentence case.
+  Body is 400 at 1.0625rem, line height 1.65, measure 66ch.
+- Big Shoulders 800, uppercase, 1.4rem, sets the site name and nothing else.
+- JetBrains Mono at 0.8rem sets metadata only: status, stack, hostnames and
+  code.
+- Sizes: page h1 `clamp(2rem, 3.6vw, 2.75rem)`, home h1
+  `clamp(2.1rem, 4vw, 3.1rem)`, h2 `clamp(1.5rem, 2.4vw, 1.875rem)`, card and
+  post titles 1.1 to 1.2rem.
+- Fonts are self-hosted with a Latin subset and fallback faces scaled to the
+  same width, so nothing jumps when fonts load. Only the body font is preloaded.
 
 ## Never
 
-- Never fake hierarchy with arbitrary font sizes — choose the variant that
-  matches the job.
-- Never apply a status tone to words that do not carry that state meaning —
-  use default or muted instead.
-- Never add a second display face to make a view feel branded — brand
-  expression comes from the one voice, scale, and composition.
+- Never mono for buttons, navigation, section labels or body copy. Instead:
+  Plex Sans.
+- Never uppercase headings or a status line above the headline. Instead: a
+  sentence-case Plex 600 headline first.
+- Never Big Shoulders beyond the site name. Instead: Plex Sans 600.
