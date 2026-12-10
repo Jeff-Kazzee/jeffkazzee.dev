@@ -1,0 +1,3 @@
+# Preview build only. The real robots.txt is ported from the Astro site before cutover.
+User-agent: *
+Disallow: /
