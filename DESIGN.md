@@ -76,12 +76,12 @@ LCP is under 2.5 s on a throttled phone profile. Every page that has no server l
 - Do write in first person, in sentence case, and keep mistakes visible.
 - Don't put the wordmark on a photograph.
 - Don't lazy-load the awe image, and don't give `fetchpriority="high"` to any other image.
-- Don't add motion beyond the drift, and don't add a fourth font family.
+- Don't add motion beyond the drift, and don't add a font family beyond the toolkit's.
 - Don't use gradient text, glow, glassmorphism, stock photos, decorative illustration, side-stripe borders, hard offset shadows, `$` prompts, glitch effects, marquee, emoji, marketing words or em dashes in copy.
 
 ## Current site (Astro), until cutover
 
-The Astro site at the root serves `dev` and `prod` until the cutover in epic G. Fixes to it keep this system, which has been in place since 2026-10-25. The section is removed with the Astro code (backlog L4).
+The Astro site at the root serves `dev` and `prod` until the cutover in epic G. Fixes to it keep this system, which has been in place since 2026-10-25. The section is removed with the Astro code (backlog L4). The Do's and Don'ts above apply to this site too.
 
 Mountains in deep space, read calmly. The home page opens on the Cosmic Cliffs of the Carina Nebula, photographed by the James Webb Space Telescope: a ridge of gold and rust gas under a field of stars. The rest of the site is the dark sky around it. The image carries the drama, and the type stays quiet.
 
@@ -132,8 +132,8 @@ Status words are always printed. Color is never the only signal.
 
 - Cards have no box. Each is a 16:10 screenshot frame, a 600-weight title, a short description, then a mono status and hostname. Hover brightens the screenshot and turns the title gold.
 - Buttons are 44px tall with a 4px radius, and the label is sentence case in Plex 600. The primary button is amber with space-black text, and the secondary is a hairline outline.
-- Rows are separated by hairlines. Radius is 4px everywhere, with no shadows.
+- Rows are separated by hairlines and hold a title, a faint description and a mono status. Radius is 4px everywhere, with no shadows.
 - Motion is rare and uses `cubic-bezier(0.22, 1, 0.36, 1)`. It covers hover color changes, plus a `.reveal` fade-up on the project cards and agent note, gated so readers without JavaScript see everything. Nothing moves in the hero.
-- The agent demo (`src/components/AgentDemo.astro`) loops only while it is on screen, and it stays still under reduced motion or with no JavaScript.
-- The README covers speed under Speed: a 240 KB first-visit budget enforced at build, an AVIF hero, inlined CSS, prerender on hover and a network-first service worker.
+- The agent demo (`src/components/AgentDemo.astro`) loops only while it is on screen. Readers with reduced motion or no JavaScript see its finished state, still.
+- Speed is part of the design, and the README covers it under Speed. In short: prerender on hover, inlined CSS, self-hosted subset fonts with width-matched fallbacks, an AVIF hero, the first image eager and the rest lazy, native view transitions, a network-first service worker with offline support, and a 240 KB first-visit budget enforced at build.
 - `scripts/generate-og.mjs` builds `public/og-default.png` from the hero image.

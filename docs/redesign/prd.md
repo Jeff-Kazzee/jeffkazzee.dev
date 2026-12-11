@@ -54,7 +54,7 @@ Nav: Studio, Work, Garden, About. Header right: theme toggle (night or day). Foo
 ### Visual design
 
 - Awe layer: one curated JWST or NASA public-domain photograph per page, full-bleed, cropped tight, with a scrim so text passes 4.5:1. Credits in the footer or a caption.
-- Type, icons, favicons, logos and both palettes come from the toolkit (`tokens.json`, fonts, assets). Self-host every font. No fourth font family.
+- Type, icons, favicons, logos and both palettes come from the toolkit (`tokens.json`, fonts, assets). Self-host every font, and add no family beyond the toolkit's.
 - Minimalism rules from the toolkit carry over: no shadows, gradients, glass or glow; square corners; one red thing per view; left alignment; a 640px text column with a 232px margin column on wide screens.
 - Proof marks appear as small details: status labels and corrections only.
 - Toolkit rules the awe-first choice overrides, and only on the awe layer:
@@ -142,3 +142,4 @@ This repository is public. The PRD, the decisions and the backlog leave out clie
 - Does the toolkit's Moving and Still edition toggle survive, given motion is one drift only?
 - "etc" in the site map: /now, /uses, guestbook, blogroll?
 - Keep Sentry, or drop error reporting?
+- How does a contact message reach Jeff before email works (P9b)?

@@ -59,7 +59,7 @@ Jeff asked for a redesign plan that puts his design studio and his actual design
 | Option | UX | Correct | Risk | Cost |
 |---|---|---|---|---|
 | A. Proof marks, stripped to awe | good | good | good | good |
-| **B. Awe first, toolkit only** | mixed | mixed | mixed | mixed |
+| **B. Awe first, the design package as a toolkit** | mixed | mixed | mixed | mixed |
 | C. Start over | mixed | mixed | poor | mixed |
 
 - A was recommended and rated higher on every axis, but Jeff chose B. The ratings measured fit with the finished toolkit, not taste. B's mixed ratings carry real costs: an image layer adds page weight, and image-plus-text contrast needs care. Q6, Q13 and the PRD's performance and contrast requirements answer those costs.
@@ -152,7 +152,7 @@ Jeff asked for a redesign plan that puts his design studio and his actual design
 
 **Unconfirmed: a reading of Jeff's written answer. It counts as locked only after Jeff confirms it.**
 
-**Decision:** no studio subdomain, because HSS has its own domain. jeffkazzee.dev moves from Vercel to Cloudflare in one cutover, after a written parity checklist passes on the workers.dev preview: every old URL redirects or resolves, the machine surface answers, RSS works, and the budget passes. The Astro build stays deployable on Vercel as a rollback for 30 days.
+**Decision:** no studio subdomain, because HSS has its own domain. jeffkazzee.dev moves from Vercel to Cloudflare in one cutover, after a written parity checklist passes on the workers.dev preview: every old URL redirects or resolves, the machine surface answers, RSS works, and the budget passes. The Astro build stays deployable on Vercel as a rollback for 30 days. This reading was given during the interview and not reopened.
 
 | Option | UX | Correct | Risk | Cost |
 |---|---|---|---|---|
@@ -222,11 +222,12 @@ Jeff asked for a redesign plan that puts his design studio and his actual design
 Checked during the interview on 2026-12-08, and again on 2026-12-11 where marked.
 
 - The toolkit holds a design system, not page mockups: a README (identity, color, type, hierarchy, layout, icons, proof marks, motion, logo, favicons), a build plan (Laravel Rust and Svelte, superseded by Q4), `tokens.css` and `tokens.json`, 11 woff2 fonts (all SIL OFL according to its README), 36 icons on a 24px grid, 7 favicons, and wordmark and monogram SVGs. The page templates it specifies are home, project, essay and 404. It has no studio, case-study, Garden or contact template.
-- The current site is Astro on Vercel, with production branch `prod`. It ships a machine surface: `llms.txt`, `llms-full.txt`, Markdown twins (`[...path].md.ts`), `/api/content.json`, MCP and A2A servers (`src/lib/mcp-server.mjs`, `src/lib/a2a-server.mjs`), `/.well-known/*` and `/for-agents/`. It also ships `Link` and `Vary: Accept` headers, a Substack-backed `/blog` index (`api/writing.js`), `middleware.ts`, Sentry, RSS, a sitemap policy, and redirects in `vercel.json`. On `dev`, the same runtime is also rebuilt as a Cloudflare Worker in `worker/` (#43; checked 2026-12-11).
+- Laravel Rust is real: a beta launched on 2026-12-01 (Laravel News). Jeff dropped it in favour of Svelte on Cloudflare.
+- The current site is Astro on Vercel, with production branch `prod`. It ships a machine surface: `llms.txt`, `llms-full.txt`, Markdown twins (`[...path].md.ts`), `/api/content.json`, MCP and A2A servers (`src/lib/mcp-server.mjs`, `src/lib/a2a-server.mjs`), `/.well-known/*` and `/for-agents/`. It also ships `Link` and `Vary: Accept` headers, a Substack-backed `/blog` index (`api/writing.js`), `middleware.ts`, Sentry, RSS, a sitemap policy, and redirects in `vercel.json`. Its pages: `/projects/*` (9 projects), `/blog/*` (5 posts), the `/deepseek-harness/*` guides, `/context-engine`, `/work-with-me`, `/contact-thanks`, `/offline` and `/404`. On `dev`, the same runtime is also rebuilt as a Cloudflare Worker in `worker/` (#43; checked 2026-12-11).
 - The verify skill's `acceptance.md` says it reads from `origin/main`, while production is `prod`. Its checks (A5 palette parity, A11 byte parity) assume the Astro site and must be rewritten for the new site (backlog X7).
 - The current `/work-with-me` sells sessions through a Stripe link. Booking and payment have not been tested end to end.
 - jeffkazzee.dev's DNS is on Porkbun nameservers, not Cloudflare (`docs/dns-aid.md`). The zone carries DNS-AID SVCB records (`_index`, `_mcp` and `_a2a` under `_agents`) that have to survive any move.
-- Cloudflare's `send_email` binding needs Email Routing enabled and a verified destination address, and the sender has to be on an Email Routing domain. Sends to verified destinations are free on any plan (Cloudflare docs, checked 2026-12-08). Without the zone on Cloudflare, contact email can't go out before cutover. Enabling Email Routing on jeffkazzee.dev rewrites its MX records.
+- Cloudflare's `send_email` binding needs Email Routing enabled and a verified destination address, and the sender has to be on an Email Routing domain. Sends to verified destinations are free on any plan (Cloudflare docs, checked 2026-12-08). Without a zone on Cloudflare, contact email can't go out before cutover. Enabling Email Routing on jeffkazzee.dev rewrites its MX records.
 - Scroll-driven animations have been Baseline (newly available) since 2026-10-27. The drift is decorative, so it ships as progressive enhancement with no fallback.
 - The recommended theme pattern sets the theme through `<meta name="color-scheme">`, an inline script that runs before render, and `localStorage`. That works on prerendered pages; a server-read cookie doesn't. The same guidance says the default should follow the system preference.
 - The old runtime does content negotiation (`Accept: text/markdown` returns the Markdown twin) and routes the MCP and A2A endpoints. The `/blog` index merges in fresh Substack links at request time.
