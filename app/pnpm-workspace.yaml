@@ -1,0 +1,4 @@
+# Makes app/ its own pnpm root, apart from the Astro site's CI workspace file.
+allowBuilds:
+  esbuild: true
+  workerd: true

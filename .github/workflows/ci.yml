@@ -60,3 +60,28 @@ jobs:
           name: website-verification-${{ github.event.pull_request.head.sha || github.sha }}
           path: verify-evidence/
           if-no-files-found: warn
+
+  # The SvelteKit app in app/ (#50). It has its own lockfile and pnpm root,
+  # so it runs apart from the Astro site's check job above.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: pnpm --dir app lint
+      - run: pnpm --dir app check
+      - run: pnpm --dir app test
+      - run: pnpm --dir app build
+      - run: pnpm --dir app budget
