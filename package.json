@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.9",
+    "@design-intelligence/ghost": "0.37.0",
     "typescript": "6.0.3"
   },
   "overrides": {
