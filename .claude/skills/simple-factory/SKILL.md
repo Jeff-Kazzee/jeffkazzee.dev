@@ -41,3 +41,7 @@ Keep ordinary job history in its issue or Trail. When a surprising failure, near
 Use the [starter cases](references/review-cases.md) when evaluating a workflow change or comparing agents. Give each agent only the same input, record its first decision, then compare with the expected result. Record agent, model when known, and skill revision. Replay the affected cases before adopting a rule change. Propose the smallest change supported by the evidence and record the maintainer's decision. Consult cases on demand.
 
 Example invocation: “Use Simple Factory on issue 42. Reuse any existing PR or Trail. Stop at a tested diff.”
+
+## Multi-agent runs
+
+A project can define a run of this skill with separate foreman, builder and verifier agents as an [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec) v0.1 tree. Each worker in that run still follows this skill.
