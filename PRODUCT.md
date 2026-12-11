@@ -1,44 +1,62 @@
 # Product
 
+The direction of the redesign that is under way in `app/`. The decisions behind it are in [docs/redesign/decisions.md](docs/redesign/decisions.md), and the plan is in [docs/redesign/prd.md](docs/redesign/prd.md). Until cutover, production is still the Astro site at the root. Fixes to that site keep its current look, recorded at the end of [DESIGN.md](DESIGN.md).
+
 ## Register
 
 brand
 
 ## Users
 
-People deciding whether to hire or work with Jeff: recruiters, founders, potential clients, and collaborators. They arrive from a resume link, a blog post, or social, usually on a laptop during the workday, skimming first and reading second. Their job: figure out in under a minute whether Jeff actually ships real things, then go deeper into a project or a post. A secondary audience of fellow builders reads the blog.
+In order of priority:
+
+1. **Potential clients for High Signal Society (HSS).** HSS is the client web studio Jeff co-runs, at highsignalsociety.com. These visitors arrive from LinkedIn, a referral or an HSS post. They want proof that the studio designs well, and the site succeeds when they click through to HSS to start a project.
+2. **People booking a 1:1.** They come from social, a note or Substack, and they book and pay for time with Jeff at `/work-with-me`.
+3. **Design employers and collaborators.** They come from a resume link or social, look at the design work, and reach Jeff through the contact form.
+4. **Readers.** They come from a feed, social or search for the notes, essays and wiki pages, and they subscribe or come back.
+5. **Agents.** They read `llms.txt`, the Markdown twins, MCP or A2A, and they should answer questions about Jeff correctly without scraping HTML.
+
+Most visitors skim first and read second, on a laptop or a phone.
 
 ## Product Purpose
 
-Personal site and blog at jeffkazzee.dev. It exists to show, with work anyone can open, that Jeff builds useful things with AI and gives most of it away.
+jeffkazzee.dev is Jeff's personal front door. It has three jobs, in this order:
 
-The evidence leads, in this order:
+1. Send potential clients to High Signal Society. The first screen's one action is "Start a project with High Signal Society", which links to highsignalsociety.com. HSS owns the offer and the enquiry. This site tells Jeff's side (his design work, how he works, the case studies) and hands off.
+2. Sell Jeff's own 1:1s at `/work-with-me`. They are a side stream, kept separate from HSS client work.
+3. Grow an audience through the Garden: notes, essays and wiki pages that agents draft and Jeff approves by merging.
 
-1. **Current development and open tools.** Vivary is an active agent workspace with V1 alpha acceptance underway. Context Engine is experimental, opt-in tooling, linked with its release and live-acceptance limits. Project status must distinguish development from a shipped release.
-2. **Side projects.** LLM Arcade, where AI agents wrote every line, plus games and demos.
+The evidence is the work itself:
 
-The profile is project-led and explicit about AI-assisted development. The project verifier checks links and repository contents; homepage cards require a recorded verification date. A passing link check does not establish release readiness.
+- **Design work.** Long-form case studies on Studio that tell the problem, the decisions and the outcome. A case study is published only after its client approves it.
+- **Projects.** Vivary, Context Engine, LLM Arcade and the rest, on Work. Each project's status separates development from a shipped release. The project verifier checks links and repository contents, but a passing link check does not establish release readiness.
+- **Writing.** The Garden, published often.
 
-Success: a visitor leaves convinced the work is real and reaches out, or subscribes to the writing. For the machine audience, success is an agent answering a question about Jeff correctly, and handing a reader the right guide, without scraping.
+The machine surface stays intact: `llms.txt`, `llms-full.txt`, Markdown twins, `/api/content.json`, MCP, A2A, the `/.well-known/*` files and `/for-agents/`. Every old URL resolves or redirects.
+
+Success: a potential client feels the scale of the first screen, understands in one line what Jeff does, and clicks through to HSS. A buyer books a 1:1 without email back-and-forth. A reader subscribes. An agent answers a question about Jeff correctly and hands a reader the right page.
 
 ## Brand Personality
 
-Bold, exacting, a little epic. Since 2026-10-25 the home page opens on the JWST Cosmic Cliffs image: a mountain ridge in deep space sets the scale, and the shipped work sits below it in the dark. The voice stays plainspoken and a little playful; the visuals carry credibility. A few winks of builder personality survive (a live status dot, one unexpected detail per page), but no costume.
+Awe, then quiet. Each page opens on one curated public-domain space photograph from JWST or NASA, with very few words over it. The photo carries the scale, and the type stays calm and spare. The voice is first person and plainspoken: one lowercase line on the home page, sentence case everywhere else, no marketing words, no emoji, and mistakes kept visible and corrected in the open. Proof marks from the toolkit survive only as a small detail, in status labels and corrections.
 
 ## Anti-references
 
-- The old terminal/brutalist hacker identity: no `$` prompts, no glitch effects, no neon-on-black, no hard offset shadows, no marquee. Monospace is for labels, metadata, and code, never for body copy.
+- Corporate-agency coldness. The site is a person. The agency is High Signal Society, and highsignalsociety.com takes the client enquiries this site sends it.
+- A second intake for client work. Client enquiries go to HSS, and the contact form here is for everything else.
 - Generic SaaS landing pages: gradient heroes, icon-card grids, hero metrics.
-- Corporate-portfolio coldness: the site is a person, not an agency.
+- The old terminal and brutalist hacker identity: no `$` prompts, no glitch effects, no neon on black, no hard offset shadows, no marquee.
+- The toolkit's full proof-marks identity as the main look: court-record type everywhere, red pencil on every page, marks that draw themselves.
 
 ## Design Principles
 
-1. **The work is the exhibit.** Project screenshots and writing get the best light; chrome stays quiet around them.
-2. **Scale with a person in it.** The nebula and the condensed display type set the scale; plain first-person copy keeps it a person, not a product launch.
-3. **One wink per room.** Each page may keep one small touch of play; never more, never zero.
-4. **One accent.** Amber from the nebula is the only loud color. Status words carry the meaning, color backs them up.
-5. **Fast and still.** Static-first Astro; motion is rare, slow, and earns its place.
+1. **Awe first, then get out of the way.** One photograph and very few words open a page. Everything after it is quiet.
+2. **One action per first screen.** The home page offers one thing to do. Work and writing start below the fold.
+3. **The reasoning is the exhibit.** Case studies show decisions and why, not a gallery.
+4. **The marks are a detail.** Proof marks label status and corrections, and they never decorate.
+5. **Fast and still.** Pages are prerendered. One slow drift on the awe photo is the only motion.
+6. **Publish often, approve by merge.** Agents draft. Jeff reads the preview and merges, and the merge publishes.
 
 ## Accessibility & Inclusion
 
-WCAG 2.1 AA. Preserve the existing good bones: skip link, visible focus states, full `prefers-reduced-motion` support, semantic landmarks. Body text contrast ≥ 7:1 on the night background; accent used on text only where it passes 4.5:1; hero text protected by a scrim, never set over busy image regions.
+WCAG 2.2 AA. Keep the good bones from the current site: a skip link, visible focus states, full keyboard use, semantic landmarks, and full `prefers-reduced-motion` support. Text over a photograph sits on a scrim and passes 4.5:1. Status is always written in words, with color only backing it up. Every page renders with JavaScript off, and the Garden's filters are plain links.
