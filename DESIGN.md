@@ -81,7 +81,7 @@ LCP is under 2.5 s on a throttled phone profile. Every page that has no server l
 
 ## Current site (Astro), until cutover
 
-The Astro site at the root serves `dev` and `prod` until the cutover in epic G. Fixes to it keep this system, which has been in place since 2026-10-25. The section is removed with the Astro code (backlog L4). The Do's and Don'ts above apply to this site too.
+The Astro site at the root serves `dev` and `prod` until the cutover in epic G. Fixes to it keep this system, which has been in place since 2026-10-25. The section is removed with the Astro code (backlog L4). The rules above are for the new site; this site keeps its own, below.
 
 Mountains in deep space, read calmly. The home page opens on the Cosmic Cliffs of the Carina Nebula, photographed by the James Webb Space Telescope: a ridge of gold and rust gas under a field of stars. The rest of the site is the dark sky around it. The image carries the drama, and the type stays quiet.
 
@@ -137,3 +137,7 @@ Status words are always printed. Color is never the only signal.
 - The agent demo (`src/components/AgentDemo.astro`) loops only while it is on screen. Readers with reduced motion or no JavaScript see its finished state, still.
 - Speed is part of the design, and the README covers it under Speed. In short: prerender on hover, inlined CSS, self-hosted subset fonts with width-matched fallbacks, an AVIF hero, the first image eager and the rest lazy, native view transitions, a network-first service worker with offline support, and a 240 KB first-visit budget enforced at build.
 - `scripts/generate-og.mjs` builds `public/og-default.png` from the hero image.
+
+### Bans
+
+Gradient text, glow, glassmorphism, stock photos, decorative illustration, side-stripe borders, hard offset shadows, `$` prompts, glitch effects, marquee, em dashes in copy.

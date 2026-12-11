@@ -70,7 +70,7 @@ Nav: Studio, Work, Garden, About. Header right: theme toggle (night or day). Foo
 
 - SvelteKit with `@sveltejs/adapter-cloudflare` on Cloudflare Workers, in `app/`. Prerender every page that has no server logic.
 - D1: a `contact_messages` table. R2: media too large for the repo (full-width case-study screenshots, if needed).
-- Contact form: a server route with Turnstile that stores the message in D1 and notifies Jeff. Email goes through the Workers send-email binding behind a flag. The binding needs Email Routing on a Cloudflare zone and a verified destination address, so email turns on with the zone move.
+- Contact form: a server route with Turnstile that stores the message in D1 and notifies Jeff. Email goes through the Workers send-email binding behind a flag. The binding needs Email Routing on a Cloudflare zone and a verified destination address, so email turns on once jeffkazzee.dev's zone moves to Cloudflare, or sooner on another zone Jeff already has there (backlog P9b).
 - Content negotiation and agent endpoints: a SvelteKit `handle` hook replaces the current middleware and Worker policy. It serves the Markdown twin when `Accept` asks for `text/markdown` without `text/html`, and it routes the MCP and A2A endpoints.
 - Writing: the current `/blog` index merges fresh Substack links at request time. The Garden keeps that as a server route with a short cache, or drops it, depending on the open Substack question.
 - Content: Markdown with frontmatter in `app/content/` (notes, blog, wiki, work, studio). Git history is the correction log.

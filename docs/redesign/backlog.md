@@ -104,4 +104,4 @@ The cutover, behind a parity gate. The new app replaces the Astro site only afte
 
 ## Order of work
 
-A2 is done, so A3 can start now, along with X0. After A3 come the rest of A4, the layout track (F) and the pages (P), and parity (X) runs alongside them once P1 and the ports exist. The tracks that need Jeff (S1, S4, B1, D1, G1, X2b's Substack decision and #42) can start any time. The smallest slice worth showing is A3, F1, F3 and F6: the home page's first screen at a preview URL.
+A2 is done, so A3 can start now, along with X0. After A3 come the rest of A4, the layout track (F) and the pages (P), and parity (X) runs alongside them once P1 and the ports exist. The tracks that need Jeff (S1, S4, B1, D1, G1, Jeff's Substack decision for X2b, and #42) can start any time. The smallest slice worth showing is A3, F1, F3 and F6: the home page's first screen at a preview URL.
