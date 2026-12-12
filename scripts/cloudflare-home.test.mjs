@@ -50,6 +50,18 @@ test('the public preview prevents indexing and preserves response headers', asyn
 
 const pageAt = path => readFile(new URL('.' + path + 'index.html', root), 'utf8');
 
+test('every Svelte destination accepts Astro page transitions and honors reduced motion', async () => {
+  // If only the source opts in, Chromium throws InvalidStateError on a real link click.
+  for (const path of ['/', ...sections.map(s => s.path), ...notes.map(n => n.path)]) {
+    const html = await pageAt(path);
+    const links = [...html.matchAll(/href="([^"]+\.css)"/g)];
+    const styles = await Promise.all(links.map(([, href]) => readFile(new URL(href, new URL('.' + path, root)), 'utf8')));
+    const css = styles.join('').replace(/\s+/g, '');
+    assert.match(css, /@view-transition\{navigation:auto;?\}/, path);
+    assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{@view-transition\{navigation:none;?\}/, path);
+  }
+});
+
 test('Wiki filters are ordinary links to prerendered pages with matching Markdown', async () => {
   const groups = { guides, notes, writing };
   for (const { slug, path } of sections) {
