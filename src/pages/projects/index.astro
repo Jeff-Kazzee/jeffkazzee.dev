@@ -7,14 +7,7 @@ import ProjectCard from '../../components/ProjectCard.astro';
 const allProjects = await getCollection('projects');
 type Project = (typeof allProjects)[number];
 
-const hasScreenshots = (project: Project) => project.data.screenshots.length > 0;
-
-const rank = (a: Project, b: Project) => {
-  if (a.data.featured !== b.data.featured) return a.data.featured ? -1 : 1;
-  if (a.data.order !== b.data.order) return a.data.order - b.data.order;
-  if (hasScreenshots(a) !== hasScreenshots(b)) return hasScreenshots(a) ? -1 : 1;
-  return b.data.date.valueOf() - a.data.date.valueOf();
-};
+const rank = (a: Project, b: Project) => a.data.order - b.data.order;
 
 /** Deprecated work is shown with the archive on this page, but stays in the data agents read. */
 const retired = (p: Project) => p.data.archived || p.data.status === 'deprecated';
@@ -24,14 +17,18 @@ const archived = allProjects.filter(retired).sort(rank);
 
 <BaseLayout
   title="Projects · Jeff Kazzee"
-  description="Vivary, experimental Context Engine tooling, and earlier projects by Jeff Kazzee. Status and source links for each project."
-  hero={{ title: 'Projects', description: `${active.length} active, ${archived.length} archived. Current agent tools and technical writing first, with each project's status shown.` }}
+  description="Web design with High Signal Society and personal projects by Jeff Kazzee."
+  hero={{ title: 'Projects', description: 'I co-run High Signal Society. We design websites for specialist firms.' }}
 >
   <section class="wrap">
-
+    <p class="studio">
+      <a href="https://highsignalsociety.com/inquiry/">Start a project</a>
+      <a href="https://highsignalsociety.com/">Visit High Signal Society</a>
+    </p>
+    <SectionHeading title="Personal projects" />
     <div class="grid">
       {active.map((p, i) => (
-        <ProjectCard project={p} index={i % 6} priority={i < 3} />
+        <ProjectCard project={p} index={i % 6} />
       ))}
     </div>
   </section>
@@ -40,8 +37,7 @@ const archived = allProjects.filter(retired).sort(rank);
     archived.length > 0 && (
       <section class="wrap">
         <SectionHeading
-          title="Archive"
-          note="Earlier work, kept for the record. Not under active development and not where the current attention is."
+          title="Earlier work"
         />
         <ul class="archive" role="list">
           {archived.map((p) => (
@@ -57,6 +53,13 @@ const archived = allProjects.filter(retired).sort(rank);
 </BaseLayout>
 
 <style>
+  .studio {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

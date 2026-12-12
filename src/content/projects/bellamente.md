@@ -1,6 +1,6 @@
 ---
 title: Bellamente
-description: Local-first memory for AI agents. Durable facts stay on your own machine, and every recall is logged.
+description: A local memory store for AI agents with a record of each recall.
 tags: [agents, memory, open-source]
 stack: [TypeScript, Python, npm, PyPI]
 repoUrl: https://github.com/The-Little-AI-Company/bellamente
@@ -9,10 +9,9 @@ date: 2026-08-15
 featured: false
 order: 30
 status: deprecated
-verified: 2026-08-27
+verified: 2026-12-12
 ---
-
-**Deprecated.** Bellamente still installs and runs, but it gets no further work. Treat it as a reference rather than something to build on.
+**Archived.** I’ve stopped developing Bellamente. I keep the source and documentation available for reference.
 
 A context window is not memory. It's a desk that gets cleared when the session ends.
 

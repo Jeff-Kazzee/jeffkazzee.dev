@@ -1,0 +1,19 @@
+/* One press sheet for the Work index and the project mastheads. Each
+   illustration occupies one third of the width and height, in reading order. */
+.project-print {
+  display: block;
+  aspect-ratio: 3 / 2;
+  background: url('../assets/project-crows.avif') no-repeat;
+  background-size: 300% 300%;
+  mix-blend-mode: multiply;
+  clip-path: inset(1.1% 1.4%);
+}
+.project-print[data-project="context-engine"] { background-position: 0 0; }
+.project-print[data-project="vivary"] { background-position: 50% 0; }
+.project-print[data-project="ps5-agent-remote"] { background-position: 100% 0; }
+.project-print[data-project="open-world-factbook"] { background-position: 0 50.5%; }
+.project-print[data-project="llm-arcade"] { background-position: 50% 50.5%; }
+.project-print[data-project="puckwork"] { background-position: 100% 50.5%; }
+.project-print[data-project="sdlc-skills"] { background-position: 0 100%; }
+.project-print[data-project="neon-noir-detective-agency"] { background-position: 50% 100%; }
+.project-print[data-project="bellamente"] { background-position: 100% 100%; }

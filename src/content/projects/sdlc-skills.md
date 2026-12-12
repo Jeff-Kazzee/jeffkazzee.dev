@@ -1,25 +1,19 @@
 ---
 title: sdlc-skills
-description: The software development lifecycle as installable agent skills. Plan, design, test, implement, review, and learn, on whatever coding agent you use.
+description: The checklists I turned into Markdown files for coding agents to follow.
 tags: [agents, skills, open-source]
 stack: [Markdown, agent skills]
 date: 2026-07-25
-featured: true
+featured: false
 order: 5
-status: shipped
-metric:
-  value: "6"
-  label: agent skills
-screenshots:
-  - src: ./_images/sdlc-skills.png
-    alt: "The sdlc-skills mascot: a sharp-eyed ink-drawn owl holding a red pen, perched on a stack of index cards with one line circled"
+status: reference
+archived: true
 ---
-Ask a coding agent to review your work carefully and you get a different review every time. Hand it the review procedure you actually use and you get the same one.
 
-sdlc-skills writes the development lifecycle down as skills an agent loads when they apply: plan, design, test, implement, review, and learn. Each skill names its gates and its failure modes, so the agent follows a process instead of inventing one.
+When I asked a coding agent to review my work carefully, I got a different review every time. So I wrote down the steps I wanted it to follow.
 
-## Why skills instead of a product
+## What goes into a skill
 
-A skill is a Markdown file. It runs on Claude Code, Codex, Cursor, or whatever you switch to next quarter, and you can read the whole thing before you trust it.
+I split the process into planning, design, testing, implementation, review and a final pass to record what I learned. Each file spells out what to check and when to stop.
 
-This site publishes its own skills in the same format, at [/.well-known/agent-skills/index.json](/.well-known/agent-skills/index.json).
+You can see the same approach in [the skills this site publishes](/.well-known/agent-skills/index.json).

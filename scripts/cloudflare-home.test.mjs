@@ -127,3 +127,71 @@ test('notes have guide links, a next note, automatic backlinks and discoverable 
     }
   }
 });
+
+test('Work leads with the studio and gives each project one distinct illustration', async () => {
+  const html = await pageAt('/projects/');
+  const main = html.split('<main')[1].split('</main>')[0];
+  const studio = 'https://highsignalsociety.com/inquiry/';
+  assert.match(main, /High Signal Society/);
+  assert.equal(main.match(/href="([^"]+)"/)[1], studio);
+  assert.ok((await readFile(new URL('projects.md', root), 'utf8')).includes(studio));
+  const [selected, earlier] = main.split('<h2 id="earlier">');
+  assert.ok(earlier);
+  assert.doesNotMatch(main, /_images|_astro|<img[^>]*\.(?:png|webp)/);
+  const { projects } = JSON.parse(await readFile(new URL('api/content.json', root)));
+  const art = [...main.matchAll(/data-project="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(art.sort(), projects.map(p => p.slug).sort());
+  const styles = await Promise.all([...html.matchAll(/href="([^"]+\.css)"/g)].map(
+    ([, file]) => readFile(new URL(file, new URL('projects/', root)), 'utf8')
+  ));
+  const sheet = styles.join('\n').match(/url\((?:["']?)(\.\/project-crows\.[\w-]+\.avif)/);
+  assert.ok(sheet);
+  await stat(new URL('_app/immutable/assets/' + sheet[1], root));
+  for (const p of projects) {
+    const group = p.archived || p.status === 'deprecated' ? earlier : selected;
+    assert.ok(group.includes('href="/projects/' + p.slug + '/"'), p.slug);
+    assert.ok(styles.some(css => css.includes('data-project=' + p.slug + ']') ||
+      css.includes('data-project="' + p.slug + '"]')), p.slug);
+  }
+  assert.match(earlier, /neon-noir-detective-agency/);
+  assert.match(earlier, /bellamente/);
+});
+
+test('all project URLs use matching Svelte, Markdown, sitemap and API content', async () => {
+  const { projects } = JSON.parse(await readFile(new URL('api/content.json', root)));
+  const sitemap = await readFile(new URL('sitemap-0.xml', root), 'utf8');
+  const app = new URL('../app/.svelte-kit/cloudflare/', import.meta.url);
+  for (const path of ['/projects/', ...projects.map(p => new URL(p.url).pathname)]) {
+    const html = await pageAt(path);
+    assert.equal(html, await readFile(new URL('.' + path + 'index.html', app), 'utf8'));
+    assert.doesNotMatch(html, /<script\b|alpha release acceptance|262 countries|11 browser games/i);
+    assert.ok(html.includes('href="/wiki/"'));
+    assert.ok(html.includes('href="https://highsignalsociety.com/inquiry/"'));
+    assert.ok(html.includes('rel="canonical" href="https://jeffkazzee.dev' + path + '"'));
+    assert.equal(sitemap.split('<loc>https://jeffkazzee.dev' + path + '</loc>').length, 2);
+    for (const [, src] of html.matchAll(/<img\b[^>]*src="([^"]+)"/g)) {
+      await stat(new URL('.' + src, root));
+    }
+    if (path === '/projects/') continue;
+    const p = projects.find(item => new URL(item.url).pathname === path);
+    const md = await readFile(new URL('.' + new URL(p.markdownUrl).pathname, root), 'utf8');
+    assert.ok(html.includes('data-project="' + p.slug + '"'));
+    assert.ok(html.includes('href="/projects/"'));
+    assert.ok(md.includes('- Status: ' + p.status));
+    assert.ok(md.includes(p.description));
+    assert.ok(html.includes(p.description));
+    for (const link of [p.repoUrl, p.liveUrl, p.releaseUrl].filter(Boolean)) {
+      assert.ok(html.includes('href="' + link + '"'), link);
+      assert.ok(md.includes(link), link);
+    }
+  }
+  for (const file of ['projects/context-engine/index.html', 'projects/context-engine.md', 'context-engine/index.html', 'context-engine.md']) {
+    const text = await readFile(new URL(file, root), 'utf8');
+    assert.match(text, /24\.22\.1.*26\.12\.1/, file);
+    assert.doesNotMatch(text, /Node 24 or newer/, file);
+  }
+  const vivary = projects.find(p => p.slug === 'vivary');
+  assert.equal(vivary.status, 'beta');
+  assert.match(vivary.releaseUrl, /^https:\/\/github.com\/vivary-dev\/vivary\/releases\//);
+  assert.ok((await pageAt('/projects/context-engine/')).includes('href="/context-engine/#demo"'));
+});

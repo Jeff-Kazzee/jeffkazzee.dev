@@ -25,7 +25,7 @@ const dated = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long
       <p class="crumb"><a href="/projects/">← All projects</a></p>
 
       <p class="status-line">
-        <Status status={d.status} suffix={dated} />
+        <Status status={d.status} suffix={d.archived ? 'Archived · ' + dated : dated} />
       </p>
     </div>
   <article class="wrap">
@@ -46,17 +46,16 @@ const dated = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long
       )}
     </div>
 
-    <nav class="actions" aria-label="Project links">
-      {d.releaseUrl && <LinkButton href={d.releaseUrl} variant="primary">Download for Windows</LinkButton>}
+    {(d.releaseUrl || d.liveUrl || d.repoUrl) && <nav class="actions" aria-label="Project links">
+      {d.releaseUrl && <LinkButton href={d.releaseUrl} variant="primary">Windows beta</LinkButton>}
       {d.liveUrl && <LinkButton href={d.liveUrl} variant={d.releaseUrl ? 'default' : 'primary'}>Visit live site</LinkButton>}
       {d.repoUrl && <LinkButton href={d.repoUrl}>Source</LinkButton>}
-    </nav>
-
-    <ScreenshotGallery screenshots={d.screenshots} />
+    </nav>}
 
     <div class="prose">
       <Content />
     </div>
+    <ScreenshotGallery screenshots={d.screenshots} />
   </article>
 </BaseLayout>
 

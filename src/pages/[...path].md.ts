@@ -93,7 +93,7 @@ The Codex version passed its own live check on October 15, 2026.
 
 ## What it does not do
 
-- It runs only on Linux with \`/proc\` mounted and Node 24 or newer.
+- It runs only on Linux with \`/proc\` mounted. Version 0.1.6 requires Node 24.x from 24.22.1 or Node 26.x from 26.12.1.
 - It starts off in every project.
 - It makes no accuracy, speed or token-saving claim.
 - It never reads, copies or stores credentials.
@@ -191,6 +191,12 @@ export const getStaticPaths: GetStaticPaths = async () => {
       description: project.data.description,
     }));
 
+  const projectList = (earlier: boolean) => projects
+    .filter(p => (p.data.archived || p.data.status === 'deprecated') === earlier)
+    .sort((a, b) => a.data.order - b.data.order)
+    .map(p => `- ${link(p.data.title, `${SITE}/projects/${p.id}/`)} (${p.data.status}): ${p.data.description}`)
+    .join('\n');
+
   const twins: Twin[] = [
     {
       path: 'index',
@@ -224,17 +230,19 @@ export const getStaticPaths: GetStaticPaths = async () => {
     {
       path: 'projects',
       title: 'Projects',
-      description: 'Everything published, with status and links.',
+      description: 'Web design with High Signal Society and my personal projects.',
       canonical: `${SITE}/projects/`,
-      body: `# Projects\n\n${projects
-        .sort((a, b) => a.data.order - b.data.order)
-        .map(
-          (project) =>
-            `- ${link(project.data.title, `${SITE}/projects/${project.id}/`)} (${project.data.status})${
-              project.data.archived ? ' [archived]' : ''
-            }: ${project.data.description}`,
-        )
-        .join('\n')}\n`,
+      body: `# Projects
+
+I co-run [High Signal Society](https://highsignalsociety.com/). We design websites for specialist firms. [Start a project](https://highsignalsociety.com/inquiry/).
+
+## Personal projects
+
+${projectList(false)}
+
+## Earlier work
+
+${projectList(true)}`,
     },
     {
       path: 'blog',
@@ -278,7 +286,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
 
 > ${project.data.description}
 
-- Status: ${project.data.status}
+- Status: ${project.data.status}${project.data.archived ? ' [archived]' : ''}
 ${project.data.stack.length ? `- Stack: ${project.data.stack.join(', ')}\n` : ''}${
         project.data.repoUrl ? `- Source: ${project.data.repoUrl}\n` : ''
       }${project.data.liveUrl ? `- Live: ${project.data.liveUrl}\n` : ''}${

@@ -29,7 +29,7 @@ const projects = defineCollection({
       /** Which homepage shelf this belongs on. Omit to keep it off the home page. */
       shelf: z.enum(['tools', 'side']).optional(),
       status: z
-        .enum(['shipped', 'alpha', 'prototype', 'demo', 'wip', 'deprecated'])
+        .enum(['shipped', 'beta', 'reference', 'alpha', 'prototype', 'demo', 'wip', 'deprecated'])
         .default('wip'),
       order: z.number().default(99),
       /**
