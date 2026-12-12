@@ -10,9 +10,6 @@ featured: true
 order: 7
 status: alpha
 verified: 2026-12-12
-screenshots:
-  - src: ./_images/llm-arcade.webp
-    alt: "LLM Arcade home page: the headline \"An arcade built entirely by machines\" above four game cabinets"
 ---
 I wanted to see how far coding agents could get making a game. The agents worked from written rules. My job was to run the review loop.
 

@@ -3,17 +3,6 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const project = $derived(data.project);
-	const photos = import.meta.glob<string>(
-		[
-			'../../../../../src/content/projects/_images/*',
-			'!../../../../../src/content/projects/_images/{vivary*,sdlc-skills.png}'
-		],
-		{
-			eager: true,
-			query: '?url',
-			import: 'default'
-		}
-	);
 </script>
 
 <svelte:head>
@@ -58,16 +47,6 @@
 		</div>
 		<div class="story">
 			<div class="copy">{@html project.html}</div>
-			{#each project.screenshots ?? [] as shot}
-				<figure>
-					<img
-						loading="lazy"
-						src={photos['../../../../../src/content/projects/' + shot.src.slice(2)]}
-						alt={shot.alt}
-					/>
-					<figcaption>{shot.alt}</figcaption>
-				</figure>
-			{/each}
 		</div>
 		<aside>
 			<dl>

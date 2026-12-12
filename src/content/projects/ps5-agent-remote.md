@@ -4,10 +4,6 @@ description: Use a Windows PC to see your PS5 screen, search your library and co
 tags: [agents, mcp, games]
 stack: [Python, MCP, chiaki-ng, PyAV]
 repoUrl: https://github.com/Jeff-Kazzee/ps5-agent-remote
-screenshots:
-  - src: ./_images/ps5-agent-remote.png
-    alt: "The PS5 Agent Remote web page: a live view of the PS5 home screen, PlayStation Store search results with owned games marked, and the on-screen controller"
-    fit: contain
 date: 2026-11-03
 featured: true
 status: alpha

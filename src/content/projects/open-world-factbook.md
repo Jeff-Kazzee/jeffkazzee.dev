@@ -5,9 +5,6 @@ tags: [data, open-source, web]
 stack: [TypeScript]
 repoUrl: https://github.com/Jeff-Kazzee/open-world-factbook
 liveUrl: https://worldfactbook.xyz
-screenshots:
-  - src: ./_images/open-world-factbook.webp
-    alt: "Open World Factbook home page with a country search box, totals, and featured countries"
 date: 2026-03-15
 featured: true
 status: shipped

@@ -141,17 +141,32 @@ test('Work leads with the studio and gives each project one distinct illustratio
   const { projects } = JSON.parse(await readFile(new URL('api/content.json', root)));
   const art = [...main.matchAll(/data-project="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(art.sort(), projects.map(p => p.slug).sort());
-  const styles = await Promise.all([...html.matchAll(/href="([^"]+\.css)"/g)].map(
-    ([, file]) => readFile(new URL(file, new URL('projects/', root)), 'utf8')
-  ));
-  const sheet = styles.join('\n').match(/url\((?:["']?)(\.\/project-crows\.[\w-]+\.avif)/);
-  assert.ok(sheet);
-  await stat(new URL('_app/immutable/assets/' + sheet[1], root));
+  const hero = main.match(/<img [^>]*src="([^"]+\.svg)"/);
+  assert.ok(hero, 'Missing studio illustration');
+  const source = slug => readFile(new URL('../src/assets/work/' + slug + '.svg', import.meta.url), 'utf8');
+  assert.equal(await readFile(new URL('.' + hero[1], root), 'utf8'), await source('high-signal-society'));
+  const share = html.match(/property="og:image" content="([^"]+)"/);
+  assert.ok(share);
+  await stat(new URL('.' + new URL(share[1]).pathname, root));
+
+  // Resolve each URL against its own built stylesheet. This catches both
+  // missing assets and drawings accidentally assigned to the wrong card.
+  const drawings = new Map();
+  for (const [, file] of html.matchAll(/href="([^"]+\.css)"/g)) {
+    const url = new URL(file, new URL('projects/', root));
+    const css = await readFile(url, 'utf8');
+    const rules = /\[data-project=["']?([\w-]+)["']?\][^{]*\{[^}]*?url\(["']?([^"')]+\.svg)/g;
+    for (const [, slug, asset] of css.matchAll(rules)) {
+      drawings.set(slug, await readFile(new URL(asset, url), 'utf8'));
+    }
+  }
+  assert.equal(new Set(drawings.values()).size, projects.length);
   for (const p of projects) {
     const group = p.archived || p.status === 'deprecated' ? earlier : selected;
     assert.ok(group.includes('href="/projects/' + p.slug + '/"'), p.slug);
-    assert.ok(styles.some(css => css.includes('data-project=' + p.slug + ']') ||
-      css.includes('data-project="' + p.slug + '"]')), p.slug);
+    const svg = drawings.get(p.slug);
+    assert.equal(svg, await source(p.slug), p.slug);
+    assert.doesNotMatch(svg, /<(?:image|script|foreignObject)\b/i, p.slug);
   }
   assert.match(earlier, /neon-noir-detective-agency/);
   assert.match(earlier, /bellamente/);
@@ -172,6 +187,7 @@ test('all project URLs use matching Svelte, Markdown, sitemap and API content', 
     for (const [, src] of html.matchAll(/<img\b[^>]*src="([^"]+)"/g)) {
       await stat(new URL('.' + src, root));
     }
+    assert.doesNotMatch(html, /<img\b[^>]*\.(?:png|webp|avif)|<figure\b|project-crows\./i, path);
     if (path === '/projects/') continue;
     const p = projects.find(item => new URL(item.url).pathname === path);
     const md = await readFile(new URL('.' + new URL(p.markdownUrl).pathname, root), 'utf8');

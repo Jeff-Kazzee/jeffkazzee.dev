@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { arrow } from '#lib/icons.svelte';
+	import studioArt from '../../../../src/assets/work/high-signal-society.svg?url';
+	import shareImage from '../../../../src/assets/work/share.png';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const summary =
@@ -14,7 +16,8 @@
 	<meta name="theme-color" content="#08131d" />
 	<meta property="og:title" content="Work · Jeff Kazzee" />
 	<meta property="og:description" content={summary} />
-	<meta property="og:image" content={data.site + '/home/listen-480.avif'} />
+	<meta property="og:image" content={new URL(shareImage, data.site).href} />
+	<meta property="og:image:alt" content="A crow carries a red envelope across the moon." />
 </svelte:head>
 
 <main id="main" class="work">
@@ -29,22 +32,7 @@
 			</a>
 			<a href="https://highsignalsociety.com/">Visit the studio {@render arrow(true)}</a>
 		</div>
-		<div class="receiver" aria-hidden="true">
-			<svg viewBox="0 0 390 175" fill="none">
-				<path
-					d="M8 146C55 140 79 157 119 123S184 26 196 47C221 96 117 100 189 72S274 60 372 13"
-					stroke="currentColor"
-					stroke-width="1.7"
-					stroke-dasharray="6 6"
-				/>
-				<path
-					d="M77 124l5 18 14 4-14 4-5 18-5-18-14-4 14-4zM19 56l3 11 9 3-9 3-3 11-3-11-9-3 9-3zM308 114l3 11 10 3-10 3-3 11-3-11-10-3 10-3z"
-					fill="currentColor"
-				/>
-				<path d="M339 10l37 1-13 33M134 36l-17 16m0-16 17 16" stroke="#ff4d31" stroke-width="5" />
-			</svg>
-			<img src="/home/listen-480.avif" width="480" height="475" alt="" />
-		</div>
+		<img class="delivery" src={studioArt} width="660" height="320" alt="" />
 	</section>
 
 	<section aria-labelledby="personal">

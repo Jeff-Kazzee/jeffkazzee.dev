@@ -19,7 +19,6 @@ type Frontmatter = {
 	liveUrl?: string;
 	repoUrl?: string;
 	releaseUrl?: string;
-	screenshots?: { src: string; alt: string }[];
 };
 
 function readProject([file, source]: [string, string]) {

@@ -71,27 +71,14 @@
 .work .button:hover {
 	background: var(--chalk);
 }
-.work .receiver {
+.work .delivery {
 	position: absolute;
 	pointer-events: none;
 	z-index: -1;
-	inset: 0 1.5% 0 auto;
-	width: 48%;
-}
-.work .receiver img {
-	position: absolute;
-	width: auto;
-	height: 98%;
-	bottom: 1%;
-	right: 0;
-	max-width: 65%;
+	inset: 5% 2% auto auto;
+	width: 49%;
+	height: 90%;
 	object-fit: contain;
-}
-.work .receiver svg {
-	position: absolute;
-	left: 2%;
-	top: 29%;
-	width: 45%;
 }
 .work section > h2 {
 	display: flex;
@@ -267,18 +254,6 @@
 .work .copy a:hover {
 	color: var(--ink);
 }
-.work figure {
-	margin: 2rem 0 0;
-}
-.work figure img {
-	width: 100%;
-	border: 1px solid var(--ink);
-}
-.work figcaption {
-	font-size: 0.94rem;
-	margin-top: 0.55em;
-	max-width: 62ch;
-}
 .work aside {
 	background: var(--blue);
 	border: var(--rule) solid var(--chalk);
@@ -327,21 +302,14 @@
 	.work .shelf {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-	.work .receiver svg {
-		width: 34%;
-		left: 7%;
-	}
 	.work .cover .project-print {
 		width: 36%;
 		right: 3%;
 	}
 }
 @media (max-width: 810px) {
-	.work .receiver svg {
-		display: none;
-	}
-	.work .receiver img {
-		max-width: 75%;
+	.work .delivery {
+		width: 44%;
 	}
 	.work .project {
 		grid-template-columns: minmax(0, 1fr);
@@ -361,21 +329,13 @@
 		padding-block: 1.55rem var(--pad);
 	}
 	.work .transmission h1 {
-		font-size: clamp(3.75rem, 16.5vw, 5.2rem);
-		margin-bottom: 0.42em;
+		font-size: clamp(3rem, 16.5vw, 5.2rem);
+		margin-bottom: 0.3em;
 	}
-	.work .receiver {
-		width: 40%;
-		height: auto;
-		bottom: auto;
-		top: 0;
-		right: 1%;
-		aspect-ratio: 1.3;
-	}
-	.work .receiver img {
-		max-width: 100%;
-		right: 0;
-		top: 3%;
+	.work .delivery {
+		inset: 0 2% auto auto;
+		width: 48%;
+		height: clamp(5.5rem, 27vw, 7.3rem);
 	}
 	.work .transmission p,
 	.work .cover p {
