@@ -14,8 +14,8 @@ From the repository root, run the following commands.
 npm ci
 cd app
 pnpm install --frozen-lockfile
+pnpm build:cloudflare
 cd ..
-npm run build:cloudflare
 app/node_modules/.bin/wrangler dev --local --config wrangler.jsonc --env preview
 ```
 

@@ -9,7 +9,6 @@
     "dev": "astro dev",
     "prebuild": "npm run agent-surface",
     "build": "astro check && astro build && node scripts/check-budget.mjs && node --test scripts/sitemap.test.mjs scripts/writing-page.test.mjs",
-    "build:cloudflare": "npm run build && cd app && pnpm build && pnpm budget && cd .. && node scripts/assemble-home.mjs && node --test scripts/cloudflare-home.test.mjs",
     "budget": "node scripts/check-budget.mjs",
     "preview": "astro preview",
     "astro": "astro",
