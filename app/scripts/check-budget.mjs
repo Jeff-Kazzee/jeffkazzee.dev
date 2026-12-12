@@ -6,20 +6,20 @@
  * statically or with import(). Files are counted gzipped, the way they
  * travel. Lazy chunks are counted too, so the number errs high. The limit
  * matches the Astro site's code budget in ../scripts/check-budget.mjs, so
- * the two can be compared before cutover. Fonts and the hero image join
- * this check when the pages are ported. Raise the limit on purpose, in this
- * file, with a reason.
+ * the two can be compared before cutover. Count local fonts and each phone
+ * illustration at their encoded sizes, including images below the fold.
  *
  *     node scripts/check-budget.mjs [build directory]
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 /** HTML + CSS + JS, gzipped. */
 export const CODE_BUDGET_KB = 60;
+const limits = { code: CODE_BUDGET_KB, fonts: 60, heroPhone: 140, total: 240 };
 
 const TAG = /<(link|script)\b[^>]*>/gi;
 // `import "x"`, `import x from "x"`, `export ... from "x"` and `import("x")`,
@@ -72,7 +72,37 @@ export function measure(dir, page = 'index.html') {
 	for (const url of references(html)) if (local(url)) visit(resolve(page, url));
 
 	const bytes = gz(html) + [...files].reduce((n, path) => n + gz(readFileSync(join(dir, path))), 0);
-	return { bytes, files: [...files].sort() };
+	const size = (path) => statSync(join(dir, path)).size;
+	const fontPaths = new Set();
+	const addFont = (from, url) => {
+		if (url && local(url) && /\.woff2(?:[?#]|$)/i.test(url)) fontPaths.add(resolve(from, url));
+	};
+	for (const [tag] of html.matchAll(TAG)) {
+		if (attr(tag, 'as') === 'font') addFont(page, attr(tag, 'href'));
+	}
+	for (const file of files) {
+		if (!file.endsWith('.css')) continue;
+		const css = readFileSync(join(dir, file), 'utf8');
+		for (const [, url] of css.matchAll(/url\(\s*['"]?([^'"\s)]+)/gi)) addFont(file, url);
+	}
+	const fonts = [...fontPaths].reduce((sum, path) => sum + size(path), 0);
+
+	// The first image is the hero. Use the phone source inside a picture,
+	// then take the largest single candidate per image for high-density phones.
+	const images = [];
+	for (const [block] of html.matchAll(/<picture\b[^>]*>[\s\S]*?<\/picture>|<img\b[^>]*>/gi)) {
+		const phone = [...block.matchAll(/<source\b[^>]*>/gi)].find(([tag]) =>
+			attr(tag, 'media')?.includes('max-width')
+		);
+		const tag = phone?.[0] ?? block.match(/<img\b[^>]*>/i)?.[0] ?? '';
+		const candidates = (attr(tag, 'srcset') || attr(tag, 'src') || '')
+			.split(',')
+			.map((entry) => entry.trim().split(/\s+/)[0])
+			.filter((url) => url && local(url));
+		images.push(Math.max(0, ...candidates.map((url) => size(resolve(page, url)))));
+	}
+	const total = bytes + fonts + images.reduce((sum, image) => sum + image, 0);
+	return { bytes, files: [...files].sort(), fonts, heroPhone: images[0] ?? 0, total };
 }
 
 /** Whether `bytes` fits the limit, and how much of it is used. */
@@ -84,12 +114,16 @@ export function verdict(bytes, limitKb = CODE_BUDGET_KB) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const dir =
 		process.argv[2] ?? fileURLToPath(new URL('../.svelte-kit/cloudflare', import.meta.url));
-	const { bytes, files } = measure(dir);
-	const { ok, used, limitKb } = verdict(bytes);
-	console.log('App home page budget (first visit)\n');
-	console.log(`  ${ok ? 'PASS' : 'FAIL'}  code ${used.toFixed(1)} KB of ${limitKb} KB`);
-	console.log(`\n  ${files.length} linked or imported file(s)`);
-	if (!ok) {
+	const { bytes: code, files, fonts, heroPhone, total } = measure(dir);
+	console.log('App home page budget (first visit, phone)\n');
+	let failed = false;
+	for (const [key, value] of Object.entries({ code, fonts, heroPhone, total })) {
+		const { ok, used, limitKb } = verdict(value, limits[key]);
+		failed ||= !ok;
+		console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${key} ${used.toFixed(1)} KB of ${limitKb} KB`);
+	}
+	console.log(`\n  ${files.length} linked or imported code file(s)`);
+	if (failed) {
 		console.error(
 			'\nOver budget. Make it lighter, or raise the limit in app/scripts/check-budget.mjs with a reason.'
 		);
