@@ -54,9 +54,9 @@ test('every Svelte destination accepts Astro page transitions and honors reduced
   // If only the source opts in, Chromium throws InvalidStateError on a real link click.
   for (const path of ['/', ...sections.map(s => s.path), ...notes.map(n => n.path)]) {
     const html = await pageAt(path);
-    const links = [...html.matchAll(/href="([^"]+\.css)"/g)];
-    const styles = await Promise.all(links.map(([, href]) => readFile(new URL(href, new URL('.' + path, root)), 'utf8')));
-    const css = styles.join('').replace(/\s+/g, '');
+    // The opt-in must be available before the first external stylesheet loads.
+    const beforeSheets = html.split(/<link\b[^>]*\.css"/, 1)[0];
+    const css = beforeSheets.match(/<style>(.*?)<\/style>/s)?.[1].replace(/\s+/g, '') ?? '';
     assert.match(css, /@view-transition\{navigation:auto;?\}/, path);
     assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{@view-transition\{navigation:none;?\}/, path);
   }

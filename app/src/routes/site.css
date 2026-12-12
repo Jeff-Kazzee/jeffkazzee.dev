@@ -243,18 +243,3 @@ h1 span::after {
 		display: none;
 	}
 }
-
-/* Astro starts a cross-document fade on links into the Wiki and homepage. */
-@view-transition {
-	navigation: auto;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation-duration: 160ms;
-	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-	@view-transition {
-		navigation: none;
-	}
-}
