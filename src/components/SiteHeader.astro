@@ -8,7 +8,7 @@ const { overlay = false } = Astro.props;
 const path = Astro.url.pathname;
 const items = [
   { href: '/projects/', label: 'Projects' },
-  { href: '/blog/', label: 'Writing' },
+  process.env.CLOUDFLARE_WIKI === '1' ? { href: '/wiki/', label: 'The Wiki' } : { href: '/blog/', label: 'Writing' },
   { href: '/for-agents/', label: 'For agents' },
   { href: '/work-with-me/', label: 'Work with me' },
 ];

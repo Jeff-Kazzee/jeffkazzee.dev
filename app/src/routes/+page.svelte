@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { arrow } from '#lib/icons.svelte';
 	import './home.css';
 
 	let { data }: PageProps = $props();
@@ -35,35 +36,9 @@
 	/>
 </svelte:head>
 
-{#snippet arrow(out = false)}
-	<svg
-		class="arrow"
-		viewBox="0 0 20 20"
-		fill="none"
-		stroke="currentColor"
-		stroke-width="2"
-		aria-hidden="true"
-	>
-		<path d={out ? 'M3 17L17 3M3 3H17V17' : 'M0 10H19M10 1L19 10L10 19'} />
-	</svg>
-{/snippet}
-
 {#snippet number(value: string)}
 	<span class="number" aria-hidden="true">{value}</span>
 {/snippet}
-
-<a class="skip" href="#main">Skip to content</a>
-<header>
-	<a class="brand" href="/" aria-label="Jeff Kazzee home">
-		<span class="wordmark">jeffkazzee.dev</span><span class="initials">JK</span>
-	</a>
-	<nav aria-label="Main">
-		<a rel="external" href="/projects/">Work</a>
-		<a rel="external" href="/blog/">The Wiki</a>
-		<a class="studio" href={studio}>Studio {@render arrow(true)}</a>
-		<a class="email" href={data.email}>Email me {@render arrow(true)}</a>
-	</nav>
-</header>
 
 <main id="main">
 	<section class="intro sky" aria-labelledby="name">

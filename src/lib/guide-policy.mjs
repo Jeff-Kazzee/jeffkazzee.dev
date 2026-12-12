@@ -31,6 +31,7 @@ export const HARNESS_NOTES = "There is room here for small fixes, configuration 
 export const HARNESS_FUTURE = "Some of this work may feed into Vivary. Those connections are ideas, not shipped features.";
 export const HARNESS_LIMITS = "These are my additions to DeepSeek Harness, separate from its official documentation. Each guide links the source and explains setup and testing limits.";
 
+/** @param {unknown} id */
 const isHarnessGuideId = (id) => typeof id === 'string' && /^deepseek-harness\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(id);
 
 /** Missing approval never means published, even outside schema validation. */

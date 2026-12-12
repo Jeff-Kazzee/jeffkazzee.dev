@@ -257,11 +257,18 @@ try {
   const palette = `(() => { const b = getComputedStyle(document.body), r = getComputedStyle(document.documentElement);
     return { background: b.backgroundColor, color: b.color, bg: r.getPropertyValue('--bg').trim(), ink: r.getPropertyValue('--ink').trim() }; })()`;
   const paletteFails = [];
+  async function readPalette(url) {
+    await open(url);
+    const at = await evaluate('location.href');
+    if (page.status !== 200 || at !== url) {
+      paletteFails.push(`${url}: landed on ${at} with status ${page.status}`);
+      return null;
+    }
+    return evaluate(palette);
+  }
   for (const path of ['/', home['Inner page for the mark check']]) {
-    await open(`${LIVE}${path}`);
-    const expected = await evaluate(palette);
-    await open(`${local}${path}`);
-    const actual = await evaluate(palette);
+    const expected = await readPalette(LIVE + path);
+    const actual = await readPalette(local + (path === '/' ? '/__verify-home.html' : path));
     await shot(`palette-${path.replaceAll('/', '') || 'home'}`);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) paletteFails.push(`${path}: local ${JSON.stringify(actual)} live ${JSON.stringify(expected)}`);
   }

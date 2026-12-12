@@ -34,6 +34,9 @@ done
   node scripts/prepare-ci.mjs &&
   pnpm install --frozen-lockfile &&
   pnpm run agent-surface &&
+  # A5 compares the homepage served by Cloudflare. Keep Astro's dist intact
+  # for the fallback journeys, including its own navigation and size budget.
+  (cd app && export WRANGLER_SEND_METRICS=false && pnpm install --frozen-lockfile && pnpm build) &&
   # pnpm run build without its budget step. A9 runs the budget, so an oversized
   # page still fails but no longer hides every other journey.
   pnpm exec astro check &&
