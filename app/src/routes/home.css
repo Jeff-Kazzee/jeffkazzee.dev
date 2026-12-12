@@ -526,18 +526,6 @@ h1::after,
 	}
 	.wiki h2 {
 		font-size: 1.34rem;
-		width: 63%;
-		min-height: 105px;
-	}
-	.wiki > p {
-		margin-top: 0.5em;
-	}
-	.inspect {
-		width: 39%;
-		left: auto;
-		bottom: auto;
-		top: 0;
-		right: -4%;
 	}
 	.contact h2 {
 		font-size: 2.5rem;
@@ -557,6 +545,34 @@ h1::after,
 		flex-direction: column;
 		gap: 0;
 		margin-top: 0.5em;
+	}
+}
+@media (max-width: 920px) {
+	/* Let the taller of the illustration and headline set the excerpt's start. */
+	.wiki {
+		display: grid;
+		grid-template-columns: 63% 37%;
+		grid-template-rows: auto auto auto 1fr;
+		align-items: start;
+	}
+	.wiki .inspect {
+		position: static;
+		grid-column: 2;
+		grid-row: 1;
+		width: 114%;
+		margin: -3rem 0 0.25rem 8%;
+	}
+	.wiki h2 {
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.wiki > p,
+	.wiki > .read,
+	.wiki > .next {
+		grid-column: 1 / -1;
+	}
+	.wiki > p {
+		margin-top: 0.25em;
 	}
 }
 @media (max-width: 800px) {
@@ -689,28 +705,21 @@ h1::after,
 		right: 3%;
 		bottom: -4%;
 		top: auto;
-		width: min(35%, 8.5rem);
+		width: min(35%, 7.75rem);
 		transform: none;
 	}
 	.wiki {
+		grid-template-columns: 61% 39%;
 		padding: 3.1rem 5% 1.45rem;
 	}
-	.inspect {
-		width: 43%;
-		top: -1.5%;
-		bottom: auto;
-		left: 61%;
+	.wiki .inspect {
+		width: 122%;
+		margin: -3.45rem 0 0 3.5%;
 	}
 	.wiki h2 {
 		font-size: clamp(1.2rem, 5.43vw, 1.6rem);
-		width: 61%;
-		min-height: min(26.4vw, 8.45rem);
 		letter-spacing: -0.041em;
 		line-height: 1.16;
-	}
-	.wiki > p {
-		margin-top: 0;
-		line-height: 1.4;
 	}
 	.read {
 		margin-top: 0.43em;
