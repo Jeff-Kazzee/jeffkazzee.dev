@@ -3,13 +3,11 @@
  * The agent demo at the top of Projects: one task worked from claim to review.
  * The task drops in at the top of the list and pushes it down, its steps open
  * and tick one at a time, and its status goes Working, Checking, then Waiting
- * on Jeff, which holds. The row then closes the way it opened and the loop
- * starts again.
+ * on Jeff. The completed task stays visible after one run.
  *
  * Ported from the Stageshow `agent-task` scene, without React. The markup is
  * the finished state, so readers without JavaScript or with reduced motion
- * see the payoff and nothing moves. The script below runs the loop only while
- * the scene is on screen.
+ * see the payoff and nothing moves. Playback pauses when the scene is off screen.
  *
  * The task, branch names and steps are illustrative, not a real task.
  */
@@ -131,7 +129,7 @@ const FILLER = [176, 148, 196];
 
   const initial: S = { open: false, step: 0, done: 0, stage: 0 };
 
-  // Each beat waits, then changes the scene. The loop starts from the
+  // Each beat waits, then changes the scene. Playback starts from the
   // finished task the reader already sees, so the first move is the row
   // closing, not a jump back to an empty list.
   const BEATS: [number, Partial<S> | 'reset'][] = [
@@ -182,7 +180,7 @@ const FILLER = [176, 148, 196];
     }
 
     let beat = 0;
-    let timer = 0;
+    let timer: number | undefined;
     let due = 0;
     let left = BEATS[0][0];
 
@@ -190,36 +188,46 @@ const FILLER = [176, 148, 196];
       const [, change] = BEATS[beat];
       if (change === 'reset') snap(initial);
       else apply({ ...s, ...change });
-      beat = (beat + 1) % BEATS.length;
+      timer = undefined;
+      beat += 1;
+      if (beat === BEATS.length) {
+        observer.disconnect();
+        document.removeEventListener('visibilitychange', update);
+        return;
+      }
       left = BEATS[beat][0];
       play();
     }
 
     function play() {
-      window.clearTimeout(timer);
+      if (timer !== undefined || beat === BEATS.length) return;
       due = performance.now() + left;
       timer = window.setTimeout(tick, left);
     }
 
     function pause() {
+      if (timer === undefined) return;
       window.clearTimeout(timer);
+      timer = undefined;
       left = Math.max(0, due - performance.now());
     }
 
     let onScreen = false;
     const update = () => (onScreen && !document.hidden ? play() : pause());
 
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        update();
+      },
+      { threshold: 0.4 },
+    );
+
     document.fonts.ready.then(() => {
       widths = words.map((el) => el.offsetWidth);
       label.style.width = `${widths[s.stage]}px`;
       root.setAttribute('data-live', '');
-      new IntersectionObserver(
-        ([entry]) => {
-          onScreen = entry.isIntersecting;
-          update();
-        },
-        { threshold: 0.4 },
-      ).observe(root);
+      observer.observe(root);
       document.addEventListener('visibilitychange', update);
     });
   }
@@ -571,12 +579,12 @@ const FILLER = [176, 148, 196];
     stroke-dasharray: 0.28 1;
     opacity: 0;
     transform-origin: 8px 8px;
-    animation: ad-spin 0.8s linear infinite;
     transition: opacity 0.18s ease;
   }
 
   .ad-check[data-pending] .ad-check-arc {
     opacity: 1;
+    animation: ad-spin 0.8s linear infinite;
   }
 
   .ad-check[data-on] .ad-check-arc {
@@ -707,7 +715,7 @@ const FILLER = [176, 148, 196];
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ad-check-arc {
+    .ad-check[data-pending] .ad-check-arc {
       animation: none;
     }
   }
