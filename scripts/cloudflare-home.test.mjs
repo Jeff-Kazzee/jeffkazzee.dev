@@ -62,6 +62,14 @@ test('every Svelte destination accepts Astro page transitions and honors reduced
   }
 });
 
+test('the main navigation leads back to The Wiki on the assembled Astro pages', async () => {
+  for (const path of ['/projects/', '/work-with-me/', '/blog/', ...guides.map(g => g.path), ...writing.map(w => w.path)]) {
+    const nav = (await pageAt(path)).match(/<nav\b[^>]*aria-label="Main"[^>]*>(.*?)<\/nav>/s)?.[1];
+    assert.ok(nav, path);
+    assert.match(nav, /<a\b[^>]*href="\/wiki\/"[^>]*>\s*The Wiki\s*<\/a>/, path);
+  }
+});
+
 test('Wiki filters are ordinary links to prerendered pages with matching Markdown', async () => {
   const groups = { guides, notes, writing };
   for (const { slug, path } of sections) {
