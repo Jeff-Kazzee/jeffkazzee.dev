@@ -145,9 +145,6 @@ test('Work leads with the studio and gives each project one distinct illustratio
   assert.ok(hero, 'Missing studio illustration');
   const source = slug => readFile(new URL('../src/assets/work/' + slug + '.svg', import.meta.url), 'utf8');
   assert.equal(await readFile(new URL('.' + hero[1], root), 'utf8'), await source('high-signal-society'));
-  const share = html.match(/property="og:image" content="([^"]+)"/);
-  assert.ok(share);
-  await stat(new URL('.' + new URL(share[1]).pathname, root));
 
   // Resolve each URL against its own built stylesheet. This catches both
   // missing assets and drawings accidentally assigned to the wrong card.
@@ -170,6 +167,21 @@ test('Work leads with the studio and gives each project one distinct illustratio
   }
   assert.match(earlier, /neon-noir-detective-agency/);
   assert.match(earlier, /bellamente/);
+});
+
+test('Work and every project share the same large preview card', async () => {
+  const { projects } = JSON.parse(await readFile(new URL('api/content.json', root)));
+  const original = await readFile(new URL('../src/assets/work/share.png', import.meta.url));
+  for (const path of ['/projects/', ...projects.map(p => new URL(p.url).pathname)]) {
+    const html = await pageAt(path);
+    const shares = [...html.matchAll(/property="og:image" content="([^"]+)"/g)];
+    assert.equal(shares.length, 1, path);
+    const image = new URL(shares[0][1]);
+    assert.equal(image.origin, 'https://jeffkazzee.dev', path);
+    assert.deepEqual(await readFile(new URL('.' + image.pathname, root)), original, path);
+    assert.ok(html.includes('name="twitter:card" content="summary_large_image"'), path);
+    assert.ok(html.includes('name="twitter:image" content="' + image.href + '"'), path);
+  }
 });
 
 test('all project URLs use matching Svelte, Markdown, sitemap and API content', async () => {

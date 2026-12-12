@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { arrow } from '#lib/icons.svelte';
 	import studioArt from '../../../../src/assets/work/high-signal-society.svg?url';
-	import shareImage from '../../../../src/assets/work/share.png';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const summary =
@@ -16,8 +15,6 @@
 	<meta name="theme-color" content="#08131d" />
 	<meta property="og:title" content="Work · Jeff Kazzee" />
 	<meta property="og:description" content={summary} />
-	<meta property="og:image" content={new URL(shareImage, data.site).href} />
-	<meta property="og:image:alt" content="A crow carries a red envelope across the moon." />
 </svelte:head>
 
 <main id="main" class="work">
