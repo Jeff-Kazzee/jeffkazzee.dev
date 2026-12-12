@@ -66,7 +66,7 @@
 	<section class="experiment" aria-labelledby="project">
 		<div class="panel-label">{@render number('02')} Experiment</div>
 		<div class="project-meta">
-			<h2 id="project"><a rel="external" href="/projects/context-engine/">Context Engine</a></h2>
+			<h2 id="project"><a href="/projects/context-engine/">Context Engine</a></h2>
 			<p class="status">Alpha 0.1.6&nbsp; / &nbsp;Linux only</p>
 		</div>
 		<div class="demo">
@@ -108,8 +108,8 @@
 		</p>
 		<a class="read" href={essay}>Read the essay {@render arrow(true)}</a>
 		<div class="next">
-			<a rel="external" href="/projects/vivary/">Explore Vivary {@render arrow()}</a>
-			<p>Agent workspace in development</p>
+			<a href="/projects/vivary/">Explore Vivary {@render arrow()}</a>
+			<p>Agent workspace · Windows beta</p>
 		</div>
 	</section>
 

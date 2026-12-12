@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>A coin-operated arcade cabinet with a red joystick and a little pixel spaceship</title>
+  <defs>
+    <pattern id="screen" width="5" height="5" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#19354a"/>
+    </pattern>
+    <path id="spark" d="M-3-9h6v6h6v6H3v6h-6V3h-6v-6h6Z"/>
+  </defs>
+  <path fill="url(#screen)" d="m31 264 168-51 250 37-132 40Z"/>
+  <g stroke="#0c1724" stroke-linejoin="round" stroke-width="6">
+    <path d="m131 61 24 98-42 25v40l26 15v28l175 18 71-29V55L341 29 175 16Z"/>
+    <path fill="#a6bfcc" d="m126 17 178 10 47-13-173-6Z"/>
+    <path fill="#faf9f0" d="M302 27 350 14 385 55V255L312 284V182L344 166Z"/>
+    <path fill="url(#screen)" stroke="none" d="M341 21 381 60V253l-42 16V168l16-23-27-90Z"/>
+    <path fill="#ff4d31" d="m126 17 178 10 21 44-178-10Z"/>
+    <path fill="#faf9f0" d="m139 61 178 10 22 101-182-13Z"/>
+    <path d="m155 77 150 9 17 72-150-11Z"/>
+    <path fill="#faf9f0" d="m157 159 182 13-25 34-201-22Z"/>
+    <path fill="#ff4d31" d="m113 184 201 22v25l-201-21Z"/>
+    <path fill="#faf9f0" d="m139 213 175 18v53l-175-18Z"/>
+    <path d="m314 206 25-34v48l-25 11Z"/>
+    <path fill="#a6bfcc" d="m314 231 24-11v53l-24 11Z"/>
+  </g>
+  <path d="m150 26 12 1 11 25-11-1zm22 1 17 1 11 26-17-1zm91 8 13 1 12 25-13-1zm18 2 9 1 12 24-9-1z"/>
+  <use href="#spark" x="231" y="44" fill="#faf9f0"/>
+  <g fill="#faf9f0" transform="matrix(1 .06 .2 1 235 114)">
+    <path d="M-4-21h8v9h6v11h6v-5h5v11h5v11h-10V9H-16v7h-10V5h5V-6h5v5h6v-11h6Z"/>
+    <path fill="#ff4d31" d="M-5-5H5V5H-5ZM-9 13h6v12h-6zm12 0h6v12H3Z"/>
+    <use href="#spark" x="-47" y="-12"/><use href="#spark" x="49" y="12"/>
+    <path d="M-62 10h5v5h-5ZM-39 20h5v5h-5ZM34-14h5v5h-5Zm20-7h5v5h-5Z"/>
+  </g>
+  <path d="m214 238 39 4v30l-39-4Zm-64-15 8 1v31l-8-1Zm14 1 5 1v31l-5-1Z"/>
+  <path fill="#ff4d31" d="m227 246 13 1v14l-13-1Z"/>
+  <g stroke="#0c1724">
+    <ellipse cx="169" cy="174" rx="17" ry="5"/>
+    <path d="M169 173 128 129" stroke-width="12"/>
+    <circle cx="124" cy="125" r="24" fill="#ff4d31" stroke-width="5"/>
+    <path d="M110 126q0-14 15-15" stroke="#faf9f0" stroke-width="4" fill="none"/>
+    <g stroke-width="4" fill="#ff4d31">
+      <ellipse cx="247" cy="178" rx="14" ry="6"/><ellipse cx="284" cy="182" rx="14" ry="6"/>
+      <ellipse cx="74" cy="221" rx="17" ry="25" transform="rotate(-31 74 221)"/>
+    </g>
+    <path d="m68 210 11 21" stroke-width="5"/>
+  </g>
+  <path fill="#ff4d31" d="M95 88 47 65l6-10Zm4-15L69 31l13-5Zm-17 30-38-1 2-10Z"/>
+  <path d="m418 76 4 15 15 4-15 4-4 17-4-17-15-4 15-4zm-1 96 3 11 10 3-10 3-3 12-3-12-10-3 10-3Z"/>
+</svg>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 320" fill="#faf9ed">
+  <title>A night delivery for High Signal Society</title>
+  <defs>
+    <pattern id="dust" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <circle cx="2" cy="2" r="1.1" fill="#102134"/>
+    </pattern>
+    <path id="star" d="M0-14 3-3 12 0 3 3 0 14-3 3-12 0-3-3Z"/>
+    <path id="orbit" d="M63 272C6 156 562-51 619 47S159 396 63 272Z"/>
+  </defs>
+
+  <g fill="none" stroke="#92abbe" stroke-width="1.3">
+    <use href="#orbit" stroke-dasharray="3 7"/>
+    <path d="M9 154Q63 112 135 109M544 248Q589 216 627 173"/>
+    <circle cx="354" cy="160" r="148" stroke-dasharray="224 42 196 127 70 21 97 155"/>
+  </g>
+  <g id="moon">
+    <circle cx="354" cy="160" r="135"/>
+    <path fill="url(#dust)" d="M398 32a135 135 0 0 1-132 231C397 282 485 135 398 32Z"/>
+    <g fill="url(#dust)">
+      <ellipse cx="411" cy="236" rx="17" ry="11" transform="rotate(-39 411 236)"/>
+      <circle cx="388" cy="259" r="6"/><circle cx="304" cy="248" r="9"/>
+      <circle cx="274" cy="93" r="10"/><circle cx="260" cy="113" r="4"/>
+    </g>
+  </g>
+  <g id="constellation">
+    <use href="#star" x="71" y="78"/><use href="#star" x="551" y="204"/>
+    <use href="#star" transform="translate(596 21) scale(.55)"/>
+    <use href="#star" transform="translate(186 290) scale(.7)"/>
+    <use href="#star" transform="translate(642 121) scale(.65)"/>
+    <use href="#star" transform="translate(50 192) scale(.5)"/>
+    <circle cx="28" cy="105" r="2.5"/><circle cx="130" cy="40" r="2"/><circle cx="217" cy="32" r="3"/>
+    <circle cx="507" cy="263" r="3"/><circle cx="579" cy="167" r="3"/><circle cx="596" cy="279" r="2"/>
+    <g fill="#ff5033">
+      <circle cx="632" cy="81" r="5"/><circle cx="229" cy="264" r="4"/>
+      <use href="#star" x="173" y="68"/><use href="#star" x="497" y="224"/>
+      <path d="m54 135 47-3-46 11zm74-49 18 28-25-22zm-37 19 38 17-43-10z"/>
+    </g>
+  </g>
+
+  <g id="delivery" transform="rotate(-17 131 194)" stroke="#0a121d" stroke-linejoin="round">
+    <path d="M68 196H194V276H68Z" fill="#ff5033" stroke="#faf9ed" stroke-width="7"/>
+    <path fill="#ff5033" stroke-width="3" d="M68 196H194V276H68Z"/>
+    <path fill="url(#dust)" d="M68 196H194L131 252Z"/>
+    <path fill="none" stroke-width="3" d="M68 276 117 232M194 276 145 232"/>
+    <path fill="#ff5033" stroke-width="4" d="M68 196 131 243 194 196Z"/>
+    <path stroke="none" d="M80 201H181L87 204Z"/>
+  </g>
+  <g id="crow" fill="#09111b" stroke-linejoin="round">
+    <!-- Far wing, swept tail, then the head and breast. -->
+    <path stroke="#faf9ed" stroke-width="2.8" d="M262 143Q237 95 233 37Q256 57 263 70L251 27Q277 44 294 73L286 40Q340 72 344 136Z"/>
+    <path fill="#faf9ed" d="m248 61 30 53-18-24zm21-11 28 43-16-17Z"/>
+    <path stroke="#faf9ed" stroke-width="3" d="M374 144Q488 134 562 92L537 122 607 108Q585 130 545 143L586 142Q542 167 462 171L410 182Z"/>
+    <path fill="#faf9ed" d="M465 153 572 120 522 141ZM490 161 568 147 536 156Z"/>
+    <path stroke="#faf9ed" stroke-width="3" d="M129 196Q138 164 185 145Q193 109 239 111L224 101Q253 100 273 116L286 112Q353 97 463 149Q407 193 349 203L360 213 326 208 333 218Q268 218 237 197Q219 184 200 180Q169 184 129 196Z"/>
+    <path fill="#faf9ed" d="M137 190Q160 172 198 171L192 166Q225 177 237 189Q205 172 175 181Z"/>
+    <path fill="#faf9ed" d="M195 142Q202 122 230 129Q216 127 195 142M186 151Q151 163 144 178Q160 161 189 155Z"/>
+    <path fill="#faf9ed" d="M202 148Q225 138 240 135Q235 158 218 157Q209 157 202 148Z"/>
+    <circle cx="215" cy="148" r="7"/><circle cx="212" cy="146" r="2" fill="#faf9ed"/>
+    <path fill="#597186" d="M258 188Q306 208 364 189L330 204 297 204 309 210Q276 205 258 188Z"/>
+    <!-- The primaries are separate cuts in the ink. -->
+    <path stroke="#faf9ed" stroke-width="3" d="M263 155Q292 68 403 54Q480 43 550 6Q527 46 476 65L563 45Q533 72 473 86L539 85Q503 105 446 111L509 119Q464 135 396 134L433 145Q389 155 348 151L367 163Q304 177 263 155Z"/>
+    <path d="M254 165Q265 129 293 113L356 149 386 153Q352 170 315 179Z"/>
+    <g fill="#faf9ed">
+      <path d="M274 139Q305 76 406 67Q316 87 274 139ZM364 87Q471 55 518 28Q468 61 364 87Z"/>
+      <path d="M366 104Q394 92 522 63L446 87ZM373 117 501 94 437 111ZM361 134 473 122 413 134Z"/>
+      <path d="M287 145Q305 111 368 92Q320 113 310 131L341 115 316 138 338 132 311 150 323 134Z"/>
+      <path d="M312 169 359 159 339 168ZM241 166 260 174 252 174ZM249 161 271 165 262 168Z"/>
+    </g>
+  </g>
+  <path fill="#ff5033" d="M514 179 630 145 575 166ZM481 189 568 178 509 190ZM474 202 525 198 504 203Z"/>
+  <path d="M9 266 79 280M36 283 78 293M549 60 618 35" stroke="#faf9ed" stroke-width="1.5"/>
+</svg>

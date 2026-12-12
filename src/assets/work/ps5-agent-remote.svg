@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>Two analogue sticks and a signal over a wireless game controller</title>
+  <defs>
+    <pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="2" cy="2" r="1.3" fill="#314c60"/>
+    </pattern>
+    <g id="grip" stroke="#0c1724" stroke-linejoin="round">
+      <path d="M106 102q0-24 19-29l34-6q14 0 20 17Z"/>
+      <path fill="#faf9f0" stroke-width="6" d="M187 83q-64-5-84 16-34 38-48 124-8 53 17 53 19 0 39-29l44-58 38-2Z"/>
+      <path fill="url(#knurl)" stroke="none" d="M63 257Q98 233 110 180l36 9-53 73-24 11Z"/>
+      <path stroke="none" d="M107 167q20 19 62 12l7 21-25 6-53 63-19 6q19-23 50-85Z"/>
+      <path fill="#a6bfcc" stroke-width="3" d="m170 104 4 11q2 6 7 4 5-1 3-7l-4-11q-3-6-7-4-5 2-3 7Z"/>
+    </g>
+    <g id="stick">
+      <circle r="38"/><circle r="28" fill="#a6bfcc"/><circle r="24"/>
+      <circle cy="-6" r="21" fill="#ff4d31" stroke="#0c1724" stroke-width="4"/>
+      <circle cy="-6" r="14" fill="none" stroke="#0c1724" stroke-width="2" stroke-dasharray="2 3"/>
+      <path fill="#faf9f0" d="M-15-6Q-13-23 5-21-10-17-15-6Z"/>
+    </g>
+  </defs>
+  <path fill="url(#knurl)" d="M59 259q160-48 378-14l-80 22-191-12-91 27Z"/>
+  <g id="transmit" transform="translate(240 68) scale(.93)">
+    <path d="M-60-32Q0-84 60-32M-41-14Q0-51 41-14" fill="none" stroke="#ff4d31" stroke-width="11" stroke-linecap="round"/>
+    <circle r="10" fill="#ff4d31"/>
+  </g>
+  <g transform="rotate(-5 240 161)">
+    <use href="#grip"/><use href="#grip" transform="translate(480) scale(-1 1)"/>
+    <path d="m164 144 19-64 115 1 19 64 8 59H155Z"/>
+    <path fill="#faf9f0" stroke="#0c1724" stroke-width="6" d="M163 85q77-8 154 0-15 4-19 29l-10 32q-3 9-13 9h-70q-10 0-13-9l-12-42q-4-15-17-19Z"/>
+    <path fill="url(#knurl)" d="M192 103q46-5 97 0l-12 39q-37-28-85-39Z"/>
+    <path fill="none" stroke="#ff4d31" stroke-width="5" d="m174 113 11 39 6 7m115-46-11 39-6 7"/>
+    <path d="M123 116h19v18h18v19h-18v18h-19v-18h-18v-19h18Z"/>
+    <path fill="none" stroke="#a6bfcc" stroke-width="2" d="m128 127 5-5 4 5m0 34-4 5-5-5"/>
+    <g fill="#0c1724">
+      <circle cx="347" cy="121" r="12"/><circle cx="347" cy="166" r="12"/>
+      <circle cx="324" cy="144" r="12"/><circle cx="370" cy="144" r="12"/>
+    </g>
+    <g stroke="#faf9f0" fill="none" stroke-width="2.3">
+      <path d="M347 115l6 10h-12ZM319 139h10v10h-10Zm23 22 10 10m-10 0 10-10"/>
+      <circle cx="370" cy="144" r="6"/>
+    </g>
+    <use href="#stick" x="180" y="188"/><use href="#stick" x="300" y="188"/>
+    <g fill="#faf9f0">
+      <path d="M227 170h26m-20 6h14" stroke="#faf9f0" stroke-width="3" stroke-dasharray="3 4"/>
+      <rect x="231" y="189" width="18" height="6" rx="3"/>
+    </g>
+  </g>
+  <path d="m43 87 4 14 14 4-14 4-4 15-4-15-14-4 14-4zm397 49 4 13 12 4-12 4-4 14-4-14-12-4 12-4Z"/>
+  <path fill="#ff4d31" d="M94 74 55 49l7-9Zm14-7L89 28l11-4Zm263 10 43-31 5 12zm12 11 55-10 1 11Z"/>
+</svg>

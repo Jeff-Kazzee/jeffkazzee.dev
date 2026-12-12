@@ -28,7 +28,8 @@ async function worker(t, mode) {
   const port = await loopbackPort();
   const scratch = await mkdtemp(join(tmpdir(), 'hosting-worker-test-'));
   const args = ['dev', '--local', '--config', 'wrangler.jsonc', '--ip', '127.0.0.1', '--port', String(port), '--persist-to', scratch, '--show-interactive-dev-session=false'];
-  if (mode) args.push(fixture, '--var', `WRITING_FIXTURE:${mode}`);
+  if (mode === 'preview') args.push('--env', 'preview');
+  else if (mode) args.push(fixture, '--var', `WRITING_FIXTURE:${mode}`);
   const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', XDG_CONFIG_HOME: scratch } });
   let log = '', spawnError;
   child.on('error', error => { spawnError = error; });
@@ -236,6 +237,32 @@ test('configured Worker serves built representations, redirects, 404s, RPC and d
     await asset.arrayBuffer();
     assert.equal((await go('/sw.js')).headers.get('cache-control'), 'no-cache');
   });
+});
+
+test('Work preview cards load their image from the same Worker before release', { timeout: 30000 }, async t => {
+  if (!(await dist('index.html')).includes('href="/wiki/"')) return t.skip('Requires the combined Cloudflare build');
+  const go = await worker(t, 'preview');
+  const { projects } = JSON.parse(await dist('api/content.json'));
+  const original = sha(await readFile('src/assets/work/share.png'));
+  for (const path of ['/projects/', ...projects.map(p => new URL(p.url).pathname)]) {
+    const response = await go(path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.equal(response.headers.get('etag'), null, path);
+    const page = await response.text();
+    const card = page.match(/property="og:image" content="([^"]+)"/);
+    assert.ok(card, path);
+    const image = new URL(card[1]);
+    assert.equal(image.origin, new URL(response.url).origin, path);
+    assert.ok(page.includes('name="twitter:image" content="' + image.href + '"'), path);
+    assert.ok(page.includes('rel="canonical" href="https://jeffkazzee.dev' + path + '"'), path);
+    const asset = await go(image.pathname);
+    assert.equal(asset.status, 200, path);
+    assert.equal(asset.headers.get('content-type'), 'image/png');
+    assert.equal(sha(Buffer.from(await asset.arrayBuffer())), original, path);
+  }
+  const md = await requestWith(go, '/projects/', 'text/markdown');
+  assert.equal(await md.text(), await dist('projects.md'));
 });
 
 for (const mode of ['live', 'cold', 'timeout']) {
