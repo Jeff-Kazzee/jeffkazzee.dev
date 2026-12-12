@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { availability } from '../src/data/agent-surface.mjs';
-import { guides, notes, sections, writing } from '../app/content/wiki.ts';
+import { guides, notes, sections, writing } from '../src/data/wiki.ts';
 import preview from '../worker/preview.mjs';
 
 const root = new URL('../dist/', import.meta.url);

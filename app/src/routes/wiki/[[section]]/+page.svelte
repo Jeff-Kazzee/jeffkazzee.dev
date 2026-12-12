@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { arrow } from '#lib/icons.svelte';
-	import { sections, guides, notes, writing } from '../../../../content/wiki';
+	import { sections, guides, notes, writing } from '../../../../../src/data/wiki';
 	import type { PageProps } from './$types';
 	import './wiki.css';
 

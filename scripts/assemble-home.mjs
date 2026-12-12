@@ -1,7 +1,7 @@
 // Overlay the prerendered Svelte pages on the Cloudflare build only.
 // Astro still owns the guide and essay URLs, feeds and live Writing handler.
 import { access, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { guides, notes, sections, writing } from '../app/content/wiki.ts';
+import { guides, notes, sections, writing } from '../src/data/wiki.ts';
 import { SITE } from '../src/data/agent-surface.mjs';
 import { twinPath } from '../src/lib/agent-answers.mjs';
 

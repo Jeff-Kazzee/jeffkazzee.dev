@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { sections } from '../../../../content/wiki';
+import { sections } from '../../../../../src/data/wiki';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
 export const entries: EntryGenerator = () =>

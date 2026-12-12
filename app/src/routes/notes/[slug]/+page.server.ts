@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { guides, notes } from '../../../../content/wiki';
+import { guides, notes } from '../../../../../src/data/wiki';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
 export const entries: EntryGenerator = () => notes.map(({ slug }) => ({ slug }));

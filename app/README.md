@@ -29,7 +29,7 @@ The illustration files in `static/home/` are responsive AVIF exports of the sele
 
 The homepage leads to `/wiki/`. The first view prioritizes guides and notes. The three filtered views have stable URLs and need no JavaScript. The complete archive and its live Substack feed remain at `/blog/`.
 
-- Edit the short introductions and reading order in `content/wiki.ts`. Each guide points at a published DeepSeek Harness guide. Keep the two selected essays in the Writing section tied to the original titles and URLs.
+- Edit the short introductions and reading order in `../src/data/wiki.ts`. Astro and SvelteKit both read this file. Keep it outside `app/` so the standalone Astro build works without a SvelteKit install. Each guide points at a published DeepSeek Harness guide. Keep the two selected essays in the Writing section tied to the original titles and URLs.
 - Each field note has a stable slug, a dated observation or example, a relevant guide and one next note. The note template builds incoming links from those relationships. To revise a note, change its text and date in place. The old revision stays in Git.
 - Update a full guide or essay at its existing Markdown source in `../src/content/`. Keep the slug, original publication date, attribution and canonical URL. Use `updatedDate` for a substantive change. A copy edit does not justify changing a guide’s `verifiedDate`. Verify version-specific claims before revising them.
 - Check the index, note, original article, Markdown version and the return link. Run `pnpm build:cloudflare` and the Worker tests in the root workflow. Every item referenced in the Wiki data is included in the combined build, so keep unapproved alternatives in the private review record.

@@ -1,6 +1,6 @@
 ---
 import { render } from 'astro:content';
-import { notes } from '../../../app/content/wiki';
+import { notes } from '../../data/wiki';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import { getPublishedGuides } from '../../lib/content-index';
@@ -24,8 +24,9 @@ const related = process.env.CLOUDFLARE_WIKI === '1'
   </div>
   <article class="wrap">
 
-    <div class="prose"><Content /></div>
-    {related.map(note => <p>Field note · <a href={note.path}>{note.title}</a></p>)}
+    <div class="prose"><Content /></div>{related.map(note => (
+      <p>Field note · <a href={note.path}>{note.title}</a></p>
+    ))}
     <footer class="source-check">Source checked <FormattedDate date={d.verifiedDate} />. This is a source-check date, not runtime verification.</footer>
   </article>
 </BaseLayout>

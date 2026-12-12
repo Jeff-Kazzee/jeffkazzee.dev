@@ -1,6 +1,6 @@
 // The original guides and essays stay at their published URLs. The combined
 // build checks these selections against Astro's published content index.
-import { HARNESS_TOOLS } from '../../src/lib/guide-policy.mjs';
+import { HARNESS_TOOLS } from '../lib/guide-policy.mjs';
 
 export const sections = [
 	{ slug: '', label: 'All', path: '/wiki/' },
