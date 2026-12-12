@@ -83,5 +83,7 @@ jobs:
       - run: pnpm --dir app lint
       - run: pnpm --dir app check
       - run: pnpm --dir app test
-      - run: pnpm --dir app build
-      - run: pnpm --dir app budget
+      - run: npm ci
+      - name: Build and test the combined Cloudflare site
+        working-directory: app
+        run: pnpm build:cloudflare

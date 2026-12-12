@@ -156,3 +156,51 @@ test('the command exits 0 under the limit and 1 over it', () => {
 	assert.match(big.stdout, /FAIL/);
 	assert.match(big.stderr, /Over budget/);
 });
+
+test('counts local fonts once and the largest phone candidate for each illustration', () => {
+	withSite(
+		{
+			'index.html':
+				'<link rel="stylesheet" href="/styles/a.css">' +
+				'<link rel="preload" as="font" href="/text.woff2">' +
+				'<picture><source media="(max-width: 699px)" srcset="/a.avif 420w, /b.avif 780w">' +
+				'<img src="desktop.avif"></picture><img src="lazy.avif" loading="lazy">',
+			'styles/a.css': '@font-face{src:url("../text.woff2")}@font-face{src:url(/bold.woff2)}',
+			'text.woff2': Buffer.alloc(500),
+			'bold.woff2': Buffer.alloc(250),
+			'a.avif': Buffer.alloc(300),
+			'b.avif': Buffer.alloc(400),
+			'desktop.avif': Buffer.alloc(2000),
+			'lazy.avif': Buffer.alloc(100)
+		},
+		(dir) => {
+			const result = measure(dir);
+			assert.equal(result.fonts, 750);
+			assert.equal(result.heroPhone, 400);
+			assert.equal(result.total, result.bytes + 750 + 400 + 100);
+		}
+	);
+});
+
+for (const [category, font, hero, extra] of [
+	['fonts', 61, 10, 0],
+	['heroPhone', 1, 141, 0],
+	['total', 55, 120, 70]
+]) {
+	test('fails when ' + category + ' is over budget despite small code', () => {
+		withSite(
+			{
+				'index.html':
+					'<link rel="preload" as="font" href="title.woff2"><img src="hero.avif"><img src="extra.avif">',
+				'title.woff2': Buffer.alloc(font * 1024),
+				'hero.avif': Buffer.alloc(hero * 1024),
+				'extra.avif': Buffer.alloc(extra * 1024)
+			},
+			(dir) => {
+				const run = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+				assert.equal(run.status, 1);
+				assert.match(run.stdout, new RegExp('FAIL +' + category));
+			}
+		);
+	});
+}
