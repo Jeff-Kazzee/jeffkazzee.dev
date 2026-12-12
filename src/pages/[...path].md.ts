@@ -2,6 +2,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 
 import { SITE, availability, documents } from '../data/agent-surface.mjs';
+import { studio, workDescription } from '../data/work';
 import { getPublishedGuides } from '../lib/content-index';
 import { guideMetadata, HARNESS_DESCRIPTION, HARNESS_INTRODUCTION, HARNESS_GUIDANCE, HARNESS_LIMITS, HARNESS_NOTES, HARNESS_TOOLS, HARNESS_FUTURE } from '../lib/guide-policy.mjs';
 
@@ -191,6 +192,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
       description: project.data.description,
     }));
 
+  const hasWiki = process.env.CLOUDFLARE_WIKI === '1';
   const projectList = (earlier: boolean) => projects
     .filter(p => (p.data.archived || p.data.status === 'deprecated') === earlier)
     .sort((a, b) => a.data.order - b.data.order)
@@ -230,13 +232,19 @@ export const getStaticPaths: GetStaticPaths = async () => {
     {
       path: 'projects',
       title: 'Projects',
-      description: 'Web design with High Signal Society and my personal projects.',
+      description: workDescription,
       canonical: `${SITE}/projects/`,
-      body: `# Projects
+      body: `# ${studio.name}
 
-I co-run [High Signal Society](https://highsignalsociety.com/). We design websites for specialist firms. [Start a project](https://highsignalsociety.com/inquiry/).
+${studio.intro}
 
-## Personal projects
+${studio.example}
+
+${link(studio.action, studio.inquiry)}
+
+## Independent work
+
+My software, ${link('writing', SITE + (hasWiki ? '/wiki/writing/' : '/blog/'))} and ${link('research notes', SITE + (hasWiki ? '/wiki/notes/' : '/deepseek-harness/'))}.
 
 ${projectList(false)}
 

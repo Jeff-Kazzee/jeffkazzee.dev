@@ -128,13 +128,32 @@ test('notes have guide links, a next note, automatic backlinks and discoverable 
   }
 });
 
-test('Work leads with the studio and gives each project one distinct illustration', async () => {
+test('Work opens with the same studio, example and single inquiry in HTML and Markdown', async () => {
+  const html = await pageAt('/projects/');
+  const markdown = await readFile(new URL('projects.md', root), 'utf8');
+  const [lead, independent] = html.split('<main')[1].split('</section>');
+  const inquiry = 'https://highsignalsociety.com/inquiry/';
+  assert.match(lead, /<h1[^>]*>High Signal Society<\/h1>/);
+  const paragraphs = [...lead.matchAll(/<p\b[^>]*>([^<]+)<\/p>/g)].map(m => m[1]);
+  assert.equal(paragraphs.length, 2);
+  assert.match(paragraphs[0], /web design and development studio for specialist firms/);
+  assert.match(paragraphs[1], /six sections.*nonprofit.*safety toolkit.*own pages.*old link working/);
+  assert.deepEqual([...lead.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [inquiry]);
+  assert.ok(lead.includes('href="' + inquiry + '">Tell us about your project'));
+  assert.ok(markdown.includes([
+    '# High Signal Society', ...paragraphs, '[Tell us about your project](' + inquiry + ')', '## Independent work'
+  ].join('\n\n')));
+  assert.match(independent, /<h2[^>]*>Independent work<\/h2>/);
+  for (const path of ['/wiki/writing/', '/wiki/notes/']) {
+    assert.ok(independent.includes('href="' + path + '"'));
+    assert.ok(markdown.includes('https://jeffkazzee.dev' + path));
+  }
+  assert.ok(html.includes('href="/work-with-me/"'));
+});
+
+test('Work gives the studio and each project one distinct illustration', async () => {
   const html = await pageAt('/projects/');
   const main = html.split('<main')[1].split('</main>')[0];
-  const studio = 'https://highsignalsociety.com/inquiry/';
-  assert.match(main, /High Signal Society/);
-  assert.equal(main.match(/href="([^"]+)"/)[1], studio);
-  assert.ok((await readFile(new URL('projects.md', root), 'utf8')).includes(studio));
   const [selected, earlier] = main.split('<h2 id="earlier">');
   assert.ok(earlier);
   assert.doesNotMatch(main, /_images|_astro|<img[^>]*\.(?:png|webp)/);

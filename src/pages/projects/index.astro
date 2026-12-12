@@ -1,8 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LinkButton from '../../components/LinkButton.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import { studio, workDescription } from '../../data/work';
 
 const allProjects = await getCollection('projects');
 type Project = (typeof allProjects)[number];
@@ -17,15 +19,18 @@ const archived = allProjects.filter(retired).sort(rank);
 
 <BaseLayout
   title="Projects · Jeff Kazzee"
-  description="Web design with High Signal Society and personal projects by Jeff Kazzee."
-  hero={{ title: 'Projects', description: 'I co-run High Signal Society. We design websites for specialist firms.' }}
+  description={workDescription}
+  hero={{ title: 'Projects' }}
 >
-  <section class="wrap">
-    <p class="studio">
-      <a href="https://highsignalsociety.com/inquiry/">Start a project</a>
-      <a href="https://highsignalsociety.com/">Visit High Signal Society</a>
-    </p>
-    <SectionHeading title="Personal projects" />
+  <section slot="hero-meta" class="studio-lead" aria-labelledby="studio">
+    <h2 id="studio">{studio.name}</h2>
+    <p class="intro">{studio.intro}</p>
+    <p>{studio.example}</p>
+    <LinkButton variant="primary" href={studio.inquiry}>{studio.action}</LinkButton>
+  </section>
+  <section class="wrap" aria-labelledby="personal">
+    <SectionHeading id="personal" title="Independent work" />
+    <p class="independent">My software, <a href="/blog/">writing</a> and <a href="/deepseek-harness/">research notes</a>.</p>
     <div class="grid">
       {active.map((p, i) => (
         <ProjectCard project={p} index={i % 6} />
@@ -54,11 +59,44 @@ const archived = allProjects.filter(retired).sort(rank);
 </BaseLayout>
 
 <style>
-  .studio {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
+  :global(body:has(.studio-lead)) {
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.space-copy:has(.studio-lead) h1) {
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  :global(.space-meta:has(.studio-lead)) {
+    margin-top: 0.75rem;
+  }
+
+  .studio-lead {
+    max-width: 35rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+
+  .studio-lead h2 {
+    color: var(--ink);
+    font-size: clamp(2.1rem, 4.5vw, 3.5rem);
+    line-height: 1.05;
+  }
+
+  .intro {
+    font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+    color: var(--ink);
+  }
+
+  .studio-lead :global(.btn) {
+    margin-top: 0.5rem;
+    padding-block: 0.5rem;
+  }
+
+  .independent {
+    margin-block: -1.25rem 1.5rem;
   }
 
   .grid {
@@ -75,7 +113,7 @@ const archived = allProjects.filter(retired).sort(rank);
 
   .archive li {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: calc(var(--space) * 0.5);
     padding-block: calc(var(--space) * 2.5);
     border-top: 1px solid var(--line);
@@ -112,5 +150,31 @@ const archived = allProjects.filter(retired).sort(rank);
     font-size: 0.92rem;
     color: var(--ink-faint);
     max-width: 62ch;
+  }
+
+  /* Keep a wrapped menu and photo credits clear of the lead at large text sizes. */
+  @container (max-width: 52rem) {
+    :global(body:has(.studio-lead) header.overlay),
+    :global(.space-hero:has(.studio-lead) .space-credit) {
+      position: static;
+    }
+
+    :global(.space-hero:has(.studio-lead)) {
+      flex-direction: column;
+    }
+
+    :global(.space-hero:has(.studio-lead) .space-content) {
+      padding-block: 1.5rem 2rem;
+    }
+  }
+
+  @container (max-width: 18rem) {
+    .archive .project-print {
+      display: none;
+    }
+
+    .archive li {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
