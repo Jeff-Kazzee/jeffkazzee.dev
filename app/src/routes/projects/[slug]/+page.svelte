@@ -54,8 +54,10 @@
 				<dd>
 					{project.archived && project.status !== 'reference' ? 'Archived · ' : ''}{project.status}
 				</dd>
-				<dt>Built with</dt>
-				<dd>{project.stack.join(' · ')}</dd>
+				{#if project.stack.length}
+					<dt>Built with</dt>
+					<dd>{project.stack.join(' · ')}</dd>
+				{/if}
 			</dl>
 			{#if data.next.path !== project.path}
 				<a class="related" href={data.next.path}>
