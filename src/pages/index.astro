@@ -1,6 +1,7 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { Image, Picture } from 'astro:assets';
+import { Picture } from 'astro:assets';
+import '../styles/project-art.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import cosmicCliffs from '../assets/cosmic-cliffs.jpg';
@@ -15,12 +16,12 @@ const bySlug = new Map(projects.map((p) => [p.id, p]));
 
 /**
  * The home page picks its projects by slug. A feature or card links straight to
- * a live site, so it must have a screenshot and a `verified` stamp from
+ * a live site, so it must have a `verified` stamp from
  * `npm run verify:projects`. Rows link to the project page on this site.
  */
 const FEATURE = 'vivary';
-const CARDS = ['open-world-factbook', 'llm-arcade', 'puckwork', 'neon-noir-detective-agency'];
-const ROWS = ['context-engine', 'sdlc-skills', 'ps5-agent-remote'];
+const CARDS = ['open-world-factbook', 'llm-arcade', 'puckwork'];
+const ROWS = ['context-engine', 'ps5-agent-remote'];
 
 function pick(slug: string, needsLive: boolean): Project {
   const project = bySlug.get(slug);
@@ -28,8 +29,6 @@ function pick(slug: string, needsLive: boolean): Project {
   if (needsLive) {
     if (!project.data.verified)
       throw new Error(`"${slug}" is on the home page but was never verified. Run npm run verify:projects.`);
-    if (!project.data.screenshots.length)
-      throw new Error(`"${slug}" is a home page card but has no screenshot.`);
   }
   return project;
 }
@@ -40,14 +39,12 @@ const rows = ROWS.map((slug) => pick(slug, false));
 
 /** Homepage wording for each listed project. Project pages keep their own descriptions. */
 const HOME_COPY: Record<string, string> = {
-  'vivary': "A desktop workspace for project files, agent conversations, tools and memory. Still in development.",
+  'vivary': "A desktop workspace for project files, agent conversations, tools and memory. Available as a Windows beta.",
   'open-world-factbook': "An open-source database of countries and territories. Browse the site or inspect the data in the source repository.",
-  'llm-arcade': "A pre-launch preview of 11 browser games built with AI coding agents.",
+  'llm-arcade': "A collection of browser games built with AI coding agents.",
   'puckwork': "A single-file air hockey demo that simulates the air cushion beneath the puck. It has no dependencies.",
-  'neon-noir-detective-agency': "A fictional detective agency website built with HTML and CSS, without JavaScript.",
   'context-engine': "An experimental, opt-in plugin for Claude Code and Codex. Agents edit their Working Context file. Pre-release 0.1.6, Linux only.",
-  'sdlc-skills': "Written procedures for coding agents: plan, design, test, implement, review and learn.",
-  'ps5-agent-remote': "A Windows-only early alpha for controlling a PS5 from a PC or an AI agent. Supports screen viewing, buttons, typing and library/store searches.",
+  'ps5-agent-remote': "A Windows tool for controlling a PS5 from a PC or an AI agent. Supports screen viewing, buttons, typing and library/store searches.",
 };
 const homeDescription = (p: Project) => HOME_COPY[p.id] ?? p.data.description;
 
@@ -109,15 +106,9 @@ const jsonLd = JSON.stringify({
   </section>
 
   <section class="wrap section feature" aria-labelledby="feature-title">
-    <a class="feature-shot" href="https://vivaryagent.xyz" tabindex="-1" aria-hidden="true">
+    <a class="feature-shot" href="https://www.vivaryagent.xyz/" tabindex="-1" aria-hidden="true">
       <span class="frame">
-        <Image
-          class="shot"
-          src={feature.data.screenshots[0].src}
-          alt=""
-          widths={[400, 560, 720, 960, 1120]}
-          sizes="(min-width: 1120px) 580px, (min-width: 860px) 55vw, calc(100vw - 2rem)"
-        />
+        <span class="project-print" aria-hidden="true" data-project={feature.id}></span>
       </span>
     </a>
     <div class="feature-text">
@@ -128,7 +119,7 @@ const jsonLd = JSON.stringify({
       <h2 id="feature-title"><a href={`/projects/${feature.id}/`}>{feature.data.title}</a></h2>
       <p class="desc">{homeDescription(feature)}</p>
       <p class="links">
-        <a href="https://vivaryagent.xyz">vivaryagent.xyz</a>
+        <a href="https://www.vivaryagent.xyz/">vivaryagent.xyz</a>
         <a href={`/projects/${feature.id}/`}>Project notes</a>
         {feature.data.repoUrl && <a href={feature.data.repoUrl}>GitHub</a>}
       </p>
@@ -147,13 +138,7 @@ const jsonLd = JSON.stringify({
       {cards.map((p, i) => (
         <a class="card reveal" style={`--i: ${i}`} href={p.data.liveUrl ?? `/projects/${p.id}/`}>
           <span class="frame">
-            <Image
-              class="shot"
-              src={p.data.screenshots[0].src}
-              alt={p.data.screenshots[0].alt}
-              widths={[360, 480, 640, 800, 1040]}
-              sizes="(min-width: 1120px) 504px, (min-width: 680px) calc(50vw - 3rem), calc(100vw - 2rem)"
-            />
+            <span class="project-print" aria-hidden="true" data-project={p.id}></span>
           </span>
           <span class="card-title">{p.data.title}</span>
           <span class="card-desc">{homeDescription(p)}</span>
@@ -382,20 +367,15 @@ const jsonLd = JSON.stringify({
   }
 
   .frame {
-    display: block;
-    overflow: hidden;
+    display: grid;
+    place-items: center;
     aspect-ratio: 16 / 10;
-    border: 1px solid var(--line);
+    background: #faf9f0;
     border-radius: var(--radius);
-    background: var(--surface);
   }
 
-  .frame :global(.shot) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: left top;
-    transition: filter 0.3s var(--ease-out);
+  .project-print {
+    width: 78%;
   }
 
   /* ---------- feature ---------- */
@@ -422,10 +402,6 @@ const jsonLd = JSON.stringify({
     .feature-text {
       order: -1;
     }
-  }
-
-  .feature-shot:hover :global(.shot) {
-    filter: brightness(1.08);
   }
 
   .feature-text {
@@ -465,10 +441,9 @@ const jsonLd = JSON.stringify({
     gap: calc(var(--space) * 5) calc(var(--space) * 4);
   }
 
-  /* Four cards, so two columns: no card is ever left alone on a row. */
   @media (min-width: 680px) {
     .cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
@@ -483,10 +458,6 @@ const jsonLd = JSON.stringify({
 
   .card .frame {
     margin-bottom: calc(var(--space) * 0.75);
-  }
-
-  .card:hover :global(.shot) {
-    filter: brightness(1.08);
   }
 
   .card-title {

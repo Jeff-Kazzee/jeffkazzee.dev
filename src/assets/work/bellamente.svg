@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>One red memory card retrieved from an open card catalogue drawer</title>
+  <defs>
+    <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <circle cx="2" cy="2" r="1.3" fill="#0c1724"/>
+    </pattern>
+    <g id="drawer" stroke="#0c1724" stroke-width="4" stroke-linejoin="round">
+      <path fill="#faf9f0" d="M0 0H93V82H0Z"/>
+      <path fill="url(#screen)" stroke="none" d="M3 58 90 75V80H3Z"/>
+      <path fill="#a6bfcc" d="M18 13H75V45H18Z"/>
+      <path fill="#faf9f0" stroke="none" d="M24 19H69V39H24Z"/>
+      <path d="M31 29h31"/>
+      <circle cx="46" cy="61" r="8"/><path d="M42 60h7" stroke="#faf9f0" stroke-width="2"/>
+    </g>
+  </defs>
+  <g transform="translate(19 2) scale(.91)">
+  <path fill="url(#screen)" d="m41 256 144-48 245 15-51 25-236 46Z"/>
+  <g stroke="#0c1724" stroke-linejoin="round" stroke-width="6">
+    <path fill="#faf9f0" d="m74 53 218-32 92 32v176l-223 37-87-46Z"/>
+    <path fill="#aac0ca" d="m74 53 87 28v185l-87-46Z"/>
+    <path fill="url(#screen)" d="m74 53 87 28v185l-87-46Z"/>
+    <path d="m161 81 223-28v176l-223 37Z"/>
+  </g>
+  <g transform="matrix(1 -.14 0 1 174 89)">
+    <use href="#drawer"/><use href="#drawer" x="104"/>
+    <use href="#drawer" x="104" y="88"/>
+    <path d="M-81 134 1 87 99 90 16 150Z" stroke="#0c1724" stroke-width="6"/>
+    <path fill="#faf9f0" stroke="#0c1724" stroke-width="5" d="M-17 146V80H75v59ZM-36 159V89H55v64ZM-53 170V98H39v70Z"/>
+    <path fill="#a6bfcc" stroke="#0c1724" stroke-width="5" d="M-83 132 5 132 99 83v78L7 214Z"/>
+    <path fill="url(#screen)" d="M5 159 98 101v58L7 215Z"/>
+    <use href="#drawer" x="-85" y="128"/>
+  </g>
+  <g transform="rotate(-15 166 139)">
+    <path stroke="#0c1724" stroke-width="6" stroke-linejoin="round" fill="#ff4d31" d="M106 166V74h61l9 13h53v79Z"/>
+    <path d="M120 103h70m-70 13h96m-96 13h54" stroke="#0c1724" stroke-width="5"/>
+    <path fill="#faf9f0" d="m207 134 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+  </g>
+  <path d="m414 105 4 13 12 4-12 4-4 14-4-14-13-4 13-4ZM43 167l4 15 13 4-13 4-4 15-4-15-13-4 13-4Z"/>
+  <path fill="#ff4d31" d="M84 86 49 58l-7 11Zm-3 14-54-12-2 12zm0 13-39 13-2-11ZM338 22l30-18 5 10Zm18 8 38-8v10Z"/>
+  </g>
+</svg>

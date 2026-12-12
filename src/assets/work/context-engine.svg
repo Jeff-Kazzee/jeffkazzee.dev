@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>A crow quill edits a sheet of working notes</title>
+  <defs>
+    <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <circle cx="2" cy="2" r="1.2" fill="#34526a"/>
+    </pattern>
+  </defs>
+  <path fill="url(#screen)" d="M46 234 321 181 412 242 176 288Z"/>
+  <g stroke="#0c1724" stroke-width="5" stroke-linejoin="round">
+    <path d="M66 91 256 44 348 242 153 276Z"/>
+    <path fill="#faf9f0" d="M64 84 261 43 344 233 148 268Z"/>
+    <path fill="#a6bfcc" d="M73 75 264 38 339 223 142 258Z"/>
+    <path fill="#faf9f0" d="M89 56 246 31 298 63 331 228 119 248Z"/>
+    <path fill="#ff4d31" d="M246 31 255 76 298 63Z"/>
+    <path stroke="none" fill="url(#screen)" d="M257 78 300 66 303 80Z"/>
+  </g>
+  <g transform="rotate(-7 198 143)">
+    <path d="M124 76H189V86H124Z"/>
+    <path stroke="#0c1724" stroke-width="5" d="M124 103H228M124 117H264M124 131H205M124 164H218M124 178H190M124 211H256"/>
+    <path fill="none" stroke="#f4472c" stroke-width="6" stroke-linecap="round" d="m120 150 91-6m-73-3 52 10m6 30 17-15 11 14 9-8q7 19 20 3"/>
+  </g>
+  <g id="quill">
+    <path stroke="#faf9f0" stroke-width="10" stroke-linejoin="round" d="m214 218 54-82q1-29 29-64l-3 26 15-38q44-40 112-51-2 30-33 64l-21 9 21-1-33 34-32 6 18 2q-20 17-57 20Z"/>
+    <path d="m214 218 54-82q1-29 29-64l-3 26 15-38q44-40 112-51-2 30-33 64l-21 9 21-1-33 34-32 6 18 2q-20 17-57 20Z"/>
+    <path fill="#faf9f0" d="M251 172Q314 75 405 21Q324 77 251 172ZM293 130 339 98 322 115ZM313 107 377 63 356 84ZM313 86 340 49 320 80Z"/>
+    <path fill="#496779" d="M337 101 390 68 380 71ZM285 111 289 102 283 125 278 129Z"/>
+    <path fill="#ff4d31" d="m249 157 11-17 18 8-13 15Z"/>
+  </g>
+  <path fill="none" stroke="#fb4b2d" stroke-width="7" stroke-linecap="round" d="M215 217c-51 25-73-7-18-18q13-2 19 0"/>
+  <circle cx="150" cy="216" r="4" fill="#ff4d31"/>
+  <path d="m43 134 5 14 14 5-14 4-5 16-4-16-13-4 13-5Zm332 3 4 15 12 4-12 4-4 14-4-14-12-4 12-4ZM96 12l3 10 10 3-10 3-3 11-3-11-9-3 9-3Z"/>
+  <path fill="#ff4d31" d="M33 86 59 103 24 95Zm-2-32 30 31-36-21zm26-22 12 32-22-26ZM402 113l33-26 6 10Zm4 10 28-7 1 9Z"/>
+</svg>

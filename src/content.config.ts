@@ -5,7 +5,7 @@ import { fetchFeed, parseFeed } from './lib/substack-feed.mjs';
 
 const projects = defineCollection({
   loader: glob({ pattern: '**/[^_]*.md', base: './src/content/projects' }),
-  schema: ({ image }) =>
+  schema: () =>
     z.object({
       title: z.string(),
       description: z.string(),
@@ -14,9 +14,6 @@ const projects = defineCollection({
       repoUrl: z.url().optional(),
       liveUrl: z.url().optional(),
       releaseUrl: z.url().optional(),
-      screenshots: z
-        .array(z.object({ src: image(), alt: z.string(), fit: z.enum(['cover', 'contain']).default('cover') }))
-        .default([]),
       date: z.coerce.date(),
       featured: z.boolean().default(false),
       /** Earlier work kept for the record, out of the active rotation. */
@@ -29,7 +26,7 @@ const projects = defineCollection({
       /** Which homepage shelf this belongs on. Omit to keep it off the home page. */
       shelf: z.enum(['tools', 'side']).optional(),
       status: z
-        .enum(['shipped', 'alpha', 'prototype', 'demo', 'wip', 'deprecated'])
+        .enum(['shipped', 'beta', 'reference', 'alpha', 'prototype', 'demo', 'wip', 'deprecated'])
         .default('wip'),
       order: z.number().default(99),
       /**

@@ -15,8 +15,8 @@ const TIMEOUT_MS = 20000;
 
 const SITES = [
   { name: 'jeffkazzee.dev', url: 'https://jeffkazzee.dev', note: 'reference implementation' },
-  { name: 'Open World Factbook', url: 'https://worldfactbook.xyz', note: '262 countries' },
-  { name: 'LLM Arcade', url: 'https://www.llmarcade.fun', note: '11 games' },
+  { name: 'Open World Factbook', url: 'https://worldfactbook.xyz', note: 'country profiles' },
+  { name: 'LLM Arcade', url: 'https://www.llmarcade.fun', note: 'browser games' },
 ];
 
 const get = async (url, headers = {}) => {

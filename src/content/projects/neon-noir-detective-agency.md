@@ -1,18 +1,17 @@
 ---
 title: Neon Noir Detective Agency
-description: A fictional detective agency website built with only HTML and CSS. No JavaScript, all atmosphere.
+description: A detective story told through a fictional agency website, built entirely in HTML and CSS.
 tags: [web, css, experiment]
 stack: [HTML, CSS]
 repoUrl: https://github.com/Jeff-Kazzee/Neon-Noir-Detective-Agency
 liveUrl: https://neon-noir-detective-agency.vercel.app
-screenshots:
-  - src: ./_images/neon-noir.webp
-    alt: Neon Noir Detective Agency home page, with a dripping pink neon title over a dark navigation bar
 date: 2025-11-01
 status: demo
 order: 10
-shelf: side
+archived: true
 featured: false
-verified: 2026-08-27
+verified: 2026-12-12
 ---
-A fictional detective agency rendered in pure HTML and CSS, neon-soaked noir atmosphere with zero JavaScript. A constraint exercise: how much mood can you build with stylesheets alone?
+How much of a noir story can a website tell before anyone reads a case file? I used colour, light and type to set the scene, with no JavaScript.
+
+The source is archived. You can still explore the [original demo](https://neon-noir-detective-agency.vercel.app/).
