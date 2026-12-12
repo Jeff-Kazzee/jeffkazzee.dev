@@ -87,3 +87,8 @@ jobs:
       - name: Build and test the combined Cloudflare site
         working-directory: app
         run: pnpm build:cloudflare
+      - name: Test Worker routing, Writing and HTTP responses
+        env:
+          WRANGLER_BIN: ${{ github.workspace }}/app/node_modules/.bin/wrangler
+          WRANGLER_SEND_METRICS: 'false'
+        run: node --test scripts/worker-routing.test.mjs scripts/worker-writing.test.mjs scripts/worker-http.test.mjs
