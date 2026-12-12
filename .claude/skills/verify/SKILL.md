@@ -37,14 +37,19 @@ goes in the report as is.
 ```
 
 It runs CI's sequence (`scripts/prepare-ci.mjs`, `pnpm install
---frozen-lockfile`, `pnpm run agent-surface`, then `astro check` and `astro
-build`) and logs it to `build.log` in the evidence folder. It leaves out the
+--frozen-lockfile`, `pnpm run agent-surface`, a frozen install and build
+in `app/`, then `astro check` and `astro build`) and logs it to `build.log` in the evidence folder. It leaves out the
 budget step of `pnpm run build`, which A9 runs, so a bloated home page fails A9
 and the other journeys still run. It builds with `VERCEL_ENV=production` and
 `VERCEL_GIT_COMMIT_SHA` set to the fetched production ref, the values live was built with,
 because `astro.config.mjs` bakes both into the script bundle and A11 compares
 pages byte for byte. Run `bash .claude/skills/verify/scripts/fetch-production.sh` first. Then it serves `dist/` with
 `scripts/serve.mjs`, which applies the redirects and headers from `vercel.json`.
+For A5 the local server exposes the prerendered Cloudflare homepage at
+`/__verify-home.html` with its own CSS and artwork. Compare that page to
+the live root and compare the Astro inner page at its normal URL. A failed
+load or unexpected redirect fails A5. All fallback journeys still use the
+original Astro build at `/`.
 Ready is the line `LAUNCH_RESULT=pass http://127.0.0.1:<port>`.
 
 `LAUNCH_RESULT=fail` is a verdict, not a reason to stop. Report it as a failed

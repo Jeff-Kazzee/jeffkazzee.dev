@@ -21,8 +21,15 @@ const TYPES = {
 
 // path is already decoded. A bare prefix check would let /../dist-secret/ through.
 async function resolveFile(path) {
-  const file = resolve(dist, '.' + path);
-  if (file !== dist && !file.startsWith(dist + sep)) return null;
+  // Match the Svelte homepage and static assets copied by assemble-home.mjs.
+  // This alias exists only on the loopback test server. / remains the Astro build.
+  const app = join(dist, '..', 'app', '.svelte-kit', 'cloudflare');
+  const home = path === '/__verify-home.html';
+  const asset = path.startsWith('/_app/immutable/assets/') || path.startsWith('/home/');
+  const root = home || asset ? app : dist;
+  if (path.split('/').includes('..')) return null;
+  const file = resolve(root, home ? 'index.html' : '.' + path);
+  if (file !== root && !file.startsWith(root + sep)) return null;
   const info = await stat(file).catch(() => null);
   if (info?.isFile()) return file;
   const index = join(file, 'index.html');

@@ -21,7 +21,7 @@ build_id() {
   local hash
   hash="$( {
     git -C "$REPO" diff --binary HEAD
-    git -C "$REPO" ls-files -z --others --exclude-standard -- src public scripts astro.config.mjs vercel.json |
+    git -C "$REPO" ls-files -z --others --exclude-standard -- src public scripts astro.config.mjs vercel.json app |
       while IFS= read -r -d '' f; do printf '%s\0%s\0' "$f" "$(wc -c < "$REPO/$f")"; cat "$REPO/$f"; done
   } | sha256sum | cut -c1-16)"
   echo "$(git -C "$REPO" rev-parse HEAD) $hash"
