@@ -1,0 +1,788 @@
+@font-face {
+	font-family: 'Public Sans';
+	font-weight: 400;
+	src: url(/home/regular.woff2) format('woff2');
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Public Sans';
+	font-weight: 700;
+	src: url(/home/bold.woff2) format('woff2');
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Public Sans';
+	font-weight: 900;
+	src: url(/home/black.woff2) format('woff2');
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Public Sans';
+	font-weight: 900;
+	font-style: italic;
+	src: url(/home/italic.woff2) format('woff2');
+	font-display: swap;
+}
+:root {
+	--ink: #0c1118;
+	--paper: #faf9f0;
+	--chalk: #f6f6ea;
+	--orange: #ff4d31;
+	--red: #ae2517;
+	--gutter: clamp(10px, 0.9vw, 13px);
+	--rule: 3px;
+	font:
+		100%/1.4 'Public Sans',
+		sans-serif;
+	background: #08131d;
+	color: var(--chalk);
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	width: min(92.8%, 1336px);
+	margin: 0 auto 2.5rem;
+}
+a {
+	color: inherit;
+	font-weight: 700;
+	text-decoration: none;
+}
+a:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.19em;
+}
+a:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 4px;
+}
+.skip {
+	position: absolute;
+	z-index: 2;
+	top: 8px;
+	left: 8px;
+	padding: 12px;
+	background: var(--paper);
+	color: var(--ink);
+	transform: translateY(-160%);
+}
+.skip:focus {
+	transform: none;
+}
+img {
+	display: block;
+	height: auto;
+}
+h1,
+h2,
+p {
+	margin: 0;
+}
+h1,
+h2,
+h2 a {
+	font-weight: 900;
+	line-height: 1.14;
+	letter-spacing: -0.04em;
+}
+.arrow {
+	width: 1em;
+	height: 1em;
+	flex: none;
+}
+header,
+nav,
+nav a,
+.button,
+.read,
+.next a,
+.contact a {
+	display: flex;
+	align-items: center;
+}
+header {
+	min-height: clamp(76px, 6.53vw, 94px);
+	justify-content: space-between;
+}
+nav {
+	gap: clamp(1.6rem, 3.25vw, 3rem);
+	font-size: clamp(1rem, 1.22vw, 1.1rem);
+}
+nav a {
+	min-height: 44px;
+	gap: 0.45em;
+	letter-spacing: -0.015em;
+}
+.email,
+.button {
+	font-weight: 900;
+	justify-content: center;
+	min-height: 48px;
+	gap: 0.9em;
+	padding: 0.6em 1.15em;
+}
+.email {
+	border: 2px solid var(--chalk);
+	padding-block: 0.5em;
+}
+.email:hover,
+.button:hover {
+	background: var(--chalk);
+	color: var(--ink);
+	text-decoration: none;
+}
+.button:hover {
+	box-shadow: inset 0 0 0 2px var(--ink);
+}
+.brand,
+.number,
+h1,
+.contact h2 {
+	font-style: italic;
+	font-weight: 900;
+	letter-spacing: -0.05em;
+}
+.brand {
+	font-size: 2rem;
+	line-height: 1.4;
+	letter-spacing: -0.042em;
+}
+.brand:hover {
+	text-decoration: none;
+}
+.initials {
+	display: none;
+}
+.brand::after,
+h1 span::after {
+	content: '';
+	display: inline-block;
+	background: var(--orange);
+	vertical-align: top;
+	width: 0.76em;
+	height: 0.76em;
+	margin: -0.1em 0 0 0.13em;
+	clip-path: polygon(
+		3% 0,
+		24% 5%,
+		16% 61%,
+		3% 58%,
+		3% 0,
+		26% 66%,
+		61% 8%,
+		76% 26%,
+		37% 74%,
+		26% 66%,
+		45% 79%,
+		97% 58%,
+		100% 76%,
+		47% 89%,
+		45% 79%,
+		26% 66%
+	);
+}
+main {
+	display: grid;
+	grid-template-columns: minmax(0, 818fr) minmax(0, 505fr);
+	gap: var(--gutter);
+}
+section {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	color: var(--ink);
+	background: var(--paper);
+	font-size: clamp(1rem, 1.25vw, 1.125rem);
+	letter-spacing: -0.01em;
+}
+.sky {
+	background: #102134;
+	color: var(--chalk);
+}
+.sky::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border: var(--rule) solid var(--chalk);
+}
+.intro,
+.experiment {
+	grid-column: 1/-1;
+}
+.number {
+	display: grid;
+	place-items: center;
+	width: 2.62em;
+	height: 1.91em;
+	font-size: clamp(1rem, 1.46vw, 1.3125rem);
+	background: var(--ink);
+	color: var(--chalk);
+}
+.sky .number {
+	position: absolute;
+	top: 0;
+	left: 0;
+	background: var(--chalk);
+	color: var(--ink);
+}
+.panel-label {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: flex;
+	align-items: center;
+	gap: 1.1em;
+	font-size: clamp(0.75rem, 0.98vw, 0.875rem);
+	text-transform: uppercase;
+	letter-spacing: 0.055em;
+	font-weight: 900;
+}
+.intro {
+	padding: min(3.4vw, 49px) 0 min(3.85vw, 55px) 3.9%;
+	min-height: min(31vw, 446px);
+}
+h1 {
+	font-size: min(8.13vw, 7.3125rem);
+	line-height: 0.875;
+	margin-left: -0.04em;
+	width: min-content;
+}
+h1 span {
+	position: relative;
+}
+h1 span::after {
+	position: absolute;
+	top: 0.18em;
+	left: 100%;
+	width: 0.405em;
+	height: 0.405em;
+	margin-left: 0.32em;
+}
+h1::after,
+.contact h2::after {
+	content: '';
+	display: block;
+	width: 95%;
+	height: 0.215em;
+	margin: 0.12em 0 0.28em 0.03em;
+	background: var(--orange);
+	clip-path: polygon(
+		0 48%,
+		15% 27%,
+		37% 10%,
+		62% 4%,
+		100% 9%,
+		74% 34%,
+		94% 36%,
+		55% 58%,
+		26% 77%,
+		1% 100%,
+		5% 68%
+	);
+}
+.intro p {
+	width: 36%;
+	max-width: 29rem;
+	text-wrap: pretty;
+	font-size: clamp(1rem, 1.465vw, 1.3125rem);
+	line-height: 1.47;
+}
+.intro picture {
+	position: absolute;
+	right: 0.9%;
+	width: 62.05%;
+	top: 50%;
+	transform: translateY(-49%);
+	z-index: -1;
+}
+.intro img {
+	width: 100%;
+}
+.experiment {
+	display: grid;
+	grid-template-columns: 29.45% 39%;
+	align-items: center;
+	min-height: min(14.3vw, 205px);
+	padding-block: 1.8rem;
+}
+.project-meta {
+	padding: 1rem 0 0.5rem 9.5%;
+}
+.project-meta h2 {
+	font-size: min(3.2vw, 2.875rem);
+	letter-spacing: -0.043em;
+}
+.status {
+	font:
+		clamp(0.82rem, 1.04vw, 0.9375rem)/1.5 ui-monospace,
+		monospace;
+	color: var(--red);
+	margin: 1.4em 0 0 0.1em;
+}
+.demo {
+	position: relative;
+	padding-left: 8.4%;
+	font-size: clamp(1rem, 1.32vw, 1.1875rem);
+	line-height: 1.37;
+}
+.demo::before {
+	content: '';
+	position: absolute;
+	inset: 8px auto 8px 0;
+	border-left: 2px solid;
+}
+.button {
+	background: var(--ink);
+	color: var(--chalk);
+	font-size: clamp(1rem, 1.18vw, 1.0625rem);
+	width: fit-content;
+	margin-top: 1.15em;
+}
+.button:focus-visible {
+	outline-color: var(--ink);
+}
+.keyboard,
+.inspect,
+.dish {
+	position: absolute;
+	z-index: -1;
+}
+.keyboard,
+.inspect {
+	mix-blend-mode: multiply;
+}
+.keyboard {
+	right: 4.1%;
+	top: 50%;
+	width: 20.3%;
+	transform: translateY(-50%);
+}
+.wiki {
+	padding: clamp(40px, 2.8vw, 42px) 5% 1.4rem 40.8%;
+}
+.inspect {
+	width: 39.6%;
+	left: -1.2%;
+	bottom: -4%;
+}
+.wiki h2 {
+	text-wrap: balance;
+	font-size: min(2.21vw, 1.99rem);
+	letter-spacing: -0.039em;
+}
+.wiki > p {
+	text-wrap: pretty;
+	margin-top: 1.2em;
+	line-height: 1.4;
+}
+.read,
+.next a,
+.contact a {
+	gap: 0.55em;
+	width: fit-content;
+	min-height: 44px;
+}
+.read {
+	color: var(--red);
+	font-weight: 900;
+	margin-top: 0.6em;
+}
+.next {
+	margin-top: 0.5em;
+	border-top: 1.5px solid;
+	padding-top: 0.25em;
+}
+.next a {
+	font-size: 0.975em;
+}
+.next p {
+	font-size: max(0.9375rem, 0.86em);
+	margin-top: -0.2em;
+}
+.contact {
+	padding: min(3.52vw, 51px) 6.73% 1.1rem;
+	display: flex;
+	flex-direction: column;
+}
+.dish {
+	width: 47.5%;
+	right: 2.2%;
+	top: 1.7%;
+}
+.contact h2 {
+	font-size: min(4.24vw, 3.8125rem);
+	max-width: 3.5em;
+	line-height: 0.875;
+	margin-left: -0.03em;
+}
+.contact h2::after {
+	width: 2.5em;
+	height: 0.23em;
+	margin: 0.14em 0 0.18em;
+}
+.address {
+	font-size: clamp(1rem, 1.53vw, 1.375rem);
+	letter-spacing: -0.025em;
+	text-decoration: underline;
+	text-underline-offset: 0.4em;
+	text-decoration-thickness: 1px;
+}
+.more {
+	margin-top: auto;
+	border-top: 1px solid #869ba5;
+	padding-top: 0.45em;
+}
+.more p {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0 1.5em;
+	color: #ccdade;
+	font-size: 0.92em;
+}
+.more p a {
+	color: #ff866b;
+	font-size: 1.09em;
+}
+
+@media (max-width: 1120px) {
+	.intro {
+		padding-top: 3rem;
+	}
+	.experiment {
+		grid-template-columns: 31% 44%;
+	}
+	.project-meta {
+		padding-top: 1.6rem;
+	}
+	.keyboard {
+		right: 1.5%;
+		width: 22%;
+	}
+	.wiki {
+		padding-left: 35%;
+		padding-right: 4%;
+	}
+	.inspect {
+		width: 35%;
+		bottom: 8%;
+	}
+	.contact {
+		padding-top: 3rem;
+	}
+	.more p {
+		column-gap: 0.65em;
+	}
+	.dish {
+		max-width: 44%;
+	}
+}
+@media (min-width: 700px) and (max-width: 920px) {
+	nav {
+		gap: 1.25rem;
+	}
+	.brand {
+		font-size: 1.5rem;
+	}
+	h1 {
+		font-size: 8.4vw;
+	}
+	.intro p {
+		width: 43%;
+	}
+	.intro picture {
+		width: 57%;
+		right: 0;
+	}
+	.experiment {
+		grid-template-columns: 38% 60%;
+		min-height: 245px;
+	}
+	.project-meta {
+		padding-left: 8%;
+		align-self: start;
+	}
+	.project-meta h2 {
+		font-size: 3.65vw;
+	}
+	.keyboard {
+		width: 146px;
+		right: auto;
+		left: 6%;
+		top: auto;
+		bottom: -20px;
+		transform: none;
+	}
+	.demo {
+		padding: 1.2rem 1.3rem 1.2rem 2rem;
+	}
+	main {
+		grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+	}
+	.wiki {
+		padding: 3rem 1.15rem 1rem;
+	}
+	.wiki h2 {
+		font-size: 1.34rem;
+		width: 63%;
+		min-height: 105px;
+	}
+	.wiki > p {
+		margin-top: 0.5em;
+	}
+	.inspect {
+		width: 39%;
+		left: auto;
+		bottom: auto;
+		top: 0;
+		right: -4%;
+	}
+	.contact h2 {
+		font-size: 2.5rem;
+	}
+	.contact {
+		padding-top: 4rem;
+	}
+	.dish {
+		top: 9%;
+	}
+	.address {
+		margin-block: 2rem 1rem;
+		font-size: 1.11rem;
+	}
+	.more p {
+		align-items: start;
+		flex-direction: column;
+		gap: 0;
+		margin-top: 0.5em;
+	}
+}
+@media (max-width: 800px) {
+	nav .studio {
+		display: none;
+	}
+}
+@media (max-width: 699px) {
+	:root {
+		--rule: 2px;
+	}
+	body {
+		width: min(93.34%, 31rem);
+		margin-bottom: 1.5rem;
+	}
+	header {
+		min-height: 65px;
+	}
+	nav {
+		gap: clamp(1.1rem, 7vw, 2.2rem);
+		font-size: 0.9375rem;
+	}
+	.email {
+		gap: 0.6em;
+		padding: 0.57em 0.86em;
+		min-height: 44px;
+	}
+	.wordmark {
+		display: none;
+	}
+	.initials {
+		display: inline;
+	}
+	.brand {
+		font-size: 1.6875rem;
+		letter-spacing: -0.06em;
+	}
+	.brand::after {
+		width: 0.61em;
+		height: 0.61em;
+		margin: 0.15em 0 0 0.04em;
+	}
+	main {
+		grid-template-columns: 1fr;
+	}
+	section {
+		font-size: 1.03125rem;
+		line-height: 1.37;
+	}
+	.number {
+		font-size: 1rem;
+		width: 40px;
+		height: 30px;
+	}
+	.panel-label {
+		gap: 12px;
+		font-size: 0.765625rem;
+	}
+	.intro {
+		padding: 2.38rem 0 0;
+		min-height: 0;
+	}
+	h1 {
+		position: relative;
+		font-size: min(13.78vw, 4.5rem);
+		line-height: 1.1;
+		letter-spacing: -0.041em;
+		margin-left: 4.85%;
+		width: fit-content;
+	}
+	h1 span {
+		position: static;
+	}
+	h1 span::after {
+		width: 0.5em;
+		height: 0.5em;
+		top: 0;
+		left: 100%;
+		margin: 0 0 0 0.12em;
+	}
+	h1::after {
+		margin: 0.02em 0.23em 0.27em auto;
+		height: 0.205em;
+		width: 59%;
+	}
+	.intro p {
+		width: 89%;
+		margin: 0 0 0 5%;
+		font-size: 1.035rem;
+		line-height: 1.36;
+	}
+	.intro picture {
+		position: relative;
+		display: block;
+		width: 99%;
+		right: auto;
+		top: auto;
+		transform: none;
+		margin: 0 auto 0.7rem;
+	}
+	.experiment {
+		display: block;
+		padding: 2.95rem 5.2% 1.8rem;
+	}
+	.project-meta,
+	.demo {
+		padding: 0;
+	}
+	.project-meta h2 {
+		font-size: 2.125rem;
+	}
+	.status {
+		font-size: 0.839rem;
+		margin: 0.59em 0 0;
+	}
+	.demo {
+		position: static;
+		margin-top: 1rem;
+		font-size: inherit;
+	}
+	.demo::before {
+		content: none;
+	}
+	.button {
+		font-size: 1rem;
+		min-height: 46px;
+		margin-top: 1.68rem;
+	}
+	.keyboard {
+		right: 3%;
+		bottom: -4%;
+		top: auto;
+		width: min(35%, 8.5rem);
+		transform: none;
+	}
+	.wiki {
+		padding: 3.1rem 5% 1.45rem;
+	}
+	.inspect {
+		width: 43%;
+		top: -1.5%;
+		bottom: auto;
+		left: 61%;
+	}
+	.wiki h2 {
+		font-size: clamp(1.2rem, 5.43vw, 1.6rem);
+		width: 61%;
+		min-height: min(26.4vw, 8.45rem);
+		letter-spacing: -0.041em;
+		line-height: 1.16;
+	}
+	.wiki > p {
+		margin-top: 0;
+		line-height: 1.4;
+	}
+	.read {
+		margin-top: 0.43em;
+	}
+	.next {
+		margin-top: 0.55em;
+		padding-top: 0.25rem;
+	}
+	.next a {
+		font-size: inherit;
+	}
+	.next p {
+		margin-top: -0.1em;
+	}
+	.contact {
+		padding: 3.25rem 5% 1.1rem;
+	}
+	.contact h2 {
+		font-size: clamp(1.75rem, 8.43vw, 2.65rem);
+		line-height: 1.15;
+		max-width: max-content;
+	}
+	.contact h2::after {
+		width: 4.6em;
+		height: 0.3em;
+		margin: 0.16em 0 0;
+	}
+	.dish {
+		width: 42.2%;
+		right: 0.55%;
+		top: 1.2%;
+	}
+	.address {
+		font-size: 1.155rem;
+		margin-top: 1rem;
+	}
+	.more {
+		margin-top: 0.18rem;
+		padding-top: 0;
+		border: 0;
+	}
+	.more p {
+		column-gap: 1.38em;
+	}
+}
+@media (max-width: 365px) {
+	nav {
+		gap: 4vw;
+	}
+	nav a,
+	.email {
+		font-size: 0.875rem;
+	}
+	.email {
+		padding-inline: 0.7em;
+	}
+	.project-meta h2 {
+		font-size: 1.86rem;
+	}
+	.contact h2 {
+		font-size: 8.3vw;
+	}
+	.address {
+		font-size: 1.025rem;
+	}
+	.more p {
+		column-gap: 0.65em;
+	}
+	.more p a {
+		font-size: 1.02em;
+	}
+	.button {
+		padding-inline: 0.87em;
+	}
+}

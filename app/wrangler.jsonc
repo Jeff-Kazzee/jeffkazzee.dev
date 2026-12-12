@@ -1,6 +1,6 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
-	// A separate preview Worker. The live site is the Astro Worker in ../wrangler.jsonc.
+	// Standalone adapter output. Deploy the combined preview from the root config.
 	"name": "jeffkazzee-dev-app-preview",
 	"compatibility_date": "2026-12-10",
 	"compatibility_flags": ["nodejs_als"],
