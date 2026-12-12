@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { notes } from '../../data/wiki';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import { getPublishedGuides } from '../../lib/content-index';
@@ -12,6 +13,9 @@ const { guide } = Astro.props;
 const { Content } = await render(guide);
 const d = guide.data;
 const metadata = guideMetadata(guide);
+const related = process.env.CLOUDFLARE_WIKI === '1'
+  ? notes.filter((note) => guide.id === 'deepseek-harness/' + note.guide)
+  : [];
 ---
 <BaseLayout title={d.title + ' · jeffkazzee.dev'} description={d.description} ogType="article" canonicalUrl={metadata.canonicalUrl} hero={{ title: d.title, description: d.description, align: guide.id === 'deepseek-harness/advisor-models' ? 'right' : 'left' }}>
   <div slot="hero-meta">
@@ -20,7 +24,9 @@ const metadata = guideMetadata(guide);
   </div>
   <article class="wrap">
 
-    <div class="prose"><Content /></div>
+    <div class="prose"><Content /></div>{related.map(note => (
+      <p>Field note · <a href={note.path}>{note.title}</a></p>
+    ))}
     <footer class="source-check">Source checked <FormattedDate date={d.verifiedDate} />. This is a source-check date, not runtime verification.</footer>
   </article>
 </BaseLayout>
