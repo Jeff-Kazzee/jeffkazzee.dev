@@ -90,6 +90,21 @@ test('configured Worker serves built representations, redirects, 404s, RPC and d
     }
     t.diagnostic('Configured workerd: mixed Accept + warm isolation, GET/HEAD, 3 static aliases');
   });
+  if ((await dist('index.html')).includes('href="/wiki/"')) {
+    await t.test('the Wiki serves HTML and Markdown independently on the same route', async () => {
+      for (const path of ['/wiki', '/wiki/guides', '/wiki/notes', '/wiki/writing', '/notes/two-versions-of-the-same-page']) {
+        const page = await dist(path.slice(1) + '/index.html');
+        const text = await dist(path.slice(1) + '.md');
+        for (const [accept, body] of [['text/html', page], ['text/markdown', text], ['text/html', page]]) {
+          const result = await requestWith(go, path + '/', accept);
+          assert.equal(result.status, 200, path);
+          assert.ok(result.headers.get('content-type')?.startsWith(accept));
+          assert.equal(await result.text(), body);
+        }
+      }
+      assert.equal((await go('/wiki/no-such-section/')).status, 404);
+    });
+  }
   await t.test('16 legacy redirect forms retain the query; misses retain status and type', async () => {
     const redirects = {
       '/projects/dumpling-cafe': '/projects/', '/projects/obscura': '/projects/ps5-agent-remote/', '/projects/zo-computer-101': '/projects/', '/projects/zo-cookbook': '/projects/',

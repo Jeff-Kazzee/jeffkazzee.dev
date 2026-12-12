@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { availability } from '../src/data/agent-surface.mjs';
+import { guides, notes, sections, writing } from '../app/content/wiki.ts';
 import preview from '../worker/preview.mjs';
 
 const root = new URL('../dist/', import.meta.url);
@@ -12,11 +13,11 @@ test('the Worker ships the prerendered Svelte homepage with no client router', a
   assert.equal(home, await readFile(svelte, 'utf8'));
   assert.doesNotMatch(home, /<script\b/i);
   assert.match(home, /<h1[^>]*><span>Jeff<\/span> Kazzee<\/h1>/);
-  assert.match(home, /href="\/blog\/">The Wiki<\/a>/);
+  assert.match(home, /href="\/wiki\/">The Wiki<\/a>/);
   assert.match(home, /\/home\/listen-250\.avif/);
   const email = availability.contact.find(item => item.label === 'Email').href;
   assert.equal(home.split('href="' + email + '"').length - 1, 2);
-  for (const href of ['/projects/', '/blog/', '/projects/context-engine/', '/projects/vivary/', '/work-with-me/']) {
+  for (const href of ['/projects/', '/wiki/', '/projects/context-engine/', '/projects/vivary/', '/work-with-me/']) {
     assert.ok(home.includes('href="' + href + '"'), href);
     await stat(new URL('.' + href + 'index.html', root));
   }
@@ -45,4 +46,64 @@ test('the public preview prevents indexing and preserves response headers', asyn
   assert.equal(res.headers.get('content-type'), 'text/html');
   assert.ok(res.headers.has('content-security-policy'));
   assert.equal(await res.text(), home);
+});
+
+const pageAt = path => readFile(new URL('.' + path + 'index.html', root), 'utf8');
+
+test('Wiki filters are ordinary links to prerendered pages with matching Markdown', async () => {
+  const groups = { guides, notes, writing };
+  for (const { slug, path } of sections) {
+    const html = await pageAt(path);
+    const markdown = await readFile(new URL('.' + path.slice(0, -1) + '.md', root), 'utf8');
+    assert.doesNotMatch(html, /<script\b|GUIDE_DRAFT_SENTINEL/);
+    assert.ok(html.includes('href="' + path + '" aria-current="page"'), path);
+    for (const filter of sections) assert.ok(html.includes('href="' + filter.path + '"'));
+    for (const [group, items] of Object.entries(groups)) {
+      for (const item of items) {
+        const visible = !slug || slug === group;
+        assert.equal(html.includes('href="' + item.path + '"'), visible, path + item.path);
+        assert.equal(markdown.includes(item.path), visible, path + item.path);
+      }
+    }
+  }
+});
+
+test('Wiki links lead to published guides and a small selection of real posts', async () => {
+  const index = JSON.parse(await readFile(new URL('api/content.json', root), 'utf8'));
+  assert.ok(writing.length > 0 && writing.length <= 2);
+  assert.ok(guides.length > writing.length);
+  assert.ok((await pageAt('/wiki/')).includes('href="/blog/"'));
+  for (const item of [...guides, ...writing]) {
+    const records = guides.includes(item) ? index.guides : index.posts;
+    const record = records.find(row => new URL(row.url).pathname === item.path);
+    assert.equal(record?.title, item.name ?? item.title, item.path);
+    assert.ok((await pageAt(item.path)).includes('href="/wiki/"'), item.path);
+  }
+  assert.ok((await pageAt('/blog/')).includes('href="/wiki/"'));
+});
+
+test('notes have guide links, a next note, automatic backlinks and discoverable canonical URLs', async () => {
+  const sitemap = await readFile(new URL('sitemap-0.xml', root), 'utf8');
+  for (const page of [...sections, ...notes]) {
+    const html = await pageAt(page.path);
+    const canonical = 'https://jeffkazzee.dev' + page.path;
+    assert.equal(sitemap.split('<loc>' + canonical + '</loc>').length, 2, page.path);
+    assert.ok(html.includes('rel="canonical" href="' + canonical + '"'));
+    assert.doesNotMatch(html, /<script\b|GUIDE_DRAFT_SENTINEL/);
+    for (const [, path] of html.matchAll(/href="([^"]+\.css)"/g)) {
+      await stat(new URL(path, new URL('.' + page.path, root)));
+    }
+  }
+  for (const note of notes) {
+    const html = await pageAt(note.path);
+    const md = await readFile(new URL('.' + note.path.slice(0, -1) + '.md', root), 'utf8');
+    const guide = guides.find(item => item.slug === note.guide);
+    const next = notes.find(item => item.slug === note.related);
+    assert.ok(next && guide && next !== note);
+    for (const link of [guide, next]) {
+      assert.ok(html.includes('href="' + link.path + '"'));
+      assert.ok(md.includes(link.path));
+      assert.ok((await pageAt(link.path)).includes('href="' + note.path + '"'), link.path);
+    }
+  }
 });
