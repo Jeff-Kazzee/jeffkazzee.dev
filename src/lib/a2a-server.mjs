@@ -35,7 +35,7 @@ const messageText = (message) =>
 /** Deterministic id. The edge runtime has crypto.randomUUID available. */
 const newId = (prefix) => `${prefix}-${crypto.randomUUID()}`;
 
-export async function handleA2a(request, origin) {
+export async function handleA2a(request, origin, read) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
   if (request.method !== 'POST') {
@@ -74,7 +74,7 @@ export async function handleA2a(request, origin) {
       // must still come back as a JSON-RPC error, not a bare 500.
       let answer;
       try {
-        answer = await answerQuestion(question, origin);
+        answer = await answerQuestion(question, origin, read);
       } catch (error) {
         return failure(id, -32603, `Internal error: ${error.message}`);
       }

@@ -3,8 +3,8 @@
  *
  * MCP tool calls, A2A messages, and the in-page WebMCP tools all resolve
  * through this file, so an agent gets the same answer whichever door it came
- * through. Nothing here touches HTTP directly: the caller passes an `origin`
- * and the functions fetch site documents from it.
+ * through. Callers pass an origin and may supply a same-build asset reader
+ * instead of fetching the site's documents over HTTP.
  */
 
 import { SITE, availability } from '../data/agent-surface.mjs';
@@ -13,14 +13,15 @@ import { HARNESS_PATH } from './guide-policy.mjs';
 /** Cache the content index for the life of the isolate. */
 let contentCache = null;
 
-async function loadContent(origin) {
-  if (contentCache) return contentCache;
+async function loadContent(origin, read) {
+  if (!read && contentCache) return contentCache;
 
-  const response = await fetch(new URL('/api/content.json', origin));
+  const response = await (read ?? fetch)(new URL('/api/content.json', origin));
   if (!response.ok) throw new Error(`content index unavailable (${response.status})`);
 
-  contentCache = await response.json();
-  return contentCache;
+  const content = await response.json();
+  if (!read) contentCache = content;
+  return content;
 }
 
 /** Site path to the path of its Markdown twin. */
@@ -50,9 +51,12 @@ const bullet = (lines) => lines.filter(Boolean).join('\n');
 
 /* ---------- tools ---------- */
 
-async function listProjects({ tag, status } = {}, origin) {
-  const { projects } = await loadContent(origin);
+async function listProjects({ tag, status } = {}, origin, read) {
+  const { projects } = await loadContent(origin, read);
+  return renderProjects(projects, { tag, status });
+}
 
+function renderProjects(projects, { tag, status } = {}) {
   const matching = projects.filter(
     (project) =>
       !project.archived &&
@@ -76,8 +80,11 @@ async function listProjects({ tag, status } = {}, origin) {
     .join('\n\n');
 }
 
-async function listWriting(_args, origin) {
-  const { posts, guides = [] } = await loadContent(origin);
+async function listWriting(_args, origin, read) {
+  return renderWriting(await loadContent(origin, read));
+}
+
+function renderWriting({ posts, guides = [] }) {
 
   return [...posts, ...guides]
     .sort((a, b) => b.pubDate.localeCompare(a.pubDate) || a.title.localeCompare(b.title))
@@ -85,12 +92,12 @@ async function listWriting(_args, origin) {
     .join('\n');
 }
 
-async function readPage({ path }, origin) {
+async function readPage({ path }, origin, read) {
   const requested = String(path ?? '/');
   const twin = twinUrl(requested, origin);
   if (!twin) return 'Path must be a page on this site, for example /projects/.';
 
-  const response = await fetch(twin);
+  const response = await (read ?? fetch)(twin);
   if (!response.ok) return `No page at ${requested} (${response.status}).`;
 
   return response.text();
@@ -106,7 +113,7 @@ function contactDetails() {
   ]);
 }
 
-/** @type {Record<string, (args: object, origin: string) => string | Promise<string>>} */
+/** @type {Record<string, (args: object, origin: string, read?: (url: URL) => Promise<Response>) => string | Promise<string>>} */
 const handlers = {
   list_projects: listProjects,
   list_writing: listWriting,
@@ -115,16 +122,16 @@ const handlers = {
 };
 
 /** Run a tool and return its text. Throws only on a genuine failure. */
-export async function runTool(name, args, origin) {
+export async function runTool(name, args, origin, read) {
   if (!Object.hasOwn(handlers, name)) throw new Error(`Unknown tool: ${name}`);
-  return handlers[name](args ?? {}, origin);
+  return handlers[name](args ?? {}, origin, read);
 }
 
 /**
  * Route a free-text question to the closest tool. Used by the A2A endpoint,
  * which receives sentences rather than tool calls.
  */
-export async function answerQuestion(question, origin) {
+export async function answerQuestion(question, origin, read) {
   const text = String(question ?? '').toLowerCase();
   const asks = (...terms) => terms.some((term) => text.includes(term));
 
@@ -132,7 +139,8 @@ export async function answerQuestion(question, origin) {
     return contactDetails();
   }
 
-  const { guides = [] } = await loadContent(origin);
+  const content = await loadContent(origin, read);
+  const { guides = [] } = content;
   const guideQuestion = asks('deepseek harness', 'deepseek-harness', 'advisor models', 'advisor-models', 'browser verification', 'browser-verification', 'team worktree', 'team-worktree', 'plugin lab', 'plugin-lab') || /\bdsh\b/.test(text) ||
     guides.some((guide) => text.includes(guide.title.toLowerCase()) || text.includes(guide.slug.toLowerCase()));
   if (guideQuestion) {
@@ -144,17 +152,17 @@ export async function answerQuestion(question, origin) {
   }
 
   if (asks('write', 'writing', 'blog', 'essay', 'post', 'article')) {
-    return listWriting({}, origin);
+    return renderWriting(content);
   }
 
   if (asks('project', 'shipped', 'built', 'repo', 'portfolio', 'game', 'arcade', 'open source')) {
-    return listProjects({}, origin);
+    return renderProjects(content.projects);
   }
 
   return bullet([
     'I answer questions about the projects, the writing, and availability.',
     '',
-    await listProjects({}, origin),
+    renderProjects(content.projects),
     '',
     'Full index: https://jeffkazzee.dev/llms-full.txt',
   ]);

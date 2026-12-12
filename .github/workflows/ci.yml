@@ -40,7 +40,7 @@ jobs:
       - run: pnpm run agent-surface
       - run: pnpm run build
       - run: pnpm run verify
-      - run: node --test scripts/check-live.test.mjs scripts/prepare-ci.test.mjs scripts/guides.test.mjs scripts/space-heroes.test.mjs scripts/substack-feed.test.mjs scripts/substack-refresh.test.mjs scripts/writing-page.test.mjs scripts/production-ref.test.mjs
+      - run: node --test scripts/check-live.test.mjs scripts/prepare-ci.test.mjs scripts/guides.test.mjs scripts/space-heroes.test.mjs scripts/substack-feed.test.mjs scripts/substack-refresh.test.mjs scripts/writing-page.test.mjs scripts/production-ref.test.mjs scripts/link-probe.test.mjs
 
       - name: Check preinstalled Linux verification tools
         run: |
@@ -60,3 +60,35 @@ jobs:
           name: website-verification-${{ github.event.pull_request.head.sha || github.sha }}
           path: verify-evidence/
           if-no-files-found: warn
+
+  # The SvelteKit app in app/ (#50). It has its own lockfile and pnpm root,
+  # so it runs apart from the Astro site's check job above.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: pnpm --dir app lint
+      - run: pnpm --dir app check
+      - run: pnpm --dir app test
+      - run: npm ci
+      - name: Build and test the combined Cloudflare site
+        working-directory: app
+        run: pnpm build:cloudflare
+      - name: Test Worker routing, Writing and HTTP responses
+        env:
+          WRANGLER_BIN: ${{ github.workspace }}/app/node_modules/.bin/wrangler
+          WRANGLER_SEND_METRICS: 'false'
+        run: node --test scripts/worker-routing.test.mjs scripts/worker-writing.test.mjs scripts/worker-http.test.mjs
