@@ -9,6 +9,7 @@ test('project Markdown uses the Astro defaults for omitted fields', () => {
 	]);
 	assert.equal(project.status, 'wip');
 	assert.deepEqual(project.stack, []);
+	assert.deepEqual(project.tags, []);
 	assert.equal(project.archived, false);
 	assert.equal(project.order, 99);
 });
