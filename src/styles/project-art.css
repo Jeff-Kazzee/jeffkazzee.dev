@@ -1,0 +1,16 @@
+/* Shared by the Astro fallback and the SvelteKit Work pages. Keep each print
+   external so a project page downloads just its own drawing. */
+.project-print {
+  display: block;
+  aspect-ratio: 8 / 5;
+  background: center / contain no-repeat;
+}
+.project-print[data-project="context-engine"] { background-image: url('../assets/work/context-engine.svg?no-inline'); }
+.project-print[data-project="vivary"] { background-image: url('../assets/work/vivary.svg?no-inline'); }
+.project-print[data-project="ps5-agent-remote"] { background-image: url('../assets/work/ps5-agent-remote.svg?no-inline'); }
+.project-print[data-project="open-world-factbook"] { background-image: url('../assets/work/open-world-factbook.svg?no-inline'); }
+.project-print[data-project="llm-arcade"] { background-image: url('../assets/work/llm-arcade.svg?no-inline'); }
+.project-print[data-project="puckwork"] { background-image: url('../assets/work/puckwork.svg?no-inline'); }
+.project-print[data-project="sdlc-skills"] { background-image: url('../assets/work/sdlc-skills.svg?no-inline'); }
+.project-print[data-project="neon-noir-detective-agency"] { background-image: url('../assets/work/neon-noir-detective-agency.svg?no-inline'); }
+.project-print[data-project="bellamente"] { background-image: url('../assets/work/bellamente.svg?no-inline'); }

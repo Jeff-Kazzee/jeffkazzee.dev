@@ -106,7 +106,9 @@ header {
 	justify-content: space-between;
 }
 .main-nav {
-	gap: clamp(1.6rem, 3.25vw, 3rem);
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.25em clamp(1.6rem, 3.25vw, 3rem);
 	font-size: clamp(1rem, 1.22vw, 1.1rem);
 }
 .main-nav a {
@@ -144,6 +146,7 @@ h1,
 	letter-spacing: -0.05em;
 }
 .brand {
+	flex: none;
 	font-size: 2rem;
 	line-height: 1.4;
 	letter-spacing: -0.042em;
@@ -200,9 +203,10 @@ h1 span::after {
 	}
 	header {
 		min-height: 65px;
+		padding-block: 0.5rem;
 	}
 	.main-nav {
-		gap: clamp(1.1rem, 7vw, 2.2rem);
+		column-gap: clamp(1.1rem, 7vw, 2.2rem);
 		font-size: 0.9375rem;
 	}
 	.email {
@@ -235,7 +239,7 @@ h1 span::after {
 		font-size: 0.875rem;
 	}
 	.email {
-		padding-inline: 0.7em;
+		padding-inline: min(0.7em, 4vw);
 	}
 }
 @media (max-width: 800px) {

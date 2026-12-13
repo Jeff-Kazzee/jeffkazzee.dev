@@ -19,7 +19,9 @@
 		<span class="wordmark">jeffkazzee.dev</span><span class="initials">JK</span>
 	</a>
 	<nav class="main-nav" aria-label="Main">
-		<a rel="external" href="/projects/">Work</a>
+		<a href="/projects/" aria-current={page.url.pathname === '/projects/' ? 'page' : undefined}>
+			Work
+		</a>
 		<a href="/wiki/" aria-current={page.url.pathname === '/wiki/' ? 'page' : undefined}>The Wiki</a>
 		<a class="studio" href="https://highsignalsociety.com/">Studio {@render arrow(true)}</a>
 		<a class="email" href={data.email}>Email me {@render arrow(true)}</a>

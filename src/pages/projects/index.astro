@@ -1,20 +1,15 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LinkButton from '../../components/LinkButton.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import { studio, workDescription } from '../../data/work';
 
 const allProjects = await getCollection('projects');
 type Project = (typeof allProjects)[number];
 
-const hasScreenshots = (project: Project) => project.data.screenshots.length > 0;
-
-const rank = (a: Project, b: Project) => {
-  if (a.data.featured !== b.data.featured) return a.data.featured ? -1 : 1;
-  if (a.data.order !== b.data.order) return a.data.order - b.data.order;
-  if (hasScreenshots(a) !== hasScreenshots(b)) return hasScreenshots(a) ? -1 : 1;
-  return b.data.date.valueOf() - a.data.date.valueOf();
-};
+const rank = (a: Project, b: Project) => a.data.order - b.data.order;
 
 /** Deprecated work is shown with the archive on this page, but stays in the data agents read. */
 const retired = (p: Project) => p.data.archived || p.data.status === 'deprecated';
@@ -24,14 +19,21 @@ const archived = allProjects.filter(retired).sort(rank);
 
 <BaseLayout
   title="Projects · Jeff Kazzee"
-  description="Vivary, experimental Context Engine tooling, and earlier projects by Jeff Kazzee. Status and source links for each project."
-  hero={{ title: 'Projects', description: `${active.length} active, ${archived.length} archived. Current agent tools and technical writing first, with each project's status shown.` }}
+  description={workDescription}
+  hero={{ title: 'Projects' }}
 >
-  <section class="wrap">
-
+  <section slot="hero-meta" class="studio-lead" aria-labelledby="studio">
+    <h2 id="studio">{studio.name}</h2>
+    <p class="intro">{studio.intro}</p>
+    <p>{studio.example}</p>
+    <LinkButton variant="primary" href={studio.inquiry}>{studio.action}</LinkButton>
+  </section>
+  <section class="wrap" aria-labelledby="personal">
+    <SectionHeading id="personal" title="Independent work" />
+    <p class="independent">My software, <a href="/blog/">writing</a> and <a href="/deepseek-harness/">research notes</a>.</p>
     <div class="grid">
       {active.map((p, i) => (
-        <ProjectCard project={p} index={i % 6} priority={i < 3} />
+        <ProjectCard project={p} index={i % 6} />
       ))}
     </div>
   </section>
@@ -40,12 +42,12 @@ const archived = allProjects.filter(retired).sort(rank);
     archived.length > 0 && (
       <section class="wrap">
         <SectionHeading
-          title="Archive"
-          note="Earlier work, kept for the record. Not under active development and not where the current attention is."
+          title="Earlier work"
         />
         <ul class="archive" role="list">
           {archived.map((p) => (
             <li>
+              <span class="project-print" data-project={p.id} aria-hidden="true"></span>
               <a href={`/projects/${p.id}/`}>{p.data.title}</a>
               <p>{p.data.description}</p>
             </li>
@@ -57,6 +59,46 @@ const archived = allProjects.filter(retired).sort(rank);
 </BaseLayout>
 
 <style>
+  :global(body:has(.studio-lead)) {
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.space-copy:has(.studio-lead) h1) {
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  :global(.space-meta:has(.studio-lead)) {
+    margin-top: 0.75rem;
+  }
+
+  .studio-lead {
+    max-width: 35rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+
+  .studio-lead h2 {
+    color: var(--ink);
+    font-size: clamp(2.1rem, 4.5vw, 3.5rem);
+    line-height: 1.05;
+  }
+
+  .intro {
+    font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+    color: var(--ink);
+  }
+
+  .studio-lead :global(.btn) {
+    margin-top: 0.5rem;
+    padding-block: 0.5rem;
+  }
+
+  .independent {
+    margin-block: -1.25rem 1.5rem;
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -71,6 +113,7 @@ const archived = allProjects.filter(retired).sort(rank);
 
   .archive li {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: calc(var(--space) * 0.5);
     padding-block: calc(var(--space) * 2.5);
     border-top: 1px solid var(--line);
@@ -78,6 +121,16 @@ const archived = allProjects.filter(retired).sort(rank);
 
   .archive li:last-child {
     border-bottom: 1px solid var(--line);
+  }
+
+  .archive .project-print {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: clamp(5rem, 11vw, 8rem);
+    margin-right: 1rem;
+    border-radius: var(--radius);
+    background-color: #faf9f0;
+    background-size: 88%;
   }
 
   .archive a {
@@ -97,5 +150,31 @@ const archived = allProjects.filter(retired).sort(rank);
     font-size: 0.92rem;
     color: var(--ink-faint);
     max-width: 62ch;
+  }
+
+  /* Keep a wrapped menu and photo credits clear of the lead at large text sizes. */
+  @container (max-width: 52rem) {
+    :global(body:has(.studio-lead) header.overlay),
+    :global(.space-hero:has(.studio-lead) .space-credit) {
+      position: static;
+    }
+
+    :global(.space-hero:has(.studio-lead)) {
+      flex-direction: column;
+    }
+
+    :global(.space-hero:has(.studio-lead) .space-content) {
+      padding-block: 1.5rem 2rem;
+    }
+  }
+
+  @container (max-width: 18rem) {
+    .archive .project-print {
+      display: none;
+    }
+
+    .archive li {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

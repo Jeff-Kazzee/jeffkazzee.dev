@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import '../styles/project-art.css';
 import type { CollectionEntry } from 'astro:content';
 import Status from './Status.astro';
 
@@ -7,40 +7,15 @@ interface Props {
   project: CollectionEntry<'projects'>;
   /** Stagger index for scroll reveal. */
   index?: number;
-  /** Load the screenshot at once: set for cards on the first screen. */
-  priority?: boolean;
 }
 
-/*
- * Same card as the home page: a framed screenshot, title, description, then
- * status. No panel around it, so the two pages read as one site.
- */
-const { project, index = 0, priority = false } = Astro.props;
-const { title, description, status, screenshots, metric } = project.data;
-const thumb = screenshots[0];
+const { project, index = 0 } = Astro.props;
+const { title, description, status } = project.data;
 ---
 
 <article class="card reveal" style={`--i: ${index}`}>
-  <span class="frame">
-    {thumb ? (
-      <Image
-        class="shot"
-        data-fit={thumb.fit}
-        src={thumb.src}
-        alt={thumb.alt}
-        widths={[360, 480, 720, 960]}
-        sizes="(min-width: 1120px) 330px, (min-width: 720px) calc(33vw - 3rem), calc(100vw - 2rem)"
-        format="webp"
-        loading={priority ? 'eager' : 'lazy'}
-        fetchpriority={priority ? 'high' : 'auto'}
-        decoding="async"
-      />
-    ) : metric ? (
-      <span class="metric" aria-hidden="true">
-        <span class="metric-value">{metric.value}</span>
-        <span class="metric-label">{metric.label}</span>
-      </span>
-    ) : null}
+  <span class="frame" aria-hidden="true">
+    <span class="project-print" data-project={project.id}></span>
   </span>
   <h2><a href={`/projects/${project.id}/`}>{title}</a></h2>
   <p class="desc">{description}</p>
@@ -57,32 +32,16 @@ const thumb = screenshots[0];
   }
 
   .frame {
-    display: block;
-    overflow: hidden;
-    aspect-ratio: 16 / 10;
+    display: grid;
+    justify-items: center;
+    padding: 1rem;
+    background: #faf9f0;
     margin-bottom: calc(var(--space) * 0.75);
-    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: var(--surface);
   }
 
-  .frame :global(.shot) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    /* Left edge first: page screenshots read from the left, so a crop
-       should never cut the start of a word. */
-    object-position: left top;
-    transition: filter 0.3s var(--ease-out);
-  }
-
-  .frame :global(.shot[data-fit='contain']) {
-    object-fit: contain;
-    object-position: center;
-  }
-
-  .card:hover .frame :global(.shot) {
-    filter: brightness(1.08);
+  .project-print {
+    width: 85%;
   }
 
   h2 {
@@ -110,29 +69,5 @@ const thumb = screenshots[0];
   .desc {
     font-size: 0.975rem;
     color: var(--ink-muted);
-  }
-
-  /* Stands in for a screenshot, same slot and proportions. */
-  .metric {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.15rem;
-    background: var(--bg-raised);
-  }
-
-  .metric-value {
-    font-size: clamp(2.5rem, 6vw, 3.25rem);
-    font-weight: 600;
-    line-height: 1;
-    color: var(--ink);
-  }
-
-  .metric-label {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--ink-faint);
   }
 </style>

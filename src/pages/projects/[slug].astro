@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Status from '../../components/Status.astro';
 import StackBadges from '../../components/StackBadges.astro';
 import LinkButton from '../../components/LinkButton.astro';
-import ScreenshotGallery from '../../components/ScreenshotGallery.astro';
+import '../../styles/project-art.css';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -25,13 +25,14 @@ const dated = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long
       <p class="crumb"><a href="/projects/">← All projects</a></p>
 
       <p class="status-line">
-        <Status status={d.status} suffix={dated} />
+        <Status status={d.status} suffix={d.archived ? 'Archived · ' + dated : dated} />
       </p>
     </div>
   <article class="wrap">
-
-
     <div class="meta">
+      <div class="print">
+        <span class="project-print" data-project={project.id} aria-hidden="true"></span>
+      </div>
       {d.stack.length > 0 && (
         <div class="meta-row">
           <h2 class="meta-label">Stack</h2>
@@ -46,13 +47,11 @@ const dated = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long
       )}
     </div>
 
-    <nav class="actions" aria-label="Project links">
-      {d.releaseUrl && <LinkButton href={d.releaseUrl} variant="primary">Download for Windows</LinkButton>}
+    {(d.releaseUrl || d.liveUrl || d.repoUrl) && <nav class="actions" aria-label="Project links">
+      {d.releaseUrl && <LinkButton href={d.releaseUrl} variant="primary">Windows beta</LinkButton>}
       {d.liveUrl && <LinkButton href={d.liveUrl} variant={d.releaseUrl ? 'default' : 'primary'}>Visit live site</LinkButton>}
       {d.repoUrl && <LinkButton href={d.repoUrl}>Source</LinkButton>}
-    </nav>
-
-    <ScreenshotGallery screenshots={d.screenshots} />
+    </nav>}
 
     <div class="prose">
       <Content />
@@ -88,9 +87,31 @@ const dated = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long
 
   .meta {
     display: grid;
+    align-items: center;
     gap: calc(var(--space) * 2);
     border-block: 1px solid var(--line);
     padding-block: calc(var(--space) * 3);
+  }
+
+  .print {
+    background: #faf9f0;
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+
+  .project-print {
+    max-width: 20rem;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 800px) {
+    .meta {
+      grid-template-columns: 1fr 34%;
+    }
+    .print {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
   }
 
   .meta-row {

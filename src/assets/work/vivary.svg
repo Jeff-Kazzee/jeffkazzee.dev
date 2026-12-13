@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>A desktop workspace with a project folder and an open conversation</title>
+  <defs>
+    <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+      <circle cx="2" cy="2" r="1.3" fill="#0c1724"/>
+    </pattern>
+    <path id="key-row" d="M0 0h147" stroke="#0c1724" stroke-width="6" stroke-dasharray="11 4"/>
+  </defs>
+  <path fill="url(#screen)" d="m23 251 163-33 237 14 17 28-188 29Z"/>
+  <path d="m36 254 93-8 148 25 121-28 49 17-202 22Z"/>
+  <g stroke="#0c1724" stroke-width="5" stroke-linejoin="round">
+    <path d="m92 48 91-25 192 12q13 1 13 14v138l-21 15v17l-69 24-202-12Z"/>
+    <path fill="#c0d1d6" d="m95 41 87-21 193 11-87 24Z"/>
+    <path fill="#faf9f0" d="m291 51 84-20q9-2 9 10v138l-89 27Z"/>
+    <path stroke="none" fill="url(#screen)" d="m322 46 59-12v146l-57 17Z"/>
+    <path d="m322 65 43-11m-43 21 43-11m-43 21 43-11m-43 21 43-11" stroke-width="4"/>
+    <path fill="#8ca7b4" d="m293 205 70-21v28l-70 25Z"/>
+    <path fill="#faf9f0" d="m95 177 202 14v45L95 220Z"/>
+    <path fill="#faf9f0" d="M85 53q0-13 13-12l194 10q15 1 15 15v131q0 12-14 11L97 195q-12-1-12-13Z"/>
+    <path fill="#0c1724" d="M107 78q1-17 25-16l129 7q22 1 22 18v71q0 19-21 18l-134-8q-21-1-21-18Z"/>
+    <path fill="none" stroke="#668799" stroke-width="3" d="M119 133V86Q120 71 137 72L260 79M269 130v19q0 13-14 14l-103-6"/>
+    <path d="m247 191 35 2m-87 18 72 5" stroke-width="6"/>
+    <circle cx="115" cy="182" r="5" fill="#ff4d31" stroke="none"/>
+    <path fill="#a6bfcc" d="M42 244v13l202 19 41-31v-12Z"/>
+    <path fill="#faf9f0" d="m42 244 48-29 195 18-42 31Z"/>
+  </g>
+  <g transform="matrix(1 .095 -1.35 .84 100 222)">
+    <use href="#key-row"/><use href="#key-row" y="10"/>
+    <path stroke="#0c1724" stroke-width="6" d="M0 20h18m6 0h98m5 0h20"/>
+    <path stroke="#ff4d31" stroke-width="7" d="M154 0h14m-14 10h14m-14 10h14"/>
+  </g>
+  <g id="folder" transform="rotate(3 198 125)">
+    <path fill="#ff4d31" d="M143 93h42l9 11h53v46H143Z"/>
+    <path fill="#faf9f0" d="M151 110h89v34h-89Z"/>
+    <path fill="#ff4d31" stroke="#0c1724" stroke-width="3" d="m142 151 10-34h105l-10 34Z"/>
+  </g>
+  <path d="M376 176c67 8 68 31 28 39s-98 4-60 20" fill="none" stroke="#0c1724" stroke-width="4"/>
+  <path fill="#faf9f0" stroke="#0c1724" stroke-width="5" d="M318 250q6-32 42-18l31 15q14 11-4 19-16 7-42-1Z"/>
+  <path d="m319 250 30 9q27 9 46-5l-2 10-29 7-38-11Zm9-17 20 11 6-4-20-10Zm-1 20q26-11 25-25l5 2q-1 18-22 23Z"/>
+  <g id="message">
+    <path fill="#ff4d31" stroke="#0c1724" stroke-width="5" d="M353 78h64q20 0 20 20v24q0 19-20 19h-31l-36 21 5-21q-22 0-22-19V98q0-20 20-20Z"/>
+    <circle cx="362" cy="110" r="6"/><circle cx="385" cy="110" r="6"/><circle cx="408" cy="110" r="6"/>
+  </g>
+  <path d="M55 124l4 15 13 4-13 4-4 15-4-15-13-4 13-4Zm358-97 4 13 11 3-11 3-4 11-3-11-11-3 11-3Z"/>
+  <path fill="#ff4d31" d="m44 26 26 40-35-31zm-21 31 43 21-48-11zm-1 32 42 2-42 9z"/>
+</svg>
