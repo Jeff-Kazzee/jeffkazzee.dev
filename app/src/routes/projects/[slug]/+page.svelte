@@ -32,7 +32,8 @@
 						Try the demo {@render arrow()}
 					</a>{/if}
 				{#if project.releaseUrl}<a class="button" href={project.releaseUrl}>
-						Windows beta {@render arrow(true)}
+						{project.releaseUrl.endsWith('.zip') ? 'Windows x64 ZIP' : 'Windows beta'}
+						{@render arrow(true)}
 					</a>{/if}
 				{#if project.liveUrl}<a class="button" href={project.liveUrl}>
 						Visit site {@render arrow(true)}

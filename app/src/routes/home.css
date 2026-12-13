@@ -137,6 +137,16 @@ h1::after,
 	color: var(--red);
 	margin: 1.4em 0 0 0.1em;
 }
+.windows {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-height: 40px;
+	margin-top: 0.55em;
+}
+.globe {
+	height: auto;
+}
 .demo {
 	position: relative;
 	padding-left: 8.4%;
@@ -478,6 +488,9 @@ h1::after,
 		top: auto;
 		width: min(35%, 7.75rem);
 		transform: none;
+	}
+	.keyboard.globe {
+		bottom: 3%;
 	}
 	.wiki {
 		grid-template-columns: 61% 39%;
