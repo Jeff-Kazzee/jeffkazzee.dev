@@ -4,6 +4,8 @@ import { marked } from 'marked';
 type Frontmatter = {
 	title: string;
 	description: string;
+	date: string;
+	tags?: string[];
 	status?: string;
 	order?: number;
 	archived?: boolean;
@@ -23,6 +25,7 @@ export function readProject([file, source]: [string, string]) {
 		// Match the optional fields in the Astro projects collection.
 		status: entry.status ?? 'wip',
 		stack: entry.stack ?? [],
+		tags: entry.tags ?? [],
 		order: entry.order ?? 99,
 		slug,
 		path: '/projects/' + slug + '/',

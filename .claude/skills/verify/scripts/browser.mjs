@@ -354,6 +354,38 @@ try {
   }
   report('A12', fails.length ? 'FAIL' : 'PASS', `the reporter the key names (${reporting.Reporter}) handles a thrown error correctly`,
     fails.join('\n') || `${reports.length} report(s) in reports.txt`);
+
+  // The cover hides overflow. Page width alone cannot tell if a title is clipped.
+  const { projects } = JSON.parse(readFileSync(join(repo, 'dist/api/content.json'), 'utf8'));
+  if (!projects.length) throw new Error('No project titles to check');
+  for (const width of [320, 390]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: true });
+    for (const standard of [16, 32]) {
+      await send('Page.setFontSizes', { fontSizes: { standard } });
+      for (const { slug } of projects) {
+        const url = `${local}/__verify-projects/${slug}/`;
+        await open(url);
+        const bounds = await evaluate(`(async () => {
+          await document.fonts.ready;
+          const title = document.querySelector('.cover h1');
+          if (!title || !title.textContent.trim()) return null;
+          const cover = title.closest('.cover').getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const lines = [...range.getClientRects()];
+          const fits = lines.length > 0 && lines.every(r =>
+            r.width > 0 && r.height > 0 && r.left >= cover.left - 1 && r.right <= cover.right + 1 &&
+            r.top >= cover.top - 1 && r.bottom <= cover.bottom + 1);
+          const root = document.documentElement;
+          return { fits, url: location.href, width: innerWidth, scroll: root.scrollWidth, font: getComputedStyle(root).fontSize };
+        })()`);
+        const ok = page.status === 200 && bounds?.fits && bounds.url === url &&
+          bounds.width === width && bounds.scroll <= width && bounds.font === standard + 'px' && !page.errors.length;
+        report('WORK-TITLE', ok ? 'PASS' : 'FAIL', `${slug} at ${width}px with ${standard}px text`,
+          ok ? '' : JSON.stringify({ status: page.status, bounds, errors: page.errors }));
+      }
+    }
+  }
 } catch (error) {
   report('BROWSER', 'FAIL', 'browser journey crashed', error.stack);
 } finally {

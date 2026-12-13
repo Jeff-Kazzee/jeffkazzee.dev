@@ -224,6 +224,11 @@ test('all project URLs use matching Svelte, Markdown, sitemap and API content', 
     const md = await readFile(new URL('.' + new URL(p.markdownUrl).pathname, root), 'utf8');
     assert.ok(html.includes('data-project="' + p.slug + '"'));
     assert.ok(html.includes('href="/projects/"'));
+    const facts = html.match(/<aside>.*?<dl>(.*?)<\/dl>/s)?.[1] ?? '';
+    const date = new Date(p.date).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+    assert.ok(facts.includes(`<time datetime="${p.date}">${date}</time>`), path);
+    assert.equal(facts.includes('<dt>Tags</dt>'), p.tags.length > 0, path);
+    if (p.tags.length) assert.ok(facts.includes(p.tags.join(' · ')), path);
     assert.ok(md.includes('- Status: ' + p.status));
     assert.ok(md.includes(p.description));
     assert.ok(html.includes(p.description));

@@ -3,6 +3,7 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const project = $derived(data.project);
+	const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 </script>
 
 <svelte:head>
@@ -51,12 +52,18 @@
 		<aside>
 			<dl>
 				<dt>Status</dt>
-				<dd>
+				<dd class="project-status">
 					{project.archived && project.status !== 'reference' ? 'Archived · ' : ''}{project.status}
 				</dd>
+				<dt>Date</dt>
+				<dd><time datetime={project.date}>{date.format(new Date(project.date))}</time></dd>
 				{#if project.stack.length}
 					<dt>Built with</dt>
 					<dd>{project.stack.join(' · ')}</dd>
+				{/if}
+				{#if project.tags.length}
+					<dt>Tags</dt>
+					<dd>{project.tags.join(' · ')}</dd>
 				{/if}
 			</dl>
 			{#if data.next.path !== project.path}

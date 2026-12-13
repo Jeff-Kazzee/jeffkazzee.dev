@@ -233,6 +233,7 @@
 	font-size: clamp(2.9rem, 5.8vw, 5.45rem);
 	line-height: 1;
 	margin: 0.26em 0 0.22em;
+	overflow-wrap: anywhere;
 	text-wrap: balance;
 }
 .work .cover .button {
@@ -283,7 +284,7 @@
 	margin: 0.25em 0 1.3em;
 	font-size: 1.18rem;
 }
-.work dd::first-letter {
+.work .project-status::first-letter {
 	text-transform: uppercase;
 }
 .work .project small,
