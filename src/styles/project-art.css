@@ -5,6 +5,7 @@
   aspect-ratio: 8 / 5;
   background: center / contain no-repeat;
 }
+.project-print[data-project="othernet"] { background-image: url('../assets/work/othernet.svg?no-inline'); }
 .project-print[data-project="context-engine"] { background-image: url('../assets/work/context-engine.svg?no-inline'); }
 .project-print[data-project="vivary"] { background-image: url('../assets/work/vivary.svg?no-inline'); }
 .project-print[data-project="ps5-agent-remote"] { background-image: url('../assets/work/ps5-agent-remote.svg?no-inline'); }

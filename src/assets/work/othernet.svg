@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>A globe popping out of a stack of browser windows, with a red arrow cursor</title>
+  <defs>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <circle cx="2" cy="2" r="1.45" fill="#19354a"/>
+    </pattern>
+    <path id="spark" d="m0-18 5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/>
+  </defs>
+  <path fill="url(#dots)" d="m30 244 214-50 193 60-198 39Z"/>
+  <g stroke="#0c1724" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-9 217 139)">
+      <rect x="67" y="35" width="277" height="189" rx="13"/>
+      <rect x="60" y="28" width="277" height="189" rx="13" fill="#a6bfcc"/>
+      <path d="M60 60h277M80 44h1m14 0h1m14 0h1"/>
+      <path d="M60 65h277v131H60z" fill="url(#dots)" stroke="none"/>
+    </g>
+    <g transform="rotate(5 230 150)">
+      <rect x="108" y="58" width="280" height="188" rx="12"/>
+      <rect x="99" y="50" width="280" height="188" rx="12" fill="#faf9f0"/>
+      <path d="M99 84h280M118 67h1m14 0h1m14 0h1"/>
+      <path d="M175 67h181" stroke="#a6bfcc" stroke-width="10"/>
+      <path fill="url(#dots)" stroke="none" d="M111 96h256v130H111z"/>
+    </g>
+    <g transform="rotate(-19 229 156)">
+      <circle cx="229" cy="156" r="94"/>
+      <circle cx="224" cy="149" r="93" fill="#ff4d31"/>
+      <g fill="none" stroke-width="5">
+        <ellipse cx="224" cy="149" rx="48" ry="93"/>
+        <path d="M224 56v186M131 149h186M146 99q78 22 156 0M146 199q78-22 156 0"/>
+        <path d="M166 109q10-17 28-24" stroke="#faf9f0" stroke-width="8"/>
+      </g>
+    </g>
+    <path d="m287 151 102 38-40 14 35 43-25 18-31-45-25 32Z"/>
+    <path d="m281 143 102 38-41 14 35 43-24 18-32-44-25 32Z" fill="#faf9f0"/>
+    <path d="m261 121 5 10m-19 20 14 1m26-43-3 14" stroke="#faf9f0" stroke-width="5"/>
+  </g>
+  <g fill="#ff4d31">
+    <use href="#spark" x="407" y="54"/>
+    <use href="#spark" x="60" y="197"/>
+  </g>
+  <use href="#spark" transform="translate(425 88) scale(.55)"/>
+</svg>
