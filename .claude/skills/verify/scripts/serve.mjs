@@ -25,7 +25,7 @@ async function resolveFile(path) {
   // Keep the normal paths on Astro for the fallback journeys.
   const app = join(dist, '..', 'app', '.svelte-kit', 'cloudflare');
   const home = path === '/__verify-home.html';
-  const project = /^\/__verify-(projects\/[a-z0-9-]+\/)$/.exec(path)?.[1];
+  const project = /^\/__verify-(projects\/(?:[a-z0-9-]+\/)?)$/.exec(path)?.[1];
   const asset = path.startsWith('/_app/immutable/assets/') || path.startsWith('/home/');
   const root = home || project || asset ? app : dist;
   if (path.split('/').includes('..')) return null;

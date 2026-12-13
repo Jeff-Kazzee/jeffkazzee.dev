@@ -266,9 +266,10 @@ try {
     }
     return evaluate(palette);
   }
+  const palettePages = new Map([['/', '/__verify-home.html'], ['/projects/', '/__verify-projects/']]);
   for (const path of ['/', home['Inner page for the mark check']]) {
     const expected = await readPalette(LIVE + path);
-    const actual = await readPalette(local + (path === '/' ? '/__verify-home.html' : path));
+    const actual = await readPalette(local + (palettePages.get(path) ?? path));
     await shot(`palette-${path.replaceAll('/', '') || 'home'}`);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) paletteFails.push(`${path}: local ${JSON.stringify(actual)} live ${JSON.stringify(expected)}`);
   }
