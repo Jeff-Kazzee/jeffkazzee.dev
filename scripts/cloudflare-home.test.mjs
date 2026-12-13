@@ -17,7 +17,7 @@ test('the Worker ships the prerendered Svelte homepage with no client router', a
   assert.match(home, /\/home\/listen-250\.avif/);
   const email = availability.contact.find(item => item.label === 'Email').href;
   assert.equal(home.split('href="' + email + '"').length - 1, 2);
-  for (const href of ['/projects/', '/wiki/', '/projects/context-engine/', '/projects/vivary/', '/work-with-me/']) {
+  for (const href of ['/projects/', '/wiki/', '/projects/context-engine/', '/projects/vivary/', '/projects/othernet/', '/work-with-me/']) {
     assert.ok(home.includes('href="' + href + '"'), href);
     await stat(new URL('.' + href + 'index.html', root));
   }
@@ -242,6 +242,15 @@ test('all project URLs use matching Svelte, Markdown, sitemap and API content', 
     assert.match(text, /24\.22\.1.*26\.12\.1/, file);
     assert.doesNotMatch(text, /Node 24 or newer/, file);
   }
+  const othernet = projects.find(p => p.slug === 'othernet');
+  assert.equal(othernet.liveUrl, 'https://othernet.jeffkazzee.dev/');
+  assert.equal(othernet.releaseUrl, 'https://github.com/Jeff-Kazzee/othernet/releases/latest/download/Othernet-Windows-x64.zip');
+  for (const url of [othernet.liveUrl, othernet.releaseUrl]) {
+    assert.ok(home.includes('href="' + url + '"'), url);
+  }
+  const detail = await pageAt('/projects/othernet/');
+  assert.match(detail, /Windows x64 ZIP/);
+  assert.doesNotMatch(detail, /Windows beta/);
   const vivary = projects.find(p => p.slug === 'vivary');
   assert.equal(vivary.status, 'beta');
   assert.match(vivary.releaseUrl, /^https:\/\/github.com\/vivary-dev\/vivary\/releases\//);

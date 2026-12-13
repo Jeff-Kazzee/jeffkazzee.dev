@@ -21,7 +21,7 @@ const bySlug = new Map(projects.map((p) => [p.id, p]));
  */
 const FEATURE = 'vivary';
 const CARDS = ['open-world-factbook', 'llm-arcade', 'puckwork'];
-const ROWS = ['context-engine', 'ps5-agent-remote'];
+const ROWS = ['othernet', 'context-engine', 'ps5-agent-remote'];
 
 function pick(slug: string, needsLive: boolean): Project {
   const project = bySlug.get(slug);

@@ -46,10 +46,10 @@ because `astro.config.mjs` bakes both into the script bundle and A11 compares
 pages byte for byte. Run `bash .claude/skills/verify/scripts/fetch-production.sh` first. Then it serves `dist/` with
 `scripts/serve.mjs`, which applies the redirects and headers from `vercel.json`.
 For A5 the local server exposes the prerendered Cloudflare homepage at
-`/__verify-home.html` with its own CSS and artwork. Compare that page to
-the live root and compare the Astro inner page at its normal URL. A failed
-load or unexpected redirect fails A5. All fallback journeys still use the
-original Astro build at `/`.
+`/__verify-home.html` and the Work index at `/__verify-projects/`. Compare
+those pages with live `/` and `/projects/` respectively. A failed load or
+unexpected redirect fails A5. Fallback checks still use the original Astro
+build at the normal URLs.
 Ready is the line `LAUNCH_RESULT=pass http://127.0.0.1:<port>`.
 
 `LAUNCH_RESULT=fail` is a verdict, not a reason to stop. Report it as a failed

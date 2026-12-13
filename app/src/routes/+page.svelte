@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { arrow } from '#lib/icons.svelte';
+	import globe from '../../../src/assets/work/othernet.svg?no-inline';
 	import './home.css';
 
 	let { data }: PageProps = $props();
@@ -89,8 +90,30 @@
 		/>
 	</section>
 
+	<section class="experiment" aria-labelledby="othernet">
+		<div class="panel-label">{@render number('03')} Playground</div>
+		<div class="project-meta">
+			<h2 id="othernet"><a href={data.othernet.path}>Othernet</a></h2>
+			<a class="status windows" href={data.othernet.releaseUrl}>
+				Windows x64 ZIP {@render arrow(true)}
+			</a>
+		</div>
+		<div class="demo">
+			<p>{data.othernet.description}</p>
+			<a class="button" href={data.othernet.liveUrl}>Try Othernet {@render arrow(true)}</a>
+		</div>
+		<img
+			class="keyboard globe"
+			src={globe}
+			width="480"
+			height="300"
+			alt="A globe pops out of a browser window."
+			loading="lazy"
+		/>
+	</section>
+
 	<section class="wiki" aria-labelledby="story">
-		<div class="panel-label">{@render number('03')} The Wiki &nbsp;/&nbsp; Essay</div>
+		<div class="panel-label">{@render number('04')} The Wiki &nbsp;/&nbsp; Essay</div>
 		<img
 			class="inspect"
 			src="/home/inspect-330.avif"
@@ -114,7 +137,7 @@
 	</section>
 
 	<section class="contact sky" aria-labelledby="touch">
-		{@render number('04')}
+		{@render number('05')}
 		<img
 			class="dish"
 			src="/home/listen-250.avif"
