@@ -52,7 +52,7 @@
 		<aside>
 			<dl>
 				<dt>Status</dt>
-				<dd>
+				<dd class="project-status">
 					{project.archived && project.status !== 'reference' ? 'Archived · ' : ''}{project.status}
 				</dd>
 				<dt>Date</dt>

@@ -203,6 +203,15 @@ test('Work and every project share the same large preview card', async () => {
   }
 });
 
+test('project detail pages ship a wrapping rule for long titles', async () => {
+  const page = new URL('projects/bellamente/index.html', root);
+  const html = await readFile(page, 'utf8');
+  const sheets = [...html.matchAll(/href="([^"]+\.css)"/g)];
+  const css = await Promise.all(sheets.map(([, href]) => readFile(new URL(href, page), 'utf8')));
+  // The cover clips its contents, so document width alone cannot detect a cut-off title.
+  assert.ok(css.some(sheet => /\.work \.cover h1\s*\{[^}]*overflow-wrap:\s*anywhere\b/.test(sheet)));
+});
+
 test('all project URLs use matching Svelte, Markdown, sitemap and API content', async () => {
   const { projects } = JSON.parse(await readFile(new URL('api/content.json', root)));
   const sitemap = await readFile(new URL('sitemap-0.xml', root), 'utf8');
