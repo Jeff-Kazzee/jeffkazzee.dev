@@ -256,3 +256,25 @@ test('all project URLs use matching Svelte, Markdown, sitemap and API content', 
   assert.match(vivary.releaseUrl, /^https:\/\/github.com\/vivary-dev\/vivary\/releases\//);
   assert.ok((await pageAt('/projects/context-engine/')).includes('href="/context-engine/#demo"'));
 });
+
+test('prompt library ships every prompt, the download, stable links and its optional script', async () => {
+  const html = await pageAt('/prompts/');
+  const source = await readFile(new URL('../src/data/prompts.md', import.meta.url), 'utf8');
+  assert.equal(await readFile(new URL('prompts.md', root), 'utf8'), source);
+  const numbers = [...source.matchAll(/^### (\d+)\. /gm)].map(match => match[1]);
+  assert.equal(numbers.length, 20);
+  assert.deepEqual([...html.matchAll(/<article id="prompt-(\d+)"/g)].map(match => match[1]), numbers);
+  assert.equal(html.match(/class="prompt-body"/g)?.length, numbers.length);
+  assert.equal(html.match(/class="copy"/g)?.length, numbers.length);
+  for (const [, number] of html.matchAll(/href="#prompt-(\d+)"/g)) {
+    assert.ok(numbers.includes(number), 'Missing prompt ' + number);
+  }
+  for (const path of ['/', '/wiki/', '/projects/', '/notes/two-versions-of-the-same-page/']) {
+    assert.ok((await pageAt(path)).includes('href="/prompts/"'), path);
+  }
+  assert.match(html, /href="\/prompts.md" download=/);
+  assert.match(html, /src="\/prompt-library.js"/);
+  await stat(new URL('prompt-library.js', root));
+  const sitemap = await readFile(new URL('sitemap-0.xml', root), 'utf8');
+  assert.equal(sitemap.split('<loc>https://jeffkazzee.dev/prompts/</loc>').length, 2);
+});

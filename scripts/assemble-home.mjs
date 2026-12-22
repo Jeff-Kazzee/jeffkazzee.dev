@@ -46,6 +46,12 @@ const article = note => [
 
 const sitemapFile = new URL('sitemap-0.xml', site);
 const sitemap = await readFile(sitemapFile, 'utf8');
+// Keep the downloadable source identical to the Markdown served by the Worker.
+await mkdir(new URL('prompts/', site), { recursive: true });
+for (const path of ['prompts/index.html', 'prompt-library.js', 'prompts.md']) {
+  await copyFile(new URL(path, app), new URL(path, site));
+}
+
 const additions = [];
 for (const page of [...sections, ...notes]) {
   const dir = new URL('.' + page.path, site);
@@ -53,6 +59,8 @@ for (const page of [...sections, ...notes]) {
   await copyFile(new URL('.' + page.path + 'index.html', app), new URL('index.html', dir));
   const lines = 'guide' in page ? article(page) : index(page.slug);
   await writeFile(new URL('.' + twinPath(page.path), site), lines.join('\n\n') + '\n');
+}
+for (const page of [...sections, ...notes, { path: '/prompts/' }]) {
   const entry = '<loc>' + SITE + page.path + '</loc>';
   if (!sitemap.includes(entry)) additions.push('<url>' + entry + '</url>');
 }
