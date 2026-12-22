@@ -4,7 +4,21 @@ const count = document.querySelector('#matches');
 const filters = [...document.querySelectorAll('[data-filter]')];
 const prompts = [...library.querySelectorAll('article')];
 const normalize = (text) => text.toLowerCase().replace(/[’']/g, '');
-const index = prompts.map((p) => normalize(p.textContent + ' ' + p.dataset.group));
+// Include the shorter labels readers see in the running order. Copy controls
+// and the hidden clipboard instructions are not part of a prompt.
+const index = prompts.map((prompt) => {
+	const fields = prompt.querySelectorAll(
+		'.number, .name, .outcome, .prompt-body, .inside p:not(.manual)'
+	);
+	const shortcut = document.querySelector('#guide a[href="#' + prompt.id + '"]');
+	return normalize(
+		[
+			prompt.dataset.group,
+			shortcut?.textContent,
+			...Array.from(fields, (field) => field.textContent)
+		].join(' ')
+	);
+});
 const empty = document.querySelector('#empty');
 const announcement = document.querySelector('#announcement');
 let group = '';

@@ -2,6 +2,7 @@
 	display: none !important;
 }
 #main {
+	container-type: inline-size;
 	--space: clamp(1.1rem, 3vw, 2.8rem);
 	--navy: #102134;
 	overflow-wrap: anywhere;
@@ -318,9 +319,9 @@ details[open] summary::after {
 		flex: auto;
 	}
 }
-@media (max-width: 699px) {
+@container (max-width: 40rem) {
 	.cover h1 {
-		font-size: clamp(2.65rem, 11vw, 3.5rem);
+		font-size: clamp(2.65rem, 11cqw, 3.5rem);
 		max-width: 58%;
 	}
 	.cover h1::after {
@@ -434,5 +435,31 @@ details[open] summary::after {
 	}
 	.list-top h2 {
 		font-size: 1.22rem;
+	}
+}
+
+/* When readers enlarge text, leave the full row available for each control. */
+@container (max-width: 18rem) {
+	.cover img {
+		display: none;
+	}
+	.cover h1 {
+		max-width: none;
+		font-size: min(2.65rem, 22cqw);
+	}
+	.groups {
+		grid-template-columns: 1fr;
+	}
+	.list-top {
+		flex-wrap: wrap;
+		gap: 0;
+	}
+	#main .copy {
+		position: static;
+		width: 100%;
+		margin-bottom: 1rem;
+	}
+	.prompt-body {
+		padding: 0.5em;
 	}
 }
