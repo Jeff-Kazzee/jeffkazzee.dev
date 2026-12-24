@@ -235,8 +235,9 @@ h1 .ask-it { display: block; color: var(--orange); }
 .tiers td { overflow-wrap: anywhere; }
 .tiers td:last-child { width: 41%; padding-right: 0; }
 .tiers .t0 th { font-size: 1.6rem; }
-.tiers .t1 th { font-size: 2.5rem; }
-.tiers .t2 th { font-size: 4.4rem; }
+/* Normal spacing keeps the i and u in Medium apart. The vw caps only bite on a narrow phone with enlarged text. */
+.tiers .t1 th { font-size: min(2.5rem, 17.5vw); letter-spacing: 0; }
+.tiers .t2 th { font-size: min(4.4rem, 33vw); }
 .tiers tr:last-child td, .tiers tr:last-child th { border-top-width: 3px; padding-block: 1.1rem; border-bottom: 3px solid; }
 .tiers svg { display: block; margin-bottom: 0.4rem; }
 

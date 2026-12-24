@@ -169,7 +169,10 @@ try {
 
   // Additive visual proof for task 125, independent of existing A1 to A12.
   const heroMetrics = [];
-  const heroPaths = [...new Set(paths.filter((path) => path !== '/').concat(['/404/', '/offline/', '/contact-thanks/']))];
+  // Standalone posts open with their own drawing, so they are not space-hero routes.
+  // STANDALONE below checks each one instead. Every other page still needs a space hero.
+  const standalone = ['/blog/boris-cherny-claude-code/'];
+  const heroPaths = [...new Set(paths.filter((path) => path !== '/' && !standalone.includes(path)).concat(['/404/', '/offline/', '/contact-thanks/']))];
   const fixedHarnessImages = {
     '/deepseek-harness/': 'pillars-miri',
     '/deepseek-harness/advisor-models/': 'arp142',
@@ -251,6 +254,58 @@ try {
   const heroVariety = new Set(heroMetrics.map((metric) => metric.imageId));
   report('SPACE-VARIETY', heroVariety.size === 5 ? 'PASS' : 'FAIL', 'the five approved Harness routes use five distinct local images', [...heroVariety].join(', '));
   writeFileSync(join(evidence, 'space-hero-metrics.json'), JSON.stringify(heroMetrics, null, 2));
+
+  // Layout, drawings and accessibility of the standalone posts. The narrow and enlarged
+  // runs cover what a space hero would otherwise have been checked for, and more.
+  const standaloneMetrics = [];
+  for (const viewport of [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'mobile', width: 390, height: 844 }, { name: 'narrow', width: 320, height: 640 }, { name: 'mobile-text-200', width: 390, height: 844, text: '200%' }]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name !== 'desktop' });
+    for (const path of standalone) {
+      await open(local + path);
+      if (viewport.text) await evaluate(`document.documentElement.style.setProperty('font-size', '${viewport.text}', 'important')`);
+      const metrics = await evaluate(`document.fonts.ready.then(async () => {
+        const all = (selector) => [...document.querySelectorAll(selector)];
+        const shown = (el) => el.getClientRects().length > 0;
+        const text = (id) => document.getElementById(id)?.textContent.trim() ?? '';
+        const named = (el) => Boolean(el.getAttribute('aria-label')?.trim() || el.textContent.trim() || el.labels?.length);
+        const headings = all('h1'), rect = headings[0]?.getBoundingClientRect(), header = document.querySelector('body > header');
+        const levels = all('h1, h2, h3, h4, h5, h6').map((el) => Number(el.tagName[1]));
+        const drawings = all('main svg[role="img"]').filter(shown);
+        const share = document.querySelector('meta[property="og:image"]')?.content;
+        const image = new Image();
+        image.src = share ? new URL(share).pathname : '';
+        await image.decode().catch(() => {});
+        return {
+          spaceHeroes: all('[data-space-hero]').length,
+          headings: headings.map((el) => el.textContent.trim()),
+          headingWithinViewport: Boolean(rect && rect.left >= 0 && rect.right <= innerWidth + 1),
+          clearOfNavigation: Boolean(rect && header && rect.top >= header.getBoundingClientRect().bottom),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          openingDrawing: drawings.some((el) => el.closest('main header')),
+          drawings: drawings.length,
+          drawingProblems: drawings.filter((el) => {
+            const box = el.getBoundingClientRect(), labels = (el.getAttribute('aria-labelledby') ?? '').split(' ').map(text);
+            return box.height < 100 || box.left < -1 || box.right > innerWidth + 1 || labels.length !== 2 || !labels.every(Boolean);
+          }).map((el) => el.getAttribute('aria-labelledby')),
+          unlabelledGraphics: all('main svg').filter((el) => shown(el) && el.getAttribute('role') !== 'img' && !el.closest('[aria-hidden="true"]')).length + all('main img:not([alt])').length,
+          shareImage: image.naturalWidth + 'x' + image.naturalHeight,
+          language: document.documentElement.lang,
+          skippedLevels: levels.filter((level, i) => i && level > levels[i - 1] + 1).length,
+          unnamedControls: all('a[href], button, input, summary').filter((el) => shown(el) && !named(el)).length,
+          skipLink: Boolean(document.querySelector(document.querySelector('body > a.skip')?.hash || 'none')),
+          mainNav: all('nav[aria-label="Main"] a[href^="/"]').length,
+          linksToWriting: Boolean(document.querySelector('main a[href="/blog/"]')),
+        };
+      })`);
+      const ok = paths.includes(path) && metrics.spaceHeroes === 0 && metrics.headings.length === 1 && Boolean(metrics.headings[0]) && metrics.headingWithinViewport && metrics.clearOfNavigation && metrics.overflow <= 1
+        && metrics.openingDrawing && metrics.drawingProblems.length === 0 && metrics.unlabelledGraphics === 0 && metrics.shareImage === '1200x630'
+        && metrics.language === 'en' && metrics.skippedLevels === 0 && metrics.unnamedControls === 0 && metrics.skipLink && metrics.mainNav >= 2 && metrics.linksToWriting && page.errors.length === 0;
+      standaloneMetrics.push({ path, viewport: viewport.name, ...metrics, errors: [...page.errors], ok });
+      report('STANDALONE', ok ? 'PASS' : 'FAIL', `${viewport.name} ${path}: layout, ${metrics.drawings} described drawings and accessibility`, ok ? '' : JSON.stringify({ ...metrics, errors: page.errors }));
+      await shot(`standalone-${viewport.name}-${path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9]+/gi, '-')}`);
+    }
+  }
+  writeFileSync(join(evidence, 'standalone-metrics.json'), JSON.stringify(standaloneMetrics, null, 2));
   await send('Emulation.clearDeviceMetricsOverride');
 
   // A5. Palette against live production, rendered in the same browser.
