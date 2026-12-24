@@ -1,0 +1,17 @@
+---
+// The live site's header, with links back to it.
+import Arrow from './Arrow.astro';
+import { availability } from '../../../data/agent-surface.mjs';
+const email = availability.contact.find((item) => item.label === 'Email')?.href;
+// The Wiki exists only in the Cloudflare build, same as src/components/SiteHeader.astro.
+const wiki = process.env.CLOUDFLARE_WIKI === '1';
+---
+<header class="site">
+	<a class="brand" href="/"><span class="wordmark">jeffkazzee.dev</span><span class="initials">JK</span><span class="sr"> home</span></a>
+	<nav class="main-nav" aria-label="Main">
+		<a href="/projects/">Work</a>
+		{wiki ? <a href="/wiki/">The Wiki</a> : <a href="/blog/">Writing</a>}
+		<a class="studio" href="https://highsignalsociety.com/">Studio <Arrow out /></a>
+		<a class="email" href={email}>Email me <Arrow out /></a>
+	</nav>
+</header>

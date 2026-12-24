@@ -1,0 +1,16 @@
+---
+// The margin: how to do it elsewhere and what to read next.
+import type { Idea } from '../types';
+import { paths } from '../jump.mjs';
+import Arrow from './Arrow.astro';
+import Prompt from './Prompt.astro';
+interface Props { idea: Idea }
+const { idea } = Astro.props;
+const any = idea.anywhere;
+// Keep the arrow with the last word so it never lands alone on a line.
+const cut = (t: string) => { const i = t.lastIndexOf(' '); return [t.slice(0, i + 1), t.slice(i + 1)]; };
+---
+<aside class="notes" aria-label={`Notes on number ${idea.n}`}>
+	{any && <div class="any"><h3>With any agent</h3>{any.text && <p set:html={paths(any.text)} />}{any.prompt && <Prompt text={[any.prompt]} needs={any.needs} />}</div>}
+	<div><h3>Read more</h3><ul>{idea.docs.map((d) => <li><a href={d.url}>{cut(d.label)[0]}<span class="nb">{cut(d.label)[1]}<Arrow out /></span></a></li>)}</ul></div>
+</aside>

@@ -58,6 +58,8 @@ const blog = defineCollection({
     tags: z.array(z.string()).default([]),
     canonicalUrl: z.url().optional(),
     draft: z.boolean().default(false),
+    /** The page and its Markdown come from src/pages/blog/ and src/features/. This entry lists it. */
+    standalone: z.boolean().default(false),
   }),
 });
 

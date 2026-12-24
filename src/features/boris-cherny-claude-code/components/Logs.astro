@@ -1,0 +1,12 @@
+---
+// Number 7: what the log adds. Three pages, one of them starts failing after one change.
+const N = 24, cut = 13;
+const rows = ['English page', 'German page', 'Staff page'];
+---
+<figure class="logs">
+	<div class="strip" aria-hidden="true">
+		<p class="flag"><b>2:14 p.m.</b> Table lookup changes</p>
+		{rows.map((r, k) => <div class="row"><span>{r}</span><i>{[...Array(N).keys()].map((i) => <b class:list={{ bad: k === 1 && i >= cut }} />)}</i></div>)}
+	</div>
+	<figcaption>Each mark is a booking attempt. Crosses failed.</figcaption>
+</figure>

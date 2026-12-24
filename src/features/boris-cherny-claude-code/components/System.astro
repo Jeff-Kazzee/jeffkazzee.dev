@@ -1,0 +1,23 @@
+---
+import type { Names } from '../types';
+import { system } from '../content.mjs';
+import Figure from './Figure.astro';
+import { starsWide, starsTall } from '../art/stars.mjs';
+interface Props { names: Names }
+const { names } = Astro.props;
+const list = Object.values(names), all = list.map((i) => `${i.n} ${i.short}`).join(', ');
+// The same links the chart draws, each said once.
+const links = list.flatMap((i) => { const later = list.filter((j) => j.n > i.n && (i.related.includes(j.n) || j.related.includes(i.n))).map((j) => j.n); return later.length ? [`${i.n} to ${later.join(' and ').replace(/ and (?=.* and )/g, ', ')}`] : []; }).join('. ');
+---
+<section id="connect" class="system" aria-labelledby="connect-h">
+	<div class="sky">
+		<h2 id="connect-h">{system.title}</h2>
+		<Figure id="system" title="The twelve habits as a star chart" desc={`Twelve numbered stars joined by lines. ${all}. Number 4 is orange, larger than the rest and marked as where I’d start. One thick orange line joins 10 to 4, the link Boris makes himself. The other lines are faint dots. The links: ${links}.`} wide={starsWide()} tall={starsTall()} />
+	</div>
+	<div class="order">
+		<h3>{system.order.title}</h3>
+		<ol>
+			{system.order.steps.map((s) => <li><p class="stops">{s.ideas.map((n) => <a href={`#${names[n].slug}`} aria-label={`Number ${n}, ${names[n].short}`}>{n}</a>)}</p><p>{s.text}</p></li>)}
+		</ol>
+	</div>
+</section>

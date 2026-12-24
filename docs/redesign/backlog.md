@@ -1,6 +1,6 @@
 # Backlog: jeffkazzee.dev redesign
 
-From the [PRD](prd.md) and the [decisions](decisions.md). The work sits under #40. Each epic below becomes a GitHub issue under #40, and each task a sub-issue of its epic. Epic A is #50, and #51 is filed under it. #52 (filed without a parent) and #42 (filed under #40) also belong to epic A. The rest are not filed yet.
+From the [PRD](prd.md) and the [decisions](decisions.md). The work sits under #40. Each epic below is a GitHub issue under #40, and each task a sub-issue of its epic. Epic A is #50, with #51, #52 and #42 under it. The rest were filed on 2026-12-11 as #58 to #109: A3 to A5 are #58 to #60, then epics B to G are #61, #70, #83, #93, #97 and #103, each followed by its tasks in the order below.
 
 Each task is one sitting with one outcome. `Jeff` in the Owner column means a decision, an account or money, so an agent can't do it. Blocked by lists task IDs. A task is ready when everything it is blocked by is closed.
 
