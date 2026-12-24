@@ -106,7 +106,8 @@ export const ideas = [
 		example: {
 			title: 'What would still wait for me',
 			body: [
-				'For the first week, every request. After that I’d loosen up on an isolated copy of the site and keep control of anything that deletes data or sends money or email.'
+				'For the first week, every request. After that I’d loosen up on an isolated copy of the site and keep control of anything that deletes data or sends money or email.',
+				'In a Project, answer the request inside the waiting thread. A yes in the main conversation leaves it waiting. In the terminal, approving a blocked action in <code>/permissions</code> only lets Claude retry it, and the retry can still be blocked. To allow it from now on, add a permission rule.'
 			]
 		},
 		wrong: [
@@ -137,7 +138,7 @@ export const ideas = [
 				'Here’s a small <code>verify</code> skill. For table 6, I’d switch to German before step 4.'
 			],
 			after: [
-				'My own <a href="https://github.com/Jeff-Kazzee/jeffkazzee.dev/tree/dev/.claude/skills/verify">verify skill for jeffkazzee.dev</a> opens the site in Chrome. It reads its checklist from the live version, so an agent can’t pass by changing the answers.'
+				'My own <a href="https://github.com/Jeff-Kazzee/jeffkazzee.dev/tree/dev/.claude/skills/verify">verify skill for jeffkazzee.dev</a> opens the site in Chrome. Its checklist comes from the production branch, so editing the version under test doesn’t change the answers it’s checked against.'
 			],
 			code: {
 				label: '.claude/skills/verify/SKILL.md',
@@ -355,11 +356,12 @@ If a step can't run, say so. Never mark it passed.`
 		example: {
 			title: 'My home page gets 240 KB',
 			body: [
-				'That’s the budget for jeffkazzee.dev on a phone. A check estimates the size from the built files and fails when it’s over. I’d try the same limit on the restaurant’s page.'
+				'That’s the budget for jeffkazzee.dev on a phone. A check estimates the size from the built files and fails when it’s over. I’d try the same limit on the restaurant’s page.',
+				'After shrinking the photo, measure the page again, then complete a booking to make sure nothing broke.'
 			]
 		},
 		wrong: [
-			'An empty page could beat 500 milliseconds, so say what has to keep working. Test on the kind of phone your guests use, and stop when nobody can tell the difference.'
+			'An empty page could beat 500 milliseconds, and checks run faster if you skip half of them, so say what has to keep working. Test on the kind of phone your guests use, and stop when nobody can tell the difference.'
 		],
 		docs: [
 			{ label: 'This site’s budget check', url: 'https://github.com/Jeff-Kazzee/jeffkazzee.dev/blob/dev/app/scripts/check-budget.mjs' }
