@@ -39,13 +39,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Astro resizes about 90 images on a cold build, about a minute of each job.
       # Each cached file is named by a hash of its source and settings, so an old one is
-      # never used for a new image. A lockfile change starts again from nothing.
+      # never used for a new image. A change to either lockfile starts from nothing.
       - name: Reuse images Astro already resized
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: node_modules/.astro/assets
-          key: astro-images-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
-          restore-keys: astro-images-${{ hashFiles('package-lock.json') }}-
+          key: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
+          restore-keys: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-
       - run: pnpm run agent-surface
       - run: pnpm run build
       - run: pnpm run verify
@@ -95,11 +95,11 @@ jobs:
       - run: npm ci
       # The same cache as the check job. npm ci empties node_modules, so it comes after.
       - name: Reuse images Astro already resized
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: node_modules/.astro/assets
-          key: astro-images-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
-          restore-keys: astro-images-${{ hashFiles('package-lock.json') }}-
+          key: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
+          restore-keys: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-
       - name: Build and test the combined Cloudflare site
         working-directory: app
         run: pnpm build:cloudflare
