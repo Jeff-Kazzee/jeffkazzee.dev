@@ -17,8 +17,14 @@ trap 'exit 130' INT TERM
 run() {
   local status=0
   if "$HERE/launch.sh" "$REPO" && "$HERE/doctor.sh" "$REPO"; then
-    node "$SKILL/scripts/checks.mjs" "$REPO" "$VERIFY_PORT" "$EVIDENCE" || status=1
+    # checks.mjs mostly waits on other sites, so it runs beside the browser.
+    # Its lines are held back and printed whole.
+    node "$SKILL/scripts/checks.mjs" "$REPO" "$VERIFY_PORT" "$EVIDENCE" > "$STATE/checks.log" 2>&1 &
+    local checks=$!
+    echo "$checks" > "$STATE/checks.pid"
     node "$SKILL/scripts/browser.mjs" "$REPO" "$VERIFY_PORT" "$CHROME_PORT" "$STATE" "$EVIDENCE" || status=1
+    wait "$checks" || status=1
+    cat "$STATE/checks.log"
   else
     status=1
   fi

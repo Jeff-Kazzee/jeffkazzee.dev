@@ -78,6 +78,10 @@ node .claude/skills/verify/scripts/checks.mjs "$PWD" 4410 <evidence>
 node .claude/skills/verify/scripts/browser.mjs "$PWD" 4410 4411 <state-folder> <evidence>
 ```
 
+`run-all.sh` runs the two side by side and prints the `checks.mjs` lines last. Inside
+`browser.mjs`, pages that do not depend on each other load in four tabs at once. Set
+`VERIFY_TABS=1` to load them one by one when a result looks like a timing problem.
+
 `checks.mjs` covers the KEY check and A7 to A11. Those are internal links on
 every built page, external links, the budget, the CSP `connect-src` allowlist
 against the origins client code sends to, and byte parity of every page with
