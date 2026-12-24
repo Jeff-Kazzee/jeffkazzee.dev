@@ -37,6 +37,15 @@ jobs:
           git show "$production_ref:.claude/skills/verify/acceptance.md" > verify-evidence/acceptance-from-production.md
       - run: node scripts/prepare-ci.mjs
       - run: pnpm install --frozen-lockfile
+      # Astro resizes about 90 images on a cold build, about a minute of each job.
+      # Each cached file is named by a hash of its source and settings, so an old one is
+      # never used for a new image. A lockfile change starts again from nothing.
+      - name: Reuse images Astro already resized
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro/assets
+          key: astro-images-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
+          restore-keys: astro-images-${{ hashFiles('package-lock.json') }}-
       - run: pnpm run agent-surface
       - run: pnpm run build
       - run: pnpm run verify
@@ -84,6 +93,13 @@ jobs:
       - run: pnpm --dir app check
       - run: pnpm --dir app test
       - run: npm ci
+      # The same cache as the check job. npm ci empties node_modules, so it comes after.
+      - name: Reuse images Astro already resized
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro/assets
+          key: astro-images-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
+          restore-keys: astro-images-${{ hashFiles('package-lock.json') }}-
       - name: Build and test the combined Cloudflare site
         working-directory: app
         run: pnpm build:cloudflare
