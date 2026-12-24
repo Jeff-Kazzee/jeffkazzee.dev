@@ -1,18 +1,16 @@
 ---
-// The margin: how to do it elsewhere, where the feature stands today, what to read next.
-import type { Idea, Names } from '../types';
+// The margin: how to do it elsewhere and what to read next.
+import type { Idea } from '../types';
 import { paths } from '../jump.mjs';
 import Arrow from './Arrow.astro';
 import Prompt from './Prompt.astro';
-interface Props { idea: Idea; names: Names }
-const { idea, names } = Astro.props;
+interface Props { idea: Idea }
+const { idea } = Astro.props;
 const any = idea.anywhere;
 // Keep the arrow with the last word so it never lands alone on a line.
 const cut = (t: string) => { const i = t.lastIndexOf(' '); return [t.slice(0, i + 1), t.slice(i + 1)]; };
 ---
 <aside class="notes" aria-label={`Notes on number ${idea.n}`}>
 	{any && <div class="any"><h3>With any agent</h3>{any.text && <p set:html={paths(any.text)} />}{any.prompt && <Prompt text={[any.prompt]} needs={any.needs} />}</div>}
-	{idea.status && <div class="status"><h3>Where it stands</h3><p set:html={idea.status} /></div>}
 	<div><h3>Read more</h3><ul>{idea.docs.map((d) => <li><a href={d.url}>{cut(d.label)[0]}<span class="nb">{cut(d.label)[1]}<Arrow out /></span></a></li>)}</ul></div>
-	{idea.related.length > 0 && <div><h3>Works with</h3><ul>{idea.related.map((n) => <li><a href={`#${names[n].slug}`}><i>{n}</i>{names[n].short}</a></li>)}</ul></div>}
 </aside>

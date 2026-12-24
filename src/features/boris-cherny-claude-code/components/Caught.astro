@@ -1,7 +1,10 @@
 ---
 // Number 3: Anthropic's own test as two fields of dots. 14 of 100 people, 89 of 100 commands.
 import { C } from '../art/ink.mjs';
-// Rows of 20 with room, rows of 10 on a phone. The two fields stay side by side, because the caption says "on the right".
+import type { Idea } from '../types';
+interface Props { tally: NonNullable<Idea['tally']> }
+const { tally } = Astro.props;
+// Rows of 20 with room, rows of 10 on a phone.
 const grid = (n: number, cols: number) => {
 	let on = '', off = '';
 	for (let i = 0; i < 100; i++) {
@@ -13,6 +16,5 @@ const grid = (n: number, cols: number) => {
 };
 ---
 <figure class="caught">
-	<div><p><b>14</b> <span>in 100 caught by people</span></p><Fragment set:html={grid(14, 20) + grid(14, 10)} /></div>
-	<div><p><b>89</b> <span>in 100 blocked by auto mode</span></p><Fragment set:html={grid(89, 20) + grid(89, 10)} /></div>
+	{tally.map((t) => <div><p><b>{t.count}</b> <span>{t.text}</span></p><Fragment set:html={grid(t.count, 20) + grid(t.count, 10)} /></div>)}
 </figure>

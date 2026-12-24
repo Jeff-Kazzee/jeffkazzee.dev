@@ -20,6 +20,7 @@ function example(e) {
 	if (e.prompt) out.push(quoted(e.prompt), ...needed(e.needs));
 	if (e.body) out.push(all(e.body));
 	if (e.code) out.push(`\`${e.code.label}\``, '```\n' + e.code.text + '\n```', ...needed(e.needs));
+	if (e.after) out.push(all(e.after));
 	return out;
 }
 
@@ -33,8 +34,8 @@ export function toMarkdown() {
 	for (const i of ideas) {
 		out.push(`## ${i.n}. ${i.title}`, md(i.problem), `**What Boris said** ([his post](${i.post})): ${all(i.boris)}`, `> “${i.quote}” (Boris Cherny)`);
 		if (i.why) out.push(`**Why it matters:** ${all(i.why)}`);
+		if (i.tally) out.push(i.tally.map((t) => `- ${t.count} ${t.text}`).join('\n'));
 		out.push(...example(i.example), `**Where it goes wrong:** ${all(i.wrong)}`);
-		if (i.status) out.push(`**Where it stands on ${CHECKED}:** ${md(i.status)}`);
 		if (i.anywhere?.text) out.push(`**With any agent:** ${md(i.anywhere.text)}`);
 		if (i.anywhere?.prompt) out.push('**With any agent:**', quoted([i.anywhere.prompt]), ...needed(i.anywhere.needs));
 		out.push(`Read more: ${i.docs.map((d) => `[${d.label}](${d.url})`).join(', ')}`);

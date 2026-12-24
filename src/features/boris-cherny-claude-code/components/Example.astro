@@ -51,4 +51,5 @@ const readers = [[1, 0], [1, 1], [1, 2]];
 		<figure class="file"><figcaption><code set:html={paths(e.code.label)} /></figcaption><pre tabindex="0" role="region" aria-label={`Example file ${e.code.label}`}><code>{lines.map((l) => <span style={`--h:${l.hang}`}>{l.t}</span>)}</code></pre></figure>
 	)}
 	{e.code && e.needs && <p class="needs">{e.needs}</p>}
+	{e.after && <div class="body after">{e.after.map((p) => <p set:html={p} />)}</div>}
 </div>

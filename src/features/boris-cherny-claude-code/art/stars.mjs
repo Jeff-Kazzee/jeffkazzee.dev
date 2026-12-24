@@ -1,4 +1,4 @@
-// How the twelve fit together. The lines are the "Works with" links from content.mjs.
+// How the twelve fit together. The lines are the `related` numbers in content.mjs.
 // The orange one is the only link Boris makes himself.
 import { C, P, f, star, angle, polar } from './ink.mjs';
 import { text } from './parts.mjs';

@@ -21,7 +21,7 @@ export const opening = {
 		'You ask your AI to fix the booking page so nobody can reserve a table that’s already taken. It says it’s done.',
 		'You book table 6 for Friday at 7. Then you book it again.',
 		'Both reservations go through.',
-		'Boris Cherny created Claude Code in 2024. It’s an AI agent, a tool that can work on your files and run commands on its own. He works at Anthropic, which sells it. On December 23, 2026, he posted <a href="https://x.com/bcherny/status/2135821781680509089">twelve notes on how he uses it now</a>.',
+		'Boris Cherny created Claude Code, an AI agent that can work on your files and run commands on its own. He works at Anthropic, which sells it. On December 23, he posted <a href="https://x.com/bcherny/status/2135821781680509089">twelve notes on how he uses it now</a>.',
 		'The restaurant is made up. If both parties are already in the parking lot, skip to number 4.'
 	]
 };
@@ -36,22 +36,20 @@ export const ideas = [
 		title: 'Give the whole job to one coordinator',
 		post: 'https://x.com/bcherny/status/2135821783450460597',
 		quote: 'There’s no one size fits all approach',
-		problem: 'The owner wants the whole site in German too. You’ve outgrown one chat. Six tabs later, you’re trying to remember which one was fixing the menu.',
+		problem: 'The owner wants the whole site in German too. Six chat tabs later, you’re trying to remember which one was fixing the menu.',
 		boris: [
-			'Boris does 95% of his work in Projects, where Claude coordinates other agents and comes back with questions. The rest goes to Claude Tag in Slack. Many coworkers prefer typing commands in a terminal.'
+			'Boris does 95% of his work in Projects, where Claude coordinates other agents and comes back with questions. Many of his coworkers prefer typing commands in a terminal.'
 		],
 		example: {
 			title: 'Will the German fit on the button?',
 			body: [
-				'One agent pulls out the text while another builds the language switch. A third checks whether long German words fit on a phone.',
-				'You decide whether German addresses start with <code>/de/</code>. Agents can send back pull requests, proposed changes for you to review. The third might just send a screenshot of a button with half a word on it.'
+				'The coordinator splits the job three ways and brings you the one question it can’t answer. Two agents send back pull requests, which are proposed changes for you to review. The one checking long German words might just send a screenshot of a button with half a word on it.'
 			]
 		},
 		wrong: [
-			'Projects use up your plan faster. Stick to one chat for small fixes. If agents edit the same file, you may have to untangle their changes.'
+			'Projects use up your plan faster, so stick to one chat for small fixes. If two agents edit the same file, you may have to untangle their changes. Projects are also still in public beta, and they need github.com for code.'
 		],
-		status: 'Projects are in public beta and rolling out gradually on individual plans. For code, you need push access to the project on github.com and the Claude GitHub App installed there.',
-		anywhere: { text: 'Give each agent a separate working copy. Have them all report back in one place.' },
+		anywhere: { text: 'Give each agent its own copy of the files and have them all report back in one place.' },
 		docs: [
 			{ label: 'Projects', url: 'https://code.claude.com/docs/en/claude-projects' },
 			{ label: 'Boris on how he sizes a project', url: 'https://x.com/bcherny/status/2135825307089485913' }
@@ -67,20 +65,19 @@ export const ideas = [
 		quote: 'After a bit of setup, the pain was gone',
 		problem: 'The German pages will take all night. Your laptop goes to sleep when you close it, taking the job with it.',
 		boris: [
-			'Boris moved his work to the cloud about six months ago. He says he’s left jobs running for hours or even weeks. He still works locally on things like fixing his Wi-Fi.'
+			'About six months ago Boris moved his work to the cloud, and he says he’s left jobs running for hours or even weeks. He still works locally on things like fixing his Wi-Fi.'
 		],
 		figure: 'cloud',
 		example: {
-			title: '40 checks fail before dinner',
+			title: 'Check the first few changes',
 			body: [
-				'In the cloud, the agent gets its own copy of the site on another computer. It can rerun those checks while your laptop’s shut.'
+				'A job in the cloud runs on a rented computer, so it keeps going while yours is shut. That also gives a misunderstanding at 6 p.m. all night to get expensive.'
 			]
 		},
 		wrong: [
-			'Cloud Project threads don’t inherit the Claude setup on your laptop. Anthropic limits network access by default. If booking records sit on a private network, setting up a test copy can take longer than the job.',
-			'Check the first few changes. A misunderstanding at 6 p.m. has all night to get expensive.'
+			'Agents in a cloud Project don’t inherit the Claude setup on your laptop, and their network access is limited by default. If the booking records sit on a private network, setting up a test copy can take longer than the job.'
 		],
-		anywhere: { text: 'Codex has cloud tasks too. Use a machine you can throw away. Leave personal files and passwords off it.' },
+		anywhere: { text: 'Codex has cloud tasks too.' },
 		docs: [
 			{ label: 'Claude Code in the cloud', url: 'https://code.claude.com/docs/en/claude-code-on-the-web' },
 			{ label: 'Codex glossary', url: 'https://learn.chatgpt.com/docs/glossary' }
@@ -96,26 +93,25 @@ export const ideas = [
 		quote: 'It lets Claude run for much longer without needing you to babysit it.',
 		problem: 'At 11 p.m. the agent asks permission to rerun a check. You’re asleep. At breakfast it’s still asking.',
 		boris: [
-			'Boris says he uses auto mode for everything. A second Claude reviews actions that need a decision. When it blocks something harmless, he opens <code>/permissions</code>.'
+			'Auto mode is on for everything Boris does. A second Claude reviews the actions that need a decision, and when it blocks something harmless, he allows it in <code>/permissions</code>.'
 		],
 		why: [
 			'Anthropic says users approve 97% of permission requests. By the fortieth one, are you still reading?',
-			'In a separate experiment, each of 1,053 paid testers saw one dangerous prompt. About 14% caught it. Auto mode blocked 89% of the same commands.'
+			'In a separate Anthropic test, 1,053 paid testers each saw one dangerous prompt. Auto mode got the same commands, and none of them actually ran.'
+		],
+		tally: [
+			{ count: 14, text: 'in 100 caught by people' },
+			{ count: 89, text: 'in 100 blocked by auto mode' }
 		],
 		example: {
-			title: 'Where did the job stop?',
+			title: 'What would still wait for me',
 			body: [
-				'Answer in the waiting thread. Saying yes in the main Project conversation won’t help. Threads already use auto mode when available.',
-				'In the terminal, approving a blocked action in <code>/permissions</code> lets Claude retry. It can get blocked again. A lasting exception takes a separate rule.'
+				'For the first week, every request. After that I’d loosen up on an isolated copy of the site and keep control of anything that deletes data or sends money or email.'
 			]
 		},
 		wrong: [
-			'Auto mode missed about one dangerous command in nine in that test. None of those commands actually ran.',
-			'Cloud Project threads ignore permission rules and automatic actions defined in the project’s <code>.claude/settings.json</code>. A chat warning can disappear when the conversation gets shortened. I’d withhold live passwords and block publishing through the hosting account.'
+			'Auto mode still missed about one in nine. Your own rules can fail too. Agents in a cloud Project ignore the permission rules in the site’s <code>.claude/settings.json</code>, and a warning you typed in chat can disappear when the conversation gets shortened. I’d withhold live passwords and block publishing through the hosting account.'
 		],
-		anywhere: {
-			text: 'Where manual approvals are available, I’d use them for the first week. Try loosening them on an isolated copy. Keep control of anything that deletes data or sends money or email.'
-		},
 		docs: [
 			{ label: 'Permission modes', url: 'https://code.claude.com/docs/en/permission-modes' },
 			{ label: 'Anthropic’s auto mode test results', url: 'https://claude.com/blog/auto-mode-default-in-claude-code' }
@@ -130,17 +126,18 @@ export const ideas = [
 		post: 'https://x.com/bcherny/status/2135821789733499201',
 		quote: 'Your results will be way better if Claude can verify its work.',
 		lead: true,
-		problem: 'The agent says it’s done. You book table 6 in English, then switch to German and book it again for the same Friday at 7. Two confirmations.',
+		problem: 'The agent says it’s done. You book table 6 in English, switch to German and book it again for the same Friday at 7. Two confirmations.',
 		boris: [
-			'Boris says this advice still holds up a year later. Have Claude use the app from start to finish. He recommends saving the instructions as a skill called <code>verify</code> in <code>.claude/skills/</code>.'
+			'This advice is a year old, and Boris says it still holds up. Have Claude use the app from start to finish, and save the instructions as a skill called <code>verify</code> in <code>.claude/skills/</code>.'
 		],
 		figure: 'verify',
 		example: {
 			title: 'The second booking has to fail',
 			body: [
-				'I want to see the first reservation after a reload and the second one getting turned down.',
-				'My <a href="https://github.com/Jeff-Kazzee/jeffkazzee.dev/tree/dev/.claude/skills/verify">verify skill for jeffkazzee.dev</a> opens the site in Chrome. Separate scripts check links and estimate page size. The checklist comes from the production branch, so changing the copy under test won’t change the answers it’s checked against.',
-				'Here’s a smaller example. For table 6, I’d switch to German before step 4.'
+				'Here’s a small <code>verify</code> skill. For table 6, I’d switch to German before step 4.'
+			],
+			after: [
+				'My own <a href="https://github.com/Jeff-Kazzee/jeffkazzee.dev/tree/dev/.claude/skills/verify">verify skill for jeffkazzee.dev</a> opens the site in Chrome. It reads its checklist from the live version, so an agent can’t pass by changing the answers.'
 			],
 			code: {
 				label: '.claude/skills/verify/SKILL.md',
@@ -158,14 +155,14 @@ description: Check a change to the booking app by using it.
 
 If a step can't run, say so. Never mark it passed.`
 			},
-			needs: 'Needs an agent with the files, a browser and Docker to start the test site.'
+			needs: 'Needs an agent with your files, a browser and Docker.'
 		},
 		wrong: [
-			'The example assumes those commands and pages exist. It checks consecutive bookings. Two people tapping Book simultaneously need a separate test.',
-			'Watch for agents changing tests to pass or faking results. <a href="https://x.com/bcherny/status/2135829829660647748">Boris told a reader</a> he no longer assigns separate agents to build and check. The Claude Code team still uses a fresh reviewer. I’d keep one for risky changes.'
+			'The example assumes those commands and pages exist. It also books one guest after another. Two people tapping Book at the same moment need a separate test.',
+			'Watch for agents that change the tests to pass or fake the results. <a href="https://x.com/bcherny/status/2135829829660647748">Boris told a reader</a> he no longer splits building and checking between agents. The Claude Code team still uses a fresh reviewer, and I’d keep one for risky changes.'
 		],
 		anywhere: {
-			text: 'Compatible agents can read skills too. In Claude Code, <code>.claude/skills/verify/SKILL.md</code> at the project root can replace the built-in <code>/verify</code>. Or put the checks in <code>CHECK.md</code> and tell your agent when to use it.'
+			text: 'Other agents can read skills too. If yours can’t, put the checks in <code>CHECK.md</code> and tell it when to use them.'
 		},
 		docs: [
 			{ label: 'Skills, including verify', url: 'https://code.claude.com/docs/en/skills' },
@@ -183,8 +180,7 @@ If a step can't run, say so. Never mark it passed.`
 		quote: 'Claude will get what you mean.',
 		problem: 'Three weeks later, a guest calls to ask what’s on the menu. The link’s dead and nobody at the restaurant noticed.',
 		boris: [
-			'Boris asks Claude or Tag to schedule weekly chores. Claude removes unused code, tries odd inputs to find crashes and fixes tests that sometimes fail on unchanged code.',
-			'Other jobs wrap up experiments, update the docs, speed up checks and trim downloads.'
+			'Boris asks Claude to schedule weekly chores, like removing unused code or trying odd inputs to find crashes.'
 		],
 		example: {
 			title: 'Which links broke this week?',
@@ -194,16 +190,14 @@ If a step can't run, say so. Never mark it passed.`
 				'Open one pull request showing each old address beside its replacement.'
 			],
 			body: [
-				'My site’s checker can flag a missing external page as a warning and still pass. I’d read the warnings and click each replacement. A perfectly good link can take you to last winter’s menu.'
+				'I’d still click each replacement. A perfectly good link can take you to last winter’s menu.'
 			],
-			needs: 'Needs a scheduled agent that can access the site’s files and links, run the check and open a pull request.'
+			needs: 'Needs a scheduled agent with your files and permission to open pull requests.'
 		},
 		wrong: [
-			'Boris says you can be casual about the prompt. I’d follow the docs. Overnight instructions need to stand on their own and say what counts as done.',
-			'Eight jobs can mean eight pull requests every Monday. If nobody reads them, turn one off.'
+			'Boris says you can be casual about the prompt. I’d follow the docs, which want scheduled instructions to stand on their own and say what counts as done.',
+			'Eight jobs can mean eight pull requests every Monday, all under your name. If nobody reads them, turn one off.'
 		],
-		status: 'Claude Code’s cloud routines are now called scheduled tasks. They’re in research preview. Recurring schedules run at most hourly. Other triggers have different limits. Pull requests and actions through linked accounts appear under your name.',
-		anywhere: { text: 'Codex has scheduled tasks too. Command-line agents can run alongside your scheduled checks.' },
 		docs: [
 			{ label: 'Scheduled tasks', url: 'https://code.claude.com/docs/en/routines' },
 			{ label: 'Codex scheduled tasks', url: 'https://learn.chatgpt.com/docs/automations' }
@@ -217,30 +211,29 @@ If a step can't run, say so. Never mark it passed.`
 		title: 'Tell it what slow feels like',
 		post: 'https://x.com/bcherny/status/2135821793848156191',
 		quote: 'just give Claude a high level prompt the way you would a coworker',
-		problem: 'The host types “Lee” into the booking search on a phone. The screen still says “L.” You tell the agent to search less often.',
+		problem: 'The host types “Lee” into the booking search on a phone, and the screen still says “L.” You tell the agent to search less often.',
 		boris: [
-			'Boris says he no longer dictates every step. In his example, he asks Claude to use test results to find and fix the causes of intermittent failures every week.'
+			'Boris no longer dictates every step. His example gives Claude one weekly job, finding and fixing whatever makes some tests fail now and then.'
 		],
 		example: {
 			title: 'Two ways to ask',
 			compare: [
 				{
 					label: 'Steps',
-					text: 'Wait 300ms after I stop typing before searching. Tell me if it feels faster.',
-					needs: 'Needs an agent with the site’s files.'
+					text: 'Wait 300ms after I stop typing before searching. Tell me if it feels faster.'
 				},
 				{
 					label: 'Outcome',
 					text: 'On a mid-range Android phone with 5,000 bookings loaded, make each letter appear within 50ms. Keep the way search talks to the server unchanged. Show me the timings before and after.',
-					needs: 'Needs an agent with the files and a way to test on that phone.'
+					needs: 'Needs an agent with your files and a way to test on that phone.'
 				}
 			],
 			body: [
-				'The first prompt delays the search. You could still be waiting for the e’s. The second measures the delay you noticed.'
+				'The first prompt only delays the search, so you could still be waiting for the e’s. The second measures the delay you noticed.'
 			]
 		},
 		wrong: [
-			'Include details only you know. Name the file if it matters. Spell out any required order when moving records or publishing updates.'
+			'Don’t leave out what only you know. If a certain file matters, or records have to move in a certain order, say so.'
 		],
 		anywhere: {
 			prompt: 'Here’s my request. Which parts describe the problem and which parts assume I know the fix?',
@@ -258,21 +251,21 @@ If a step can't run, say so. Never mark it passed.`
 		title: 'Show it what happened on Friday',
 		post: 'https://x.com/bcherny/status/2135821795576156378',
 		quote: 'what is the context Claude would have needed to do this better?',
-		problem: 'Friday night, bookings are failing. The agent offers five guesses. It can see the code but can’t read the error log, the site’s record of what went wrong.',
+		problem: 'Friday night, bookings are failing, and the agent offers five guesses. It can see the code but can’t read the error log, the site’s record of what went wrong.',
 		boris: [
-			'When Claude guesses wrong, Boris asks what information it lacked. He keeps it connected to GitHub, Datadog, Slack, BigQuery and Google Docs, among others.'
+			'When Claude guesses wrong, this is what Boris asks. He keeps it connected to GitHub, Slack and Google Docs, among other tools.'
 		],
 		example: {
 			title: 'What changed at 2:14 p.m.?',
 			body: [
-				'Give the agent the log and the site’s update history. The first failures show up at 2:14 p.m., all on the German page. Around then, someone changed how the site looks up available tables.',
-				'I’d investigate that change first. The timing alone doesn’t prove it caused the failures.'
+				'Give the agent the log and the site’s update history. The German page started failing around the time someone changed how the site looks up tables.',
+				'I’d investigate that change first, though the timing alone doesn’t prove it’s the cause.'
 			]
 		},
 		wrong: [
-			'Instructions buried in a page or support ticket can trick an agent into following them. That’s prompt injection. Each connection gives those instructions another way in. Connect only tools you trust. Give the agent read-only access to just the records it needs. Disconnect unused tools to free up room in the conversation.'
+			'Instructions buried in a page or a support ticket can trick an agent into following them. That’s called prompt injection, and every connection gives it another way in. Connect only tools you trust, with read-only access to just the records the agent needs.'
 		],
-		anywhere: { text: 'Start with what you keep pasting. Claude and Codex can connect to tools through a shared standard called MCP.' },
+		anywhere: { text: 'Start with whatever you keep pasting in. Claude and Codex can both connect to tools through a shared standard called MCP.' },
 		docs: [
 			{ label: 'MCP in Claude Code', url: 'https://code.claude.com/docs/en/mcp' },
 			{ label: 'Connect the tools Claude needs', url: 'https://code.claude.com/docs/en/best-practices' }
@@ -286,9 +279,9 @@ If a step can't run, say so. Never mark it passed.`
 		title: 'Write down the house rules',
 		post: 'https://x.com/bcherny/status/2135821797371326959',
 		quote: 'the model does things our way',
-		problem: 'The agent adds a pop-up asking guests to join the mailing list. The owner hates pop-ups. Nobody told the agent.',
+		problem: 'The agent adds a pop-up asking guests to join the mailing list. The owner hates pop-ups, but nobody told the agent.',
 		boris: [
-			'Boris is trying three files in the project’s <code>docs/</code> folder. He finds it especially useful to spell out which security risks matter. Otherwise Claude can get overly cautious.'
+			'Boris is trying three files in the project’s <code>docs/</code> folder. He finds the security one especially useful, because Claude can get overly cautious when nobody spells out which risks matter.'
 		],
 		example: {
 			title: 'What the owner could have written',
@@ -297,13 +290,13 @@ If a step can't run, say so. Never mark it passed.`
 				{ name: 'DESIGN.md', text: 'No pop-ups. Keep the corners square and use one orange button per screen.' },
 				{ name: 'SECURITY.md', text: 'We trust staff. Check anything guests enter. This plan doesn’t cover someone using an unlocked staff laptop.' }
 			],
-			needs: 'Draft these in a normal chat. Paste them into the files yourself or use an agent with file access.'
+			needs: 'You can draft these in a normal chat and save the files yourself.'
 		},
 		wrong: [
-			'Assign someone to remove stale rules. Keep sensitive details private. The docs warn that Claude can ignore guidance. Use settings to block forbidden actions. I’d add automatic checks too.'
+			'The docs warn that Claude can ignore written guidance, so use settings to block anything forbidden. Leave sensitive details out of these files, and put someone in charge of removing stale rules.'
 		],
 		anywhere: {
-			text: 'Point to these files in your agent’s instructions. Claude Code can read <code>AGENTS.md</code>. If you use <code>CLAUDE.md</code> or <code>CLAUDE.local.md</code>, import <code>AGENTS.md</code> there or include the instructions directly.'
+			text: 'Point to these files in your agent’s instructions, such as <code>AGENTS.md</code> or <code>CLAUDE.md</code>.'
 		},
 		docs: [
 			{ label: 'Rules that can’t have exceptions', url: 'https://code.claude.com/docs/en/best-practices' }
@@ -319,29 +312,27 @@ If a step can't run, say so. Never mark it passed.`
 		quote: 'Claude’s reviews are more thorough than a person’s would have been',
 		problem: 'A small change lets guests cancel their own bookings. It also lets them cancel anyone else’s.',
 		boris: [
-			'Boris says Claude handles most reviews and approvals at Anthropic. It fixes failed checks and works through review comments. He says that eases the workload and improves quality. His reviews run automatically.'
+			'At Anthropic, Boris says, Claude handles most reviews and approvals, fixes failed checks and works through review comments. He says that eases the workload and improves quality.'
 		],
 		why: [
-			'Google’s 2025 DORA survey linked AI use to teams shipping more changes, with less stable releases. The Claude Code team says it merged more than twice as many pull requests in September as in June. The share it had to undo fell by over 40%. Those figures alone can’t tell us why.'
+			'Google’s 2025 DORA survey linked AI use to teams shipping more changes, with less stable releases.'
 		],
 		example: {
-			title: 'How I’d sort the last twenty changes by risk',
+			title: 'How I’d sort changes by risk',
 			tiers: [
 				{ risk: 'Low', what: 'Menu typo', who: 'Agent review and passing checks' },
 				{ risk: 'Medium', what: 'Search improvements', who: 'Agent review and one person' },
 				{ risk: 'High', what: 'Who can cancel a booking or issue a refund', who: 'Agent review and two people' }
 			],
 			body: [
-				'In October, the Claude Code team described a similar system with lighter requirements for trusted authors. An agent can’t fill a spot reserved for a person.',
-				'If you work alone, looking again tomorrow helps. I’d still want a second person for a high-risk change.'
+				'The Claude Code team described a similar system in October, where an agent’s approval can’t fill a person’s slot.',
+				'If you work alone, looking again tomorrow helps, but I’d still want a second person for a high-risk change.'
 			]
 		},
 		wrong: [
-			'A clean review can miss a bug. I’d ask a fresh agent to skip style comments and try cancelling another guest’s booking on the test site.',
-			'I’d read its comments for a month before considering automatic approvals. In October the team said its rules didn’t automatically tighten when it had to undo more changes.'
+			'A clean review can miss a bug. I’d ask a fresh agent to skip the style comments and try cancelling another guest’s booking on the test site. Then I’d read its reviews for a month before considering automatic approvals.'
 		],
-		status: 'Managed Code Review requires Team or Enterprise. It reports findings without approving or blocking changes. Claude Approvals uses a separate policy. In a Claude Code session, <code>/code-review</code> works on any plan.',
-		anywhere: { text: 'Codex reviews pull requests too.' },
+		anywhere: { text: 'In Claude Code, <code>/code-review</code> works on any plan. Codex reviews pull requests too.' },
 		docs: [
 			{ label: 'How Anthropic reviews code', url: 'https://claude.dev/blog/solving-code-review-at-anthropic/' },
 			{ label: 'Code Review', url: 'https://code.claude.com/docs/en/code-review' },
@@ -358,18 +349,17 @@ If a step can't run, say so. Never mark it passed.`
 		quote: 'keep iterating and testing till you hit that',
 		problem: 'Someone uploads a giant photo of the dining room. On a phone you can watch the chairs arrive.',
 		boris: [
-			'Boris says he’s found Claude especially good at this since Opus 4.8. He links it to number 4 because Claude has to measure each change. One example aims to get automatic checks under five minutes at least 90% of the time, with weekly tuning. Another asks for a page to load in under 500 milliseconds after a tap.'
+			'In one of Boris’s examples, a page has to load in under 500 milliseconds after a tap. He links this to number 4 because Claude has to measure each change.'
 		],
 		figure: 'improve',
 		example: {
-			title: 'A 240 KB budget for the home page',
+			title: 'My home page gets 240 KB',
 			body: [
-				'On jeffkazzee.dev, I set a 240 KB budget for the home page on a phone. The check estimates the size from the built files. If the estimate goes over budget, the check fails.',
-				'I’d try that limit here. After shrinking the photo, measure the page and try booking again.'
+				'That’s the budget for jeffkazzee.dev on a phone. A check estimates the size from the built files and fails when it’s over. I’d try the same limit on the restaurant’s page.'
 			]
 		},
 		wrong: [
-			'An empty page could beat 500 milliseconds. Checks run faster if you skip half of them. Protect what has to keep working. Test on the kind of phone your guests use and stop when nobody can tell the difference.'
+			'An empty page could beat 500 milliseconds, so say what has to keep working. Test on the kind of phone your guests use, and stop when nobody can tell the difference.'
 		],
 		docs: [
 			{ label: 'This site’s budget check', url: 'https://github.com/Jeff-Kazzee/jeffkazzee.dev/blob/dev/app/scripts/check-budget.mjs' }
@@ -385,7 +375,7 @@ If a step can't run, say so. Never mark it passed.`
 		quote: 'It feels like pairing with someone on a whiteboard.',
 		problem: '“What happens after I tap Book?” the owner asks. “When does table 6 disappear for everyone else?” You don’t know.',
 		boris: [
-			'Boris asks Claude for an interactive page or a video when code is new to him. He asks about the decisions behind it and shares the explanation during reviews and design discussions.'
+			'When code is new to him, Boris asks Claude to explain it with an interactive page or a video. He asks about the decisions behind it, then shares the explanation in reviews and design discussions.'
 		],
 		example: {
 			title: 'Draw the path of one reservation',
@@ -395,10 +385,10 @@ If a step can't run, say so. Never mark it passed.`
 			body: [
 				'I’d check three claims against the files, starting with the one about table 6.'
 			],
-			needs: 'Needs an agent with the site’s files.'
+			needs: 'Needs an agent with your files.'
 		},
 		wrong: [
-			'A convincing drawing can be wrong, and the next change can make it stale. A Claude Code artifact starts out private. Check who can see it before sharing how your site works.'
+			'A convincing drawing can be wrong, and the next change can make it stale. Check who can see it before sharing how your site works.'
 		],
 		docs: [
 			{ label: 'Artifacts', url: 'https://code.claude.com/docs/en/artifacts' }
@@ -414,27 +404,27 @@ If a step can't run, say so. Never mark it passed.`
 		quote: 'just try again in a month or two',
 		problem: 'You’re still handing over one booking bug at a time. Who’s checking that Friday’s fix survives Monday’s changes?',
 		boris: [
-			'Boris thinks people keep asking for what worked when they started. He suggests trying a bigger job, like having Claude monitor a whole queue of bugs and verify each fix. He recommends staying involved in major design decisions.'
+			'Boris thinks people keep asking for what worked when they started. He suggests a bigger job, like having Claude monitor a whole queue of bugs and verify each fix, while you stay involved in major design decisions.'
 		],
 		example: {
 			title: 'One request at three sizes',
 			ladder: [
-				{ text: 'Fix the double booking for table 6. Show me the second attempt fails.', needs: 'Needs an agent with the files and test site.' },
+				{ text: 'Fix the double booking for table 6 and show me the second attempt failing.', needs: 'Needs an agent with your files and a test site.' },
 				{
 					text: 'Fix every booking bug reported this month. Reproduce each one first and add a check that catches it.',
-					needs: 'Needs an agent with the files, reports and test site.'
+					needs: 'Needs the bug reports too.'
 				},
 				{
-					text: 'Run the checks weekly. Fix returning bugs. Of the distinct tests run each week, keep the share that both pass and fail on unchanged code under 1%. Ask me about design decisions.',
-					needs: 'Needs a scheduled agent with the files and test history.'
+					text: 'Run the checks weekly and fix any bug that comes back. Ask me about design decisions.',
+					needs: 'Needs all of that on a schedule.'
 				}
 			],
 			body: [
-				'I’d try the next size up. Keep a dated list of failures. Retry them in two months and with each new model.'
+				'I’d try the next size up. Keep a dated list of what fails, then retry it in two months and with each new model.'
 			]
 		},
 		wrong: [
-			'Ask for small pull requests so you don’t get four thousand lines to review at once. Set a spending limit. If you haven’t decided who can cancel, a better model won’t settle it.'
+			'Set a spending limit, and ask for small pull requests so you don’t get four thousand lines to review at once. If you haven’t decided who can cancel a booking, a better model won’t settle it.'
 		],
 		docs: [
 			{ label: 'Best practices, on asking for the fuller version', url: 'https://code.claude.com/docs/en/best-practices' }
@@ -448,11 +438,11 @@ export const system = {
 		title: 'The order I’d try them in',
 		steps: [
 			{ ideas: [4], text: 'Make sure the check catches a double booking.' },
-			{ ideas: [8, 7, 6], text: 'Write down the house rules. Give the agent the information it needs and say what success looks like.' },
+			{ ideas: [8, 7, 6], text: 'Give the agent the house rules and the information it needs, then say what success looks like.' },
 			{ ideas: [2, 3], text: 'Move to a disposable copy before loosening approvals.' },
 			{ ideas: [9, 1], text: 'Automate review before adding agents.' },
 			{ ideas: [5, 10], text: 'Schedule one chore with a measurable target.' },
-			{ ideas: [11, 12], text: 'Get an explanation when you need one. Try a bigger job once the checks hold.' }
+			{ ideas: [11, 12], text: 'Get an explanation when you need one, and try a bigger job once the checks hold.' }
 		]
 	}
 };
@@ -464,10 +454,10 @@ export const checklist = {
 		{
 			title: 'Before handing it over',
 			items: [
-				{ text: 'I’ve set up one command that catches a double booking.', idea: 4 },
-				{ text: 'The check follows a guest through the site.', idea: 4 },
+				{ text: 'A check follows a guest through the site and catches a double booking.', idea: 4 },
 				{ text: 'The files explain who the site serves, how it looks and which risks matter.', idea: 8 },
-				{ text: 'The agent can see what I’d usually paste in, with read-only access where possible.', idea: 7 }
+				{ text: 'The agent can see what I’d usually paste in, read-only where possible.', idea: 7 },
+				{ text: 'I’ve said what success looks like and what must stay the same.', idea: 6 }
 			]
 		},
 		{
@@ -475,7 +465,6 @@ export const checklist = {
 			items: [
 				{ text: 'I can throw away the machine.', idea: 2 },
 				{ text: 'Settings the agent can’t change block forbidden actions.', idea: 3 },
-				{ text: 'I’ve said what success looks like and what must stay the same.', idea: 6 },
 				{ text: 'I’ve set a spending limit.', idea: 12 }
 			]
 		},
@@ -484,15 +473,15 @@ export const checklist = {
 			items: [
 				{ text: 'Someone or something else reviewed the change.', idea: 9 },
 				{ text: 'I’ve seen the actual check results.', idea: 4 },
-				{ text: 'I got two people to approve high-risk changes to login, payments, data or how updates go live.', idea: 9 },
+				{ text: 'Two people approved any high-risk change to login, payments, data or how updates go live.', idea: 9 },
 				{ text: 'I can explain what changed.', idea: 11 }
 			]
 		},
 		{
 			title: 'Every month',
 			items: [
-				{ text: 'Someone read every scheduled pull request. If any went unread, turn off a job.', idea: 5 },
-				{ text: 'I checked what we might have sacrificed to hit each target.', idea: 10 },
+				{ text: 'Someone read every scheduled pull request, or I turned off a job.', idea: 5 },
+				{ text: 'I checked what we gave up to hit each target.', idea: 10 },
 				{ text: 'I retried a job that failed before.', idea: 12 }
 			]
 		}
@@ -502,9 +491,8 @@ export const checklist = {
 export const limits = {
 	title: 'What I couldn’t confirm',
 	items: [
-		'Boris reported the 95% figure, the weeks-long jobs and his assessment of review quality. I couldn’t verify those independently.',
-		'Anthropic published the auto mode results and its own review figures.',
-		'I checked the docs on December 23, 2026. Projects were in beta. Claude Code’s cloud scheduled tasks were in research preview. The docs had already renamed routines.'
+		'The 95% figure, the weeks-long jobs and the claims about review quality come from Boris. The auto mode figures come from Anthropic. I couldn’t verify any of them independently.',
+		'I checked the docs on December 23, 2026. Claude Code’s cloud scheduled tasks were still in research preview.'
 	]
 };
 

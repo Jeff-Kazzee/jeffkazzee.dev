@@ -51,9 +51,9 @@ const F = {
 						<div class="words"><p class="first" set:html={jump(first)} />{others.map((p) => <p set:html={jump(p)} />)}</div>
 					</section>
 					{ideas.map((idea) => (
-						<Idea idea={idea} names={names} drawn={!!idea.figure || idea.slug === 'autonomy'}>
+						<Idea idea={idea} drawn={!!(idea.figure || idea.tally)}>
 							{idea.figure && <Figure slot="figure" id={idea.figure} {...F[idea.figure]}>{idea.figure === 'verify' && <p class="run" hidden><button type="button">Run a check</button><output></output></p>}</Figure>}
-							{idea.slug === 'autonomy' && <Caught slot="figure" />}
+							{idea.tally && <Caught slot="figure" tally={idea.tally} />}
 							{idea.slug === 'projects' && <Threads slot="after" />}
 							{idea.slug === 'routines' && <Weeks slot="after" />}
 							{idea.slug === 'context' && <Logs slot="after" />}
