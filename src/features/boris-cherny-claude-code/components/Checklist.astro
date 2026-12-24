@@ -1,0 +1,24 @@
+---
+import type { Names } from '../types';
+import { checklist } from '../content.mjs';
+interface Props { names: Names }
+const { names } = Astro.props;
+let k = 0;
+---
+<section id="checklist" class="checklist" aria-labelledby="checklist-h">
+	<div class="page">
+		<h2 id="checklist-h">{checklist.title}</h2>
+		<p class="big">{checklist.intro}</p>
+		<form>
+			{checklist.groups.map((g) => (
+				<fieldset>
+					<legend>{g.title}</legend>
+					<ul>{g.items.map((t) => { const id = `c${++k}`; return (
+						<li><input type="checkbox" id={id} name={id} /><label for={id}><span>{t.text}</span></label><a href={`#${names[t.idea].slug}`} aria-label={`About this: number ${t.idea}, ${names[t.idea].short}`}>{t.idea}</a></li>
+					); })}</ul>
+				</fieldset>
+			))}
+			<p class="tools" hidden><output>0 of {k} done</output><button type="button" data-print>Print the checklist</button><button type="reset">Clear the ticks</button></p>
+		</form>
+	</div>
+</section>

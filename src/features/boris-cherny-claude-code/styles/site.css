@@ -1,0 +1,56 @@
+/* The live site's shell: fonts, tokens, header. Values copied from app/src/routes/site.css. */
+@font-face { font-family: 'Public Sans'; font-weight: 400; src: url(../fonts/regular.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Public Sans'; font-weight: 700; src: url(../fonts/bold.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Public Sans'; font-weight: 900; src: url(../fonts/black.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Public Sans'; font-weight: 900; font-style: italic; src: url(../fonts/italic.woff2) format('woff2'); font-display: swap; }
+/* Both ends of a page transition have to opt in. The rest of the site does. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+:root {
+	--ink: #0c1118; --paper: #faf9f0; --chalk: #f6f6ea; --orange: #ff4d31; --red: #ae2517; --blue: #102134; --steel: #92abbe; --slate: #597186; --coral: #ff8068;
+	--gutter: clamp(10px, 0.9vw, 13px); --rule: 3px;
+	--mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+	--spark: polygon(3% 0, 24% 5%, 16% 61%, 3% 58%, 3% 0, 26% 66%, 61% 8%, 76% 26%, 37% 74%, 26% 66%, 45% 79%, 97% 58%, 100% 76%, 47% 89%, 45% 79%, 26% 66%);
+	font: 100%/1.4 'Public Sans', 'Public Sans Stand-in', Arial, sans-serif;
+	background: #08131d; color: var(--chalk);
+	-webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { width: min(92.8%, 1336px); margin: 0 auto 2.5rem; }
+a { color: inherit; font-weight: 700; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 0.19em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.skip { position: absolute; z-index: 9; top: 8px; left: 8px; padding: 12px; background: var(--paper); color: var(--ink); transform: translateY(-160%); }
+.skip:focus { transform: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+.arrow { width: 1em; height: 1em; flex: none; }
+.site, .main-nav, .main-nav a { display: flex; align-items: center; }
+.site { min-height: clamp(76px, 6.53vw, 94px); justify-content: space-between; }
+.main-nav { flex-wrap: wrap; justify-content: flex-end; gap: 0.25em clamp(1.6rem, 3.25vw, 3rem); font-size: clamp(1rem, 1.22vw, 1.1rem); }
+.main-nav a { min-height: 44px; gap: 0.45em; letter-spacing: -0.015em; }
+.main-nav .email { font-weight: 900; justify-content: center; min-height: 48px; gap: 0.9em; padding: 0.5em 1.15em; border: 2px solid var(--chalk); }
+.email:hover { background: var(--chalk); color: var(--ink); text-decoration: none; }
+.brand { flex: none; font-size: 2rem; line-height: 1.4; letter-spacing: -0.042em; font-style: italic; font-weight: 900; }
+.brand:hover { text-decoration: none; }
+.initials { display: none; }
+.brand::after { content: ''; display: inline-block; background: var(--orange); vertical-align: top; width: 0.76em; height: 0.76em; margin: -0.1em 0 0 0.13em; clip-path: var(--spark); }
+@media (min-width: 43.75em) and (max-width: 57.5em) { .main-nav { gap: 1.25rem; } .brand { font-size: 1.5rem; } }
+@media (max-width: 50em) { .main-nav .studio { display: none; } }
+@media (max-width: 43.6875em) {
+	:root { --rule: 2px; }
+	body { width: min(93.34%, 40rem); margin-bottom: 1.5rem; }
+	.site { min-height: 65px; padding-block: 0.5rem; }
+	.main-nav { column-gap: clamp(1.1rem, 7vw, 2.2rem); font-size: 0.9375rem; }
+	.main-nav .email { gap: 0.6em; padding: 0.57em 0.86em; min-height: 44px; }
+	.wordmark { display: none; }
+	.initials { display: inline; }
+	.brand { font-size: 1.6875rem; letter-spacing: -0.06em; }
+	.brand::after { width: 0.61em; height: 0.61em; margin: 0.15em 0 0 0.04em; }
+}
+@media (max-width: 22.8125em) {
+	.main-nav { gap: 4vw; }
+	.main-nav a, .main-nav .email { font-size: 0.875rem; }
+	.main-nav .email { padding-inline: min(0.7em, 4vw); }
+}

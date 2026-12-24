@@ -1,0 +1,54 @@
+---
+// Twelve ideas, eight shapes of example. The data decides which one gets drawn.
+import type { Idea } from '../types';
+import { paths } from '../jump.mjs';
+import Prompt from './Prompt.astro';
+import Figure from './Figure.astro';
+import { explainWide, explainTall } from '../art/explain.mjs';
+interface Props { idea: Idea }
+const { idea } = Astro.props;
+const e = idea.example;
+// Wrapped code lines hang under their own text. The newline stays inside each line, so copying is unchanged.
+const lines = (e.code?.text ?? '').split('\n').map((t, i, a) => ({ t: i < a.length - 1 ? t + '\n' : t, hang: t.match(/^(\d+\. |\s+)/)?.[0].length ?? (/^\w+: /.test(t) ? 2 : 0) }));
+const readers = [[1, 0], [1, 1], [1, 2]];
+---
+<div class={`example ex-${idea.slug}`}>
+	<h3>{e.title}</h3>
+
+	{e.compare && (
+		<div class="compare">
+			{e.compare.map((c, i) => <Prompt text={[c.text]} label={c.label} needs={c.needs} tone={i ? 'big' : 'small'} />)}
+		</div>
+	)}
+
+	{e.files && (
+		<div class="folder"><p class="tab"><code>docs/</code></p>
+			<dl>{e.files.map((f) => <div><dt><code>{f.name}</code></dt><dd>{f.text}</dd></div>)}</dl>
+		</div>
+	)}
+	{e.files && e.needs && <p class="needs">{e.needs}</p>}
+
+	{e.tiers && (
+		<table class="tiers">
+			<thead><tr><th scope="col">Risk</th><th scope="col">What’s in it</th><th scope="col">Who reads it</th></tr></thead>
+			<tbody>{e.tiers.map((t, i) => (
+				<tr class={`t${i}`}><th scope="row">{t.risk}</th><td>{t.what}</td><td>
+					<svg viewBox={`0 0 ${34 + readers[i][1] * 30} 34`} width={34 + readers[i][1] * 30} height="34" aria-hidden="true">
+						<path d="M2 6H30V32H2Z" fill="#92abbe" stroke="#0c1118" stroke-width="3" /><path d="M16 6V1" stroke="#0c1118" stroke-width="3" /><path d="M9 15H13V20H9ZM19 15H23V20H19ZM9 25H23" stroke="#0c1118" stroke-width="2" fill="#0c1118" />
+						{[...Array(readers[i][1]).keys()].map((k) => <g transform={`translate(${34 + k * 30} 0)`} stroke="#0c1118" stroke-width="3" fill="#faf9f0"><path d="M3 32Q3 18 14 18T25 32Z" /><circle cx="14" cy="10" r="7" /></g>)}
+					</svg>{t.who}</td></tr>
+			))}</tbody>
+		</table>
+	)}
+
+	{e.ladder && <ol class="ladder">{e.ladder.map((l) => <li><p>{l.text}</p>{l.needs && <p class="needs">{l.needs}</p>}</li>)}</ol>}
+
+	{e.prompt && <Prompt text={e.prompt} needs={e.needs} />}
+	{idea.slug === 'explain' && <Figure id="explain" wide={explainWide()} tall={explainTall()} title="One booking, from tap to saved record" desc="A crow paints one orange line across a planning board. The line follows a booking for table 6 on Friday at 7 through five stops. A guest taps Book. The site gets the request. Is table 6 free? Take it off the list. Save the booking. Three orange signs mark decisions. When the site gets the request: book as a guest, or require sign-in. At the table check: pick a table, or let staff assign one. At the save: confirm now, or wait for staff approval." caption="One possible path. The orange signs mark three decisions. Check the files to see which choices the site makes." />}
+	{e.body && <div class="body">{e.body.map((p) => <p set:html={p} />)}</div>}
+
+	{e.code && (
+		<figure class="file"><figcaption><code set:html={paths(e.code.label)} /></figcaption><pre tabindex="0" role="region" aria-label={`Example file ${e.code.label}`}><code>{lines.map((l) => <span style={`--h:${l.hang}`}>{l.t}</span>)}</code></pre></figure>
+	)}
+	{e.code && e.needs && <p class="needs">{e.needs}</p>}
+</div>

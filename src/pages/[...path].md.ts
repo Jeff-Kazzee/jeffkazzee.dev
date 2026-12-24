@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 
 import { SITE, availability, documents } from '../data/agent-surface.mjs';
 import { studio, workDescription } from '../data/work';
+import { toMarkdown as borisGuide } from '../features/boris-cherny-claude-code/markdown.mjs';
 import { getPublishedGuides } from '../lib/content-index';
 import { guideMetadata, HARNESS_DESCRIPTION, HARNESS_INTRODUCTION, HARNESS_GUIDANCE, HARNESS_LIMITS, HARNESS_NOTES, HARNESS_TOOLS, HARNESS_FUTURE } from '../lib/guide-policy.mjs';
 
@@ -26,6 +27,9 @@ url: ${twin.canonical}
 
 ${twin.body.trim()}
 `;
+
+/** Posts with their own page keep their words in src/features/, so the entry has no body. */
+const standalone: Record<string, () => string> = { 'boris-cherny-claude-code': borisGuide };
 
 const link = (label: string, href: string) => `[${label}](${href})`;
 
@@ -305,12 +309,13 @@ ${project.body ?? ''}`,
   }
 
   for (const post of posts) {
+    if (post.data.standalone && !standalone[post.id]) throw new Error(`No Markdown source for ${post.id}`);
     twins.push({
       path: `blog/${post.id}`,
       title: post.data.title,
       description: post.data.description,
       canonical: post.data.canonicalUrl ?? `${SITE}/blog/${post.id}/`,
-      body: `# ${post.data.title}
+      body: post.data.standalone ? standalone[post.id]() : `# ${post.data.title}
 
 > ${post.data.description}
 

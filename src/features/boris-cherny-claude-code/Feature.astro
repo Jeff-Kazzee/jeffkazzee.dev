@@ -1,0 +1,57 @@
+---
+// The reading page: site header, title on blue, paper column.
+import './styles/site.css';
+import './styles/feature.css';
+import SiteHeader from './components/SiteHeader.astro';
+import italic from './fonts/italic.woff2?url';
+import regular from './fonts/regular.woff2?url';
+import black from './fonts/black.woff2?url';
+import bold from './fonts/bold.woff2?url';
+
+interface Props { title: string; seoTitle: string; description: string; slug: string; published: string; author: string; share: string; shareAlt: string }
+const { title, seoTitle, description, slug, published, author, share, shareAlt } = Astro.props;
+const url = new URL(`/blog/${slug}/`, Astro.site).href;
+const home = new URL('/', Astro.site).href;
+const image = new URL(share, Astro.site).href;
+const ld = {
+	'@context': 'https://schema.org', '@type': 'BlogPosting', headline: title, alternativeHeadline: seoTitle, description, url, mainEntityOfPage: url, image,
+	datePublished: published, dateModified: published, inLanguage: 'en', author: { '@type': 'Person', name: author, url: home }, publisher: { '@type': 'Person', name: author, url: home }
+};
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{seoTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={url} />
+		<link rel="alternate" type="text/markdown" href={`/blog/${slug}.md`} title="This page as Markdown" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		{[italic, regular, black, bold].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
+		<meta name="theme-color" content="#08131d" />
+		<meta name="color-scheme" content="dark" />
+		<meta property="og:type" content="article" />
+		<meta property="og:site_name" content="jeffkazzee.dev" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={url} />
+		<meta property="og:image" content={image} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={shareAlt} />
+		<meta property="article:published_time" content={published} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={image} />
+		<meta name="twitter:image:alt" content={shareAlt} />
+		<script is:inline>document.documentElement.classList.add('later')</script>
+		<script is:inline type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<SiteHeader />
+		<slot />
+	</body>
+</html>

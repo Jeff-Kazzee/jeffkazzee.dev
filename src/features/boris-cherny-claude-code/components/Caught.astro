@@ -1,0 +1,19 @@
+---
+// Number 3: Anthropic's own test as two fields of dots. 14 of 100 people, 89 of 100 commands.
+import { C } from '../art/ink.mjs';
+// Rows of 20 with room, rows of 10 on a phone. The two fields stay side by side, because the caption says "on the right".
+const grid = (n: number, cols: number) => {
+	let on = '', off = '';
+	for (let i = 0; i < 100; i++) {
+		const x = 12 + (i % cols) * 24, y = 12 + Math.floor(i / cols) * 24;
+		if (i < n) on += `M${x - 9} ${y}a9 9 0 1 0 18 0a9 9 0 1 0-18 0`;
+		else off += `M${x - 7} ${y}a7 7 0 1 0 14 0a7 7 0 1 0-14 0`;
+	}
+	return `<svg class="${cols > 10 ? 'wide' : 'tall'}" viewBox="0 0 ${cols * 24} ${2400 / cols}" aria-hidden="true"><path d="${off}" fill="none" stroke="${C.ink}" stroke-width="1.8"/><path d="${on}" fill="${C.ink}"/></svg>`;
+};
+---
+<figure class="caught">
+	<div><p><b>14</b> <span>in 100 caught by people</span></p><Fragment set:html={grid(14, 20) + grid(14, 10)} /></div>
+	<div><p><b>89</b> <span>in 100 blocked by auto mode</span></p><Fragment set:html={grid(89, 20) + grid(89, 10)} /></div>
+	<figcaption>Anthropic tested 1,053 people. Each saw one dangerous prompt. The dots show rounded rates per 100. The eleven empty dots on the right show what auto mode missed.</figcaption>
+</figure>

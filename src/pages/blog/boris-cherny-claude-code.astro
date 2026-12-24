@@ -1,0 +1,83 @@
+---
+import Feature from '../../features/boris-cherny-claude-code/Feature.astro';
+import Contents from '../../features/boris-cherny-claude-code/components/Contents.astro';
+import Figure from '../../features/boris-cherny-claude-code/components/Figure.astro';
+import Idea from '../../features/boris-cherny-claude-code/components/Idea.astro';
+import Threads from '../../features/boris-cherny-claude-code/components/Threads.astro';
+import Caught from '../../features/boris-cherny-claude-code/components/Caught.astro';
+import Weeks from '../../features/boris-cherny-claude-code/components/Weeks.astro';
+import Logs from '../../features/boris-cherny-claude-code/components/Logs.astro';
+import System from '../../features/boris-cherny-claude-code/components/System.astro';
+import Checklist from '../../features/boris-cherny-claude-code/components/Checklist.astro';
+import Arrow from '../../features/boris-cherny-claude-code/components/Arrow.astro';
+import { meta, opening, ideas, limits, colophon, sources } from '../../features/boris-cherny-claude-code/content.mjs';
+import { DEFS } from '../../features/boris-cherny-claude-code/art/crow.mjs';
+import { crowSymbols, heroWide, heroTall, JOBS, KEPT } from '../../features/boris-cherny-claude-code/art/hero.mjs';
+import { pullSymbol, verifyWide, verifyTall } from '../../features/boris-cherny-claude-code/art/verify.mjs';
+import { cloudWide, cloudTall } from '../../features/boris-cherny-claude-code/art/cloud.mjs';
+import { improveWide, improveTall, TRIES } from '../../features/boris-cherny-claude-code/art/improve.mjs';
+import { jump } from '../../features/boris-cherny-claude-code/jump.mjs';
+import script from '../../features/boris-cherny-claude-code/guide.js?raw';
+
+const names = Object.fromEntries(ideas.map((i) => [i.n, i]));
+const day = new Date(meta.published + 'T12:00:00Z').toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const [first, ...others] = opening.paragraphs;
+// "Is It?" gets its own line and the crow's paint.
+const [, claim, doubt] = meta.title.match(/^(.*\.) (.*)$/) ?? ['', meta.title, ''];
+const heroAlt = `A crow stands on a can of orange paint with a brush in its bill, crossing jobs off a big paper list. Crossed out: ${JOBS.join(', ').toLowerCase()}. Still on the list: ${KEPT.join(' and ').toLowerCase()}.`;
+const F = {
+	cloud: { title: 'The German site runs overnight on a rented computer', desc: 'It is night. A laptop is closed and asleep on a desk. Before dinner the German site goes from the laptop up to a rented computer on a cloud. That computer has its own copy of the site. If it breaks, throw the copy away. At breakfast the changes come down to a phone to review. The front of the desk has two lists. Keep separate: your photos, your passwords, your unfinished work. Out of reach here: bookings on your laptop, the device on your desk, your private network.', wide: cloudWide(), tall: cloudTall() },
+	verify: { title: 'Checking the work, drawn as a railway', desc: 'A wagon carries a change around a loop of track. Stop 1, make a change. Stop 2, run the check. If the check fails, the track curves round to stop 3, read what broke, then back to stop 1 to try again. If the check passed, the wagon leaves the loop on a straight track to a sign that says show the result. A crow holds the switch.', wide: verifyWide(), tall: verifyTall() },
+	improve: { title: 'Shrinking the photo until the page fits, with example sizes', desc: `Three moves repeat: shrink the photo, estimate the page size, keep it or undo it. An example chart follows eight tries. It shows the estimated page size on a phone in KB. The limit is 240 KB. The page starts at ${TRIES[0][0]} KB. Tries 1, 3, 6, 7 and 8 are kept and end at ${TRIES[8][0]} KB. Tries 2 and 4 made the page bigger than the last kept try, so they are undone. Try 5 met the limit by dropping the booking form, so it is undone too. A row under the chart asks if guests can still book a table. The answer is yes at the start and for every try except try 5.`, wide: improveWide(), tall: improveTall() }
+};
+---
+<Feature {...meta} share={`/blog/${meta.slug}/share.png`} shareAlt={heroAlt}>
+	<svg class="defs" width="0" height="0" aria-hidden="true"><defs set:html={DEFS + crowSymbols() + pullSymbol()} /></svg>
+	<main id="main">
+		<article>
+			<header class="hero">
+				<div class="title">
+					<h1>{claim} <span class="ask-it">{doubt}</span></h1>
+					<p class="deck">{meta.deck}</p>
+					<p class="byline"><span>By <a href="/">{meta.author}</a>, <time datetime={meta.published}>{day}</time></span><span><a href={meta.thread}>The original thread<Arrow out /></a> <a href="/blog/">All writing</a></span></p>
+				</div>
+				<Figure id="hero" title="The crow crosses out jobs" desc={heroAlt} wide={heroWide()} tall={heroTall()} />
+			</header>
+			<Contents bar />
+			<div class="spread">
+				<Contents />
+				<div class="sheet">
+					<section class="opening" aria-label="Introduction">
+						<div class="words"><p class="first" set:html={jump(first)} />{others.map((p) => <p set:html={jump(p)} />)}</div>
+						<aside class="key" aria-label="Who is talking">
+							<h2>Who’s talking</h2>
+							<div class="balloon"><p>{opening.key.boris}</p></div>
+							<svg class="tail" viewBox="0 0 60 44" aria-hidden="true"><path d="M0 0H52C44 18 24 36 2 44C14 28 14 12 0 0Z" /></svg>
+							<p class="mine">{opening.key.ours}</p>
+							<p class="disclosure">{opening.disclosure}</p>
+						</aside>
+					</section>
+					{ideas.map((idea) => (
+						<Idea idea={idea} names={names} drawn={!!idea.figure || idea.slug === 'autonomy'}>
+							{idea.figure && <Figure slot="figure" id={idea.figure} {...F[idea.figure]}>{idea.figure === 'verify' && <p class="run" hidden><button type="button">Run a check</button><output></output></p>}</Figure>}
+							{idea.slug === 'autonomy' && <Caught slot="figure" />}
+							{idea.slug === 'projects' && <Threads slot="after" />}
+							{idea.slug === 'routines' && <Weeks slot="after" />}
+							{idea.slug === 'context' && <Logs slot="after" />}
+						</Idea>
+					))}
+					<System names={names} />
+					<Checklist names={names} />
+				</div>
+			</div>
+		</article>
+	</main>
+	<footer class="end" id="sources">
+		<section class="limits" aria-labelledby="limits-h"><h2 id="limits-h">{limits.title}</h2><ul>{limits.items.map((t) => <li>{t}</li>)}</ul></section>
+		<section class="sources" aria-labelledby="sources-h"><h2 id="sources-h">Sources</h2>
+			<div>{sources.map((g) => <div><h3>{g.group}</h3><ul>{g.items.map((s) => <li><a href={s.url}>{s.label}</a></li>)}</ul></div>)}</div>
+		</section>
+		<p class="colophon">{colophon} <a href={`/blog/${meta.slug}.md`}>Read it as Markdown</a></p>
+	</footer>
+	<script is:inline set:html={script} />
+</Feature>

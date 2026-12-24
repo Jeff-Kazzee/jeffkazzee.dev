@@ -1,0 +1,17 @@
+---
+// Boris's side of the page. A speech balloon with a tail, a quote and a link to his post.
+// The shape says who is talking, so nothing depends on color.
+import type { Idea } from '../types';
+import { jump } from '../jump.mjs';
+import Arrow from './Arrow.astro';
+interface Props { idea: Idea }
+const { idea } = Astro.props;
+---
+<div class="said" role="group" aria-label={`What Boris said, number ${idea.n}`}>
+	<div class="balloon">
+		<blockquote cite={idea.post}><p>“{idea.quote}”</p></blockquote>
+		<div class="summary">{idea.boris.map((p) => <p set:html={jump(p)} />)}</div>
+	</div>
+	<svg class="tail" viewBox="0 0 60 44" aria-hidden="true"><path d="M0 0H52C44 18 24 36 2 44C14 28 14 12 0 0Z" /></svg>
+	<p class="by"><a href={idea.post}>Boris Cherny, post {idea.n} <Arrow out /></a></p>
+</div>

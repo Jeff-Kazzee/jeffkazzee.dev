@@ -1,0 +1,10 @@
+---
+// Something you'd type to an agent, and what it needs to work.
+interface Props { text: string[]; label?: string; tone?: string; needs?: string }
+const { text, label, tone = '', needs } = Astro.props;
+---
+<div class={`prompt ${tone}`}>
+	{label && <h4>{label}</h4>}
+	{text.map((p, i) => <p>{p}{i === text.length - 1 && <span class="caret" aria-hidden="true"></span>}</p>)}
+	{needs && <p class="needs">{needs}</p>}
+</div>
