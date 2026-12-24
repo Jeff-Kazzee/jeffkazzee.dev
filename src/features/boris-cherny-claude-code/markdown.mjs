@@ -28,8 +28,7 @@ export function toMarkdown() {
 		`# ${meta.title}`,
 		meta.deck,
 		`By ${meta.author}. Published ${meta.published}. Sources checked ${CHECKED}. [The original thread](${meta.thread})`,
-		all(opening.paragraphs),
-		opening.disclosure
+		all(opening.paragraphs)
 	];
 	for (const i of ideas) {
 		out.push(`## ${i.n}. ${i.title}`, md(i.problem), `**What Boris said** ([his post](${i.post})): ${all(i.boris)}`, `> “${i.quote}” (Boris Cherny)`);
@@ -40,7 +39,7 @@ export function toMarkdown() {
 		if (i.anywhere?.prompt) out.push('**With any agent:**', quoted([i.anywhere.prompt]), ...needed(i.anywhere.needs));
 		out.push(`Read more: ${i.docs.map((d) => `[${d.label}](${d.url})`).join(', ')}`);
 	}
-	out.push(`## ${system.title}`, system.note, `### ${system.order.title}`, system.order.steps.map((s, n) => `${n + 1}. (${s.ideas.join(', ')}) ${s.text}`).join('\n'));
+	out.push(`## ${system.title}`, `### ${system.order.title}`, system.order.steps.map((s, n) => `${n + 1}. (${s.ideas.join(', ')}) ${s.text}`).join('\n'));
 	out.push(`## ${checklist.title}`, checklist.intro);
 	for (const g of checklist.groups) out.push(`### ${g.title}`, g.items.map((t) => `- [ ] ${t.text} (${t.idea})`).join('\n'));
 	out.push(`## ${limits.title}`, limits.items.map((t) => `- ${t}`).join('\n'), '## Sources');

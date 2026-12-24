@@ -1,12 +1,11 @@
 ---
 // A drawing with a wide and a phone composition, one title and one full text equivalent.
-interface Props { id: string; title: string; desc: string; wide: string; tall: string; caption?: string; class?: string }
-const { id, title, desc, wide, tall, caption, class: name = '' } = Astro.props;
+interface Props { id: string; title: string; desc: string; wide: string; tall: string; class?: string }
+const { id, title, desc, wide, tall, class: name = '' } = Astro.props;
 ---
 <figure class={`drawing ${name}`} id={`fig-${id}`}>
 	<span hidden><span id={`${id}-t`}>{title}</span><span id={`${id}-d`}>{desc}</span></span>
 	<Fragment set:html={wide} />
 	<Fragment set:html={tall} />
 	<slot />
-	{caption && <figcaption>{caption}</figcaption>}
 </figure>

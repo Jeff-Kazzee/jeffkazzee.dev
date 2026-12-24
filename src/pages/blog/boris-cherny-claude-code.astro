@@ -49,13 +49,6 @@ const F = {
 				<div class="sheet">
 					<section class="opening" aria-label="Introduction">
 						<div class="words"><p class="first" set:html={jump(first)} />{others.map((p) => <p set:html={jump(p)} />)}</div>
-						<aside class="key" aria-label="Who is talking">
-							<h2>Who’s talking</h2>
-							<div class="balloon"><p>{opening.key.boris}</p></div>
-							<svg class="tail" viewBox="0 0 60 44" aria-hidden="true"><path d="M0 0H52C44 18 24 36 2 44C14 28 14 12 0 0Z" /></svg>
-							<p class="mine">{opening.key.ours}</p>
-							<p class="disclosure">{opening.disclosure}</p>
-						</aside>
 					</section>
 					{ideas.map((idea) => (
 						<Idea idea={idea} names={names} drawn={!!idea.figure || idea.slug === 'autonomy'}>

@@ -8,7 +8,6 @@ for (let w = 0; w < 4; w++) for (let d = 0; d < 7; d++) {
 	else mondays += `<path d="M${x} ${y}h26v26h-26Z" fill="${C.orange}" stroke="${C.ink}" stroke-width="3"/><path d="M${x + 7} ${y + 13}l5 6 9-12" fill="none" stroke="${C.ink}" stroke-width="3.4"/>`;
 }
 ---
-<figure class="weeks">
+<div class="weeks" aria-hidden="true">
 	<svg viewBox="0 0 240 168" aria-hidden="true"><g font-size="21" font-weight="900" fill={C.ink} text-anchor="middle">{[...'MTWTFSS'].map((d, i) => <text x={17 + i * 34} y="20">{d}</text>)}</g><path d={days} fill="none" stroke={C.slate} stroke-width="2" /><Fragment set:html={mondays} /></svg>
-	<figcaption>Four Mondays, four batches of link fixes.</figcaption>
-</figure>
+</div>

@@ -13,7 +13,6 @@ const links = list.flatMap((i) => { const later = list.filter((j) => j.n > i.n &
 	<div class="sky">
 		<h2 id="connect-h">{system.title}</h2>
 		<Figure id="system" title="The twelve habits as a star chart" desc={`Twelve numbered stars joined by lines. ${all}. Number 4 is orange, larger than the rest and marked as where I’d start. One thick orange line joins 10 to 4, the link Boris makes himself. The other lines are faint dots. The links: ${links}.`} wide={starsWide()} tall={starsTall()} />
-		<p class="note">{system.note}</p>
 	</div>
 	<div class="order">
 		<h3>{system.order.title}</h3>

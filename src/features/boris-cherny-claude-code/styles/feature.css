@@ -43,17 +43,12 @@ h1 .ask-it { display: block; color: var(--orange); }
 .sheet { background: var(--paper); color: var(--ink); min-width: 0; font-size: 1.1875rem; line-height: 1.6; }
 .sheet p a, .sheet li a, .end a { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--red); text-underline-offset: 0.2em; }
 .opening, .idea { padding: clamp(2.2rem, 5vw, 4.2rem) var(--pad); display: grid; column-gap: var(--gap); }
-.opening { grid-template-columns: minmax(0, 40.5rem) var(--side); }
+.words p { max-width: 40.5rem; }
 .words p + p { margin-top: 1.05em; }
-.words .first, .words .first ~ p:nth-child(-n + 3) { font-size: clamp(1.45rem, 2.35vw, 2rem); line-height: 1.26; font-weight: 700; letter-spacing: -0.025em; }
+.words .first, .words .first ~ p:nth-child(-n + 3) { max-width: 30em; font-size: clamp(1.45rem, 2.75vw, 2.35rem); line-height: 1.26; font-weight: 700; letter-spacing: -0.025em; }
 .words p:nth-child(2) { margin-top: 0.6em; }
 /* The punchline of the opening story. */
-.words .first ~ p:nth-child(3) { margin: 0.55em 0 1.1em; text-wrap: balance; font-size: clamp(1.75rem, 3.1vw, 2.65rem); line-height: 1.02; font-weight: 900; font-style: italic; letter-spacing: -0.05em; }
-.key { font-size: 1.05rem; line-height: 1.45; }
-.key h2 { font-size: 1.35rem; margin-bottom: 0.8rem; }
-.key .balloon { padding: 1.05rem 1.15rem 1.2rem; }
-.key .mine { margin-top: 0.8rem; padding-left: 1.15rem; }
-.disclosure { margin-top: 1.6rem; padding-top: 1.1rem; border-top: 2px solid; }
+.words .first ~ p:nth-child(3) { margin: 0.55em 0 1.1em; text-wrap: balance; font-size: clamp(1.75rem, 4.4vw, 3.7rem); line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -0.05em; }
 
 /* Boris: a balloon with a tail. Jeff: plain text on the page. */
 .balloon { background: var(--blue); color: var(--chalk); clip-path: var(--cut); }
@@ -152,7 +147,6 @@ h1 .ask-it { display: block; color: var(--orange); }
 /* Drawings */
 .drawing { background: var(--blue); color: var(--chalk); }
 .drawing svg { display: block; width: 100%; height: auto; }
-.drawing figcaption { padding: 0.9rem var(--pad) 1.2rem; background: #08131d; font-size: 1.05rem; line-height: 1.45; }
 .idea .drawing { margin: 2.8rem calc(var(--pad) * -1) 0.4rem; position: relative; }
 
 /* Prompts. What you'd type is in the typewriter face. What it needs is a label on the box, in mine. */
@@ -193,12 +187,10 @@ h1 .ask-it { display: block; color: var(--orange); }
 .caught p b { font-size: 5.4rem; line-height: 0.72; font-weight: 900; font-style: italic; letter-spacing: -0.07em; padding-right: 0.06em; }
 .caught svg { display: block; width: 100%; height: auto; }
 .caught svg.tall { display: none; }
-.caught figcaption { grid-column: 1 / -1; font-size: 1.03rem; line-height: 1.45; max-width: 40.5rem; }
 
 /* 5: weeks */
 .weeks { display: flex; flex-wrap: wrap; gap: 0.9rem 1.6rem; align-items: end; margin-top: 1.7rem; }
 .weeks svg { display: block; flex: 0 1 13rem; min-width: 0; }
-.weeks figcaption { flex: 1 1 8rem; font-weight: 700; line-height: 1.3; max-width: 12em; }
 
 /* 6: steps against outcome */
 .compare { display: grid; grid-template-columns: 4fr 7fr; gap: 1.2rem; align-items: start; margin: 0.4rem 0 0; }
@@ -287,7 +279,6 @@ pre:focus-visible { outline-color: var(--ink); }
 .sky { background: var(--blue); color: var(--chalk); padding: clamp(2.4rem, 5vw, 4.2rem) var(--pad) clamp(1.6rem, 3vw, 2.4rem); }
 .sky h2, .checklist h2 { font-size: clamp(2.6rem, 6vw, 5rem); font-style: italic; line-height: 0.93; letter-spacing: -0.055em; }
 .big { font-size: clamp(1.25rem, 1.75vw, 1.45rem); line-height: 1.42; }
-.sky .note { font-size: 1.1rem; line-height: 1.45; }
 .sky .drawing { margin: clamp(0.6rem, 1.6vw, 1.4rem) calc(var(--pad) * -1) 1rem; }
 .order { padding: clamp(2.2rem, 4.5vw, 3.8rem) var(--pad) clamp(2.4rem, 5vw, 4.2rem); }
 .order > h3 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); letter-spacing: -0.045em; margin-bottom: 1.2rem; }
@@ -369,7 +360,6 @@ fieldset input:checked + label span { text-decoration: line-through; text-decora
 	/* The notes run across the foot of the section. */
 	.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1.5rem 2rem; margin-top: 2.4rem; }
 	.row .bad { width: 14px; height: 14px; }
-	.key { margin-top: 2.2rem; }
 	.checklist form { columns: 1; }
 	.sources > div { grid-template-columns: minmax(0, 1fr); }
 }
@@ -468,7 +458,6 @@ fieldset input:checked + label span { text-decoration: line-through; text-decora
 	.lead > header { margin: 0; padding: 14pt 0 4pt; }
 	.idea .drawing, .sky .drawing { margin: 12pt 0; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; background: var(--blue) !important; }
 	.drawing svg.wide { display: block; } .drawing svg.tall { display: none; }
-	.drawing figcaption { background: #fff; color: #000; padding: 6pt 0 0; }
 	h2, h3, .idea > header { break-after: avoid; }
 	.idea > header { break-inside: avoid; }
 	.notes > div { break-inside: avoid; }

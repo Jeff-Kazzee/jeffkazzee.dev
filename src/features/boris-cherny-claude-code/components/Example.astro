@@ -44,7 +44,7 @@ const readers = [[1, 0], [1, 1], [1, 2]];
 	{e.ladder && <ol class="ladder">{e.ladder.map((l) => <li><p>{l.text}</p>{l.needs && <p class="needs">{l.needs}</p>}</li>)}</ol>}
 
 	{e.prompt && <Prompt text={e.prompt} needs={e.needs} />}
-	{idea.slug === 'explain' && <Figure id="explain" wide={explainWide()} tall={explainTall()} title="One booking, from tap to saved record" desc="A crow paints one orange line across a planning board. The line follows a booking for table 6 on Friday at 7 through five stops. A guest taps Book. The site gets the request. Is table 6 free? Take it off the list. Save the booking. Three orange signs mark decisions. When the site gets the request: book as a guest, or require sign-in. At the table check: pick a table, or let staff assign one. At the save: confirm now, or wait for staff approval." caption="One possible path. The orange signs mark three decisions. Check the files to see which choices the site makes." />}
+	{idea.slug === 'explain' && <Figure id="explain" wide={explainWide()} tall={explainTall()} title="One booking, from tap to saved record" desc="A crow paints one orange line across a planning board. The line follows a booking for table 6 on Friday at 7 through five stops. A guest taps Book. The site gets the request. Is table 6 free? Take it off the list. Save the booking. Three orange signs mark decisions. When the site gets the request: book as a guest, or require sign-in. At the table check: pick a table, or let staff assign one. At the save: confirm now, or wait for staff approval." />}
 	{e.body && <div class="body">{e.body.map((p) => <p set:html={p} />)}</div>}
 
 	{e.code && (

@@ -21,11 +21,9 @@ export const opening = {
 		'You ask your AI to fix the booking page so nobody can reserve a table that’s already taken. It says it’s done.',
 		'You book table 6 for Friday at 7. Then you book it again.',
 		'Both reservations go through.',
-		'Boris Cherny created Claude Code in 2024. It’s an AI agent, a tool that can work on your files and run commands on its own. On December 23, 2026, he posted <a href="https://x.com/bcherny/status/2135821781680509089">twelve notes on how he uses it now</a>.',
-		'I’ll take them in his order, using one made-up restaurant. If both parties are already in the parking lot, skip to number 4.'
-	],
-	key: { boris: 'My summary, with a link to Boris’s post.', ours: 'My examples and warnings. Don’t blame him for these.' },
-	disclosure: 'Boris works at Anthropic, which sells Claude Code. I don’t know his usage limits. Yours may affect what you can try.'
+		'Boris Cherny created Claude Code in 2024. It’s an AI agent, a tool that can work on your files and run commands on its own. He works at Anthropic, which sells it. On December 23, 2026, he posted <a href="https://x.com/bcherny/status/2135821781680509089">twelve notes on how he uses it now</a>.',
+		'The restaurant is made up. If both parties are already in the parking lot, skip to number 4.'
+	]
 };
 
 /** @type {import('./types').Idea[]} */
@@ -224,7 +222,7 @@ If a step can't run, say so. Never mark it passed.`
 			'Boris says he no longer dictates every step. In his example, he asks Claude to use test results to find and fix the causes of intermittent failures every week.'
 		],
 		example: {
-			title: 'Two ways to ask, with times in milliseconds (ms)',
+			title: 'Two ways to ask',
 			compare: [
 				{
 					label: 'Steps',
@@ -334,7 +332,7 @@ If a step can't run, say so. Never mark it passed.`
 				{ risk: 'High', what: 'Who can cancel a booking or issue a refund', who: 'Agent review and two people' }
 			],
 			body: [
-				'These examples are mine. In October, the Claude Code team described a similar system with lighter requirements for trusted authors. An agent can’t fill a spot reserved for a person.',
+				'In October, the Claude Code team described a similar system with lighter requirements for trusted authors. An agent can’t fill a spot reserved for a person.',
 				'If you work alone, looking again tomorrow helps. I’d still want a second person for a high-risk change.'
 			]
 		},
@@ -446,7 +444,6 @@ If a step can't run, say so. Never mark it passed.`
 
 export const system = {
 	title: 'How the habits fit together',
-	note: 'Boris connects 10 to 4 himself. Most of the other connections are mine.',
 	order: {
 		title: 'The order I’d try them in',
 		steps: [
@@ -511,7 +508,7 @@ export const limits = {
 	]
 };
 
-export const colophon = 'Written with help from GPT and Claude, and illustrated with Claude, which is worth knowing in an article about Claude. The facts were checked against the linked sources on December 23, 2026. This is an independent guide. Anthropic and Boris Cherny had no part in it.';
+export const colophon = 'Written with help from GPT and Claude. Illustrated with Claude. Anthropic and Boris Cherny had no part in it.';
 
 /** @type {{ group: string, items: { label: string, url: string }[] }[]} */
 export const sources = [
