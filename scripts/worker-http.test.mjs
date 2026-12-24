@@ -92,8 +92,8 @@ test('configured Worker serves built representations, redirects, 404s, RPC and d
     t.diagnostic('Configured workerd: mixed Accept + warm isolation, GET/HEAD, 3 static aliases');
   });
   if ((await dist('index.html')).includes('href="/wiki/"')) {
-    await t.test('the Wiki serves HTML and Markdown independently on the same route', async () => {
-      for (const path of ['/wiki', '/wiki/guides', '/wiki/notes', '/wiki/writing', '/notes/two-versions-of-the-same-page']) {
+    await t.test('the Wiki and prompt library serve HTML and Markdown independently on the same route', async () => {
+      for (const path of ['/prompts', '/wiki', '/wiki/guides', '/wiki/notes', '/wiki/writing', '/notes/two-versions-of-the-same-page']) {
         const page = await dist(path.slice(1) + '/index.html');
         const text = await dist(path.slice(1) + '.md');
         for (const [accept, body] of [['text/html', page], ['text/markdown', text], ['text/html', page]]) {
