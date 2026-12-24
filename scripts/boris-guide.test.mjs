@@ -50,6 +50,7 @@ test('the Writing page, feed, sitemap and content index list the article under i
   assert.deepEqual([entry?.title, entry?.description, entry?.pubDate], [meta.title, meta.description, meta.published]);
   assert.ok(html.includes(`<link rel="canonical" href="https://jeffkazzee.dev${path}/">`));
   assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/);
+  assert.match(html, /type="application\/rss\+xml"[^>]*href="https:\/\/jeffkazzee\.dev\/rss\.xml"/);
   for (const list of ['/blog/index.html', '/rss.xml', '/sitemap-0.xml', '/llms-full.txt']) assert.ok(read(list).includes(`${path}/`), list);
 });
 

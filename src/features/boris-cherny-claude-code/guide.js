@@ -43,19 +43,21 @@
 	// The railway: two failed laps, then out. Runs only when asked, never with reduced motion.
 	const run = $('.run'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 	const show = () => { run.hidden = calm.matches; }; show(); calm.addEventListener('change', show);
-	const say = $('output', run), go = $('button', run);
+	// The button keeps keyboard focus while it waits, so it's marked busy instead of disabled.
+	const say = $('output', run), go = $('button', run), busy = (on) => go.setAttribute('aria-disabled', on);
 	go.addEventListener('click', () => {
+		if (go.getAttribute('aria-disabled') === 'true') return;
 		const svg = $$('#fig-verify svg').find((s) => s.getClientRects().length), wagon = $('.wagon', svg), rest = wagon.getAttribute('transform');
 		const size = wagon.dataset.s || 1, loop = $('.run-loop', svg), exit = $('.run-out', svg), L = loop.getTotalLength(), X = exit.getTotalLength();
 		const lap = L * 1.15, legs = [[loop, L, 'Try 1. The check failed. Try again.'], [loop, L, 'Try 2. It failed on something else. Try again.'], [exit, X, 'Try 3. The check passed. Here’s the result.']];
-		let leg = 0, t0; go.disabled = true; say.textContent = 'Try 1. Making the change.';
+		let leg = 0, t0; busy(true); say.textContent = 'Try 1. Making the change.';
 		const step = (t) => {
 			t0 ??= t; const [path, len, words] = legs[leg], d = Math.min(len, ((t - t0) / 1000) * (lap / 2.6)), a = path.getPointAtLength(Math.max(0, d - 1)), b = path.getPointAtLength(Math.min(len, d + 1));
 			wagon.setAttribute('transform', `translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2})rotate(${(Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI})scale(${size})`);
 			if (d > len * (leg < 2 ? 0.19 : 0.36) && say.textContent !== words) say.textContent = words;
 			if (d >= len) { leg++; t0 = undefined; }
 			if (leg < 3 && !calm.matches) requestAnimationFrame(step);
-			else { setTimeout(() => wagon.setAttribute('transform', rest), 1200); go.disabled = false; go.textContent = 'Run it again'; }
+			else setTimeout(() => { wagon.setAttribute('transform', rest); busy(false); go.textContent = 'Run it again'; }, 1200);
 		};
 		requestAnimationFrame(step);
 	});

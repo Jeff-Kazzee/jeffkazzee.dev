@@ -27,6 +27,7 @@ const ld = {
 		<meta name="description" content={description} />
 		<link rel="canonical" href={url} />
 		<link rel="alternate" type="text/markdown" href={`/blog/${slug}.md`} title="This page as Markdown" />
+		<link rel="alternate" type="application/rss+xml" title="jeffkazzee.dev" href={new URL('rss.xml', Astro.site).href} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		{[italic, regular, black, bold].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
 		<meta name="theme-color" content="#08131d" />
