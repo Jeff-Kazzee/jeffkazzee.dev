@@ -1,0 +1,28 @@
+---
+// One section. My problem first, then Boris's balloon, then what I'd do about it.
+import type { Idea } from '../types';
+import Said from './Said.astro';
+import Example from './Example.astro';
+import Notes from './Notes.astro';
+interface Props { idea: Idea; drawn: boolean }
+const { idea, drawn } = Astro.props;
+// Desktop layouts, all on one three-track grid (see "Where things sit" in feature.css).
+// near: the balloon shares its row with the notes. wide: the example takes the full width.
+// pair: my comment and the warning share the last row. foot: the warning and the notes do.
+const PLACE: Record<string, string> = { routines: 'near', outcomes: 'wide foot', context: 'wide foot flip', principles: 'wide foot', review: 'wide near pair', explain: 'wide pair flip', ambition: 'wide pair' };
+---
+<section id={idea.slug} class:list={['idea', `i-${idea.slug}`, PLACE[idea.slug], { lead: idea.lead, drawn }]} aria-labelledby={`${idea.slug}-h`}>
+	<header>
+		<h2 id={`${idea.slug}-h`}><span class="num">{idea.n}<span class="sr">. </span></span><span>{idea.title}</span></h2>
+		<p class="problem" set:html={idea.problem} />
+	</header>
+	<Said idea={idea} />
+	{idea.why && <div class="ours why"><h3>Why it matters</h3><div>{idea.why.map((p) => <p set:html={p} />)}</div></div>}
+	{drawn && <slot name="figure" />}
+	<div class="ours rest">
+		<Example idea={idea} />
+		<slot name="after" />
+		<div class="wrong"><h3><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 6 8 2 16 11 24 1 28 5 20 15 29 25 24 29 15 19 6 29 1 24 11 15Z" /></svg>Where it goes wrong</h3><div>{idea.wrong.map((p) => <p set:html={p} />)}</div></div>
+	</div>
+	<Notes idea={idea} />
+</section>

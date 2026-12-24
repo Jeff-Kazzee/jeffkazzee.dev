@@ -1,0 +1,9 @@
+---
+// Number 1: one coordinator, three agents, one question that reaches you.
+const jobs = [['Pull text from the pages', 'Pull request'], ['Build the language switch', 'Pull request'], ['Check long German words', 'Layout report', 1]];
+---
+<figure class="threads">
+	<div class="root"><b>Coordinator</b><span>Add German</span></div>
+	<ol>{jobs.map(([job, back, shot]) => <li><b>{job}</b><span class:list={{ shot }}>{shot && <svg viewBox="0 0 22 26" aria-hidden="true"><path d="M1.5 1.5H20.5V24.5H1.5Z" fill="#fff" stroke="#0c1118" stroke-width="3" /><path d="M6 13H22V20H6Z" fill="#ff4d31" /><path d="M6 7H15" stroke="#0c1118" stroke-width="2.4" /></svg>}{back}</span></li>)}</ol>
+	<p class="ask"><b>Your call:</b> should German pages start with <code>/de/</code>?</p>
+</figure>

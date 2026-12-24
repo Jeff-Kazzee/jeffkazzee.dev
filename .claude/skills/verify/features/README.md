@@ -26,3 +26,4 @@ the feature file.
 - [Guides](./guides.md) covers Writing discovery, source-check labels, and draft exclusion.
 
 - [Space heroes](./space-heroes.md) covers local image loading, varied route choices, one heading, mobile overflow, linked credits, and four explicit Harness previews.
+- [Standalone posts](./standalone-posts.md) covers long posts that have their own layout and drawings instead of a space hero.

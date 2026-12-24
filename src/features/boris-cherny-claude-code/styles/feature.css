@@ -1,0 +1,478 @@
+/* The reading page. Paper column, title on blue, comic balloons for the person being discussed. */
+:root {
+	--pad: clamp(1.15rem, 4.2vw, 3.75rem);
+	--gap: clamp(2rem, 4.4vw, 4rem);
+	--side: minmax(min(14rem, 34%), 1fr);
+	--cut: polygon(0 5px, 38% 0, 100% 4px, calc(100% - 5px) 100%, 56% calc(100% - 4px), 5px calc(100% - 1px));
+}
+.defs { position: absolute; }
+h2, h3, h4 { font-weight: 900; letter-spacing: -0.035em; line-height: 1.1; text-wrap: balance; }
+p, dd, figcaption { text-wrap: pretty; }
+/* A file name stays in one piece until it's wider than its column. */
+code { display: inline-block; max-width: 100%; font: 0.88em/1.3 var(--mono); overflow-wrap: anywhere; }
+
+/* Opening */
+.hero { position: relative; overflow: hidden; background: var(--blue); border: var(--rule) solid var(--chalk); display: grid; grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); }
+.title { padding: clamp(1.8rem, 3.2vw, 3rem) 0 2.2rem clamp(1.6rem, 3vw, 2.85rem); display: flex; flex-direction: column; z-index: 1; }
+h1 { font-size: clamp(3.4rem, 7.4vw, 6.75rem); line-height: 0.88; font-style: italic; font-weight: 900; letter-spacing: -0.055em; margin-left: -0.03em; }
+h1 .ask-it { display: block; color: var(--orange); }
+.deck { font-size: clamp(1.1rem, 1.55vw, 1.32rem); line-height: 1.38; margin-top: 1.5em; max-width: 27em; text-wrap: balance; }
+.byline span { display: block; }
+.byline a:has(+ a) { margin-right: 1.5em; }
+.byline { margin-top: auto; padding-top: 1.6rem; font-size: 1rem; color: #dbe2ea; }
+.byline a { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.byline a { white-space: nowrap; }
+@media (max-width: 400px) { .byline a, .nb, .said a { white-space: normal; } }
+.byline .arrow { width: 0.72em; height: 0.72em; margin-left: 0.4em; }
+.hero .drawing { align-self: end; }
+.hero .drawing svg { overflow: visible; }
+.drawing svg.tall { display: none; }
+
+/* Contents */
+.spread { display: grid; grid-template-columns: 11.75rem minmax(0, 1fr); gap: 1.75rem; margin-top: var(--gutter); align-items: start; }
+.toc { position: sticky; top: 1.1rem; padding: 0.4rem 0 1rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; }
+.toc a, .toc-bar nav a { display: flex; align-items: center; min-height: 40px; padding: 0.3em 0.7em 0.3em 0.4em; font-size: 1rem; letter-spacing: -0.015em; }
+.toc i, .toc-bar i { width: 1.9rem; flex: none; font-weight: 900; font-size: 1.12em; letter-spacing: -0.05em; color: var(--coral); }
+.toc ul { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 2px solid var(--slate); }
+.toc a[aria-current], .toc-bar nav a[aria-current] { background: var(--orange); color: var(--ink); font-weight: 900; }
+.toc a[aria-current] i, .toc-bar a[aria-current] i { color: inherit; }
+.toc a:focus-visible, .toc-bar a:focus-visible { outline-offset: -3px; }
+.toc-bar { display: none; }
+
+/* The sheet */
+.sheet { background: var(--paper); color: var(--ink); min-width: 0; font-size: 1.1875rem; line-height: 1.6; }
+.sheet p a, .sheet li a, .end a { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--red); text-underline-offset: 0.2em; }
+.opening, .idea { padding: clamp(2.2rem, 5vw, 4.2rem) var(--pad); display: grid; column-gap: var(--gap); }
+.words p { max-width: 40.5rem; }
+.words p + p { margin-top: 1.05em; }
+.words .first, .words .first ~ p:nth-child(-n + 3) { max-width: 30em; font-size: clamp(1.45rem, 2.75vw, 2.35rem); line-height: 1.26; font-weight: 700; letter-spacing: -0.025em; }
+.words p:nth-child(2) { margin-top: 0.6em; }
+/* The punchline of the opening story. */
+.words .first ~ p:nth-child(3) { margin: 0.55em 0 1.1em; text-wrap: balance; font-size: clamp(1.75rem, 4.4vw, 3.7rem); line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -0.05em; }
+
+/* Boris: a balloon with a tail. Jeff: plain text on the page. */
+.balloon { background: var(--blue); color: var(--chalk); clip-path: var(--cut); }
+.tail { display: block; width: 3.4rem; height: auto; margin: -6px 0 0 1.9rem; fill: var(--blue); }
+.said { grid-column: 1 / -1; margin-top: clamp(1.5rem, 2.6vw, 2.2rem); }
+.said .balloon { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.1rem clamp(1.6rem, 3vw, 2.8rem); padding: clamp(1.5rem, 2.7vw, 2.3rem) clamp(1.3rem, 3vw, 2.6rem) clamp(1.7rem, 2.9vw, 2.5rem); }
+.said blockquote { font-size: clamp(1.6rem, 2.55vw, 2.2rem); line-height: 1.08; font-weight: 900; font-style: italic; letter-spacing: -0.045em; text-wrap: balance; }
+.said blockquote { overflow-wrap: break-word; }
+.said blockquote p { text-indent: -0.42em; padding-left: 0.42em; text-wrap: balance; }
+.summary { font-size: 1.125rem; line-height: 1.52; }
+.summary p + p, .wrong p + p, .why p + p, .body p + p { margin-top: 0.75em; }
+.said .balloon a { text-decoration-color: var(--coral); }
+.by { margin: -2.1rem 0 0 5.9rem; font-size: 1.05rem; line-height: 1.3; }
+.sheet .by a { color: var(--red); display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; text-decoration: none; }
+.sheet .by a:hover { text-decoration: underline; }
+.by .arrow { width: 0.8em; height: 0.8em; }
+
+/* One idea */
+.idea { position: relative; scroll-margin-top: 0; }
+.idea::before { content: ''; position: absolute; inset: 0 var(--pad) auto; height: var(--rule); background: var(--ink); }
+.idea h2 { display: flex; align-items: flex-end; gap: clamp(0.9rem, 2vw, 1.6rem); font-size: clamp(2.1rem, 4.3vw, 3.5rem); line-height: 0.98; letter-spacing: -0.048em; }
+.num { flex: none; font-style: italic; font-size: 2.35em; line-height: 0.74; letter-spacing: -0.09em; padding-right: 0.06em; }
+/* The story. After the heading, this is the line to read. */
+.problem { font-size: clamp(1.35rem, 2.15vw, 1.8rem); line-height: 1.27; font-weight: 700; letter-spacing: -0.027em; max-width: 30em; margin-top: clamp(1.2rem, 2.2vw, 1.75rem); }
+.ours h3 { font-size: 1.42rem; margin-bottom: 0.45rem; }
+.why, .example, .wrong { margin-top: 2.4rem; }
+.example > * + .body { margin-top: 1.1rem; }
+.example > h3 + .prompt { margin-top: 1rem; }
+.wrong h3 { display: flex; align-items: center; gap: 0.5em; }
+.wrong svg { width: 0.95em; height: 0.95em; fill: var(--orange); }
+.near .said .balloon { display: block; }
+.near .said blockquote { font-size: clamp(1.9rem, 3.3vw, 2.85rem); line-height: 1; margin-bottom: 1.1rem; }
+.flip .tail { margin-left: auto; margin-right: 1.9rem; transform: scaleX(-1); }
+.flip .by { margin: -2.1rem 5.9rem 0 0; text-align: right; }
+.wide .example > h3 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); margin-bottom: 0.7rem; letter-spacing: -0.045em; }
+
+/* Where things sit. Three tracks: 1 and 2 make the reading column, 3 is the margin.
+   Track 1 alone is the left half of a pair, 2 and 3 together are the right half. */
+@media (min-width: 56.25em) {
+	.idea { grid-template-columns: minmax(0, 4.2fr) minmax(0, 1fr) minmax(min(14rem, 34%), 2.62fr); }
+	.idea > *, .rest > *, .example > * { grid-column: 1 / -1; }
+	.rest, .near .said, .near .why { grid-column: 1 / 3; }
+	.notes { grid-column: 3; }
+	.wide .rest, .wide .example, .lead .rest, .i-routines .rest { display: contents; }
+	.wide .example > h3 { margin-top: 2.6rem; }
+	.near .notes { grid-row: 2 / span 2; margin-top: clamp(1.5rem, 2.6vw, 2.2rem); }
+
+	/* The warning beside the notes */
+	.foot .wrong { grid-column: 1; }
+	.foot .notes { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3.3fr); grid-template-rows: auto 1fr; gap: 1.5rem clamp(1.4rem, 2.6vw, 2.4rem); }
+	.foot .any { grid-row: 1 / span 2; }
+	/* My comment beside the warning */
+	.pair .body { grid-column: 1; margin-top: 2.4rem; }
+	.pair .wrong { grid-column: 2 / -1; }
+	.pair .body p:only-child { font-size: 1.4rem; line-height: 1.38; letter-spacing: -0.012em; }
+
+	/* 3: two facts, then the picture of the second one */
+	.drawn .why > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); }
+	.drawn .why p + p { margin: 0; }
+	/* 4: the file is long, so the two warnings go side by side under everything */
+	.lead .example { grid-column: 1 / 3; }
+	.lead .notes { grid-row: 4; }
+	.lead .wrong > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); }
+	.lead .wrong p + p { margin: 0; }
+	/* 5: the calendar sits in the margin beside the prompt that runs every Monday */
+	.i-routines .example, .i-routines .wrong { grid-column: 1 / 3; }
+	.i-routines .notes { grid-row: 2; }
+	.i-routines .weeks { grid-column: 3; grid-row: 3; align-self: start; margin-top: 4.4rem; }
+	/* 6: comment and warning stacked beside the notes */
+	.i-outcomes { grid-template-rows: repeat(5, auto) 1fr; }
+	.i-outcomes .body { grid-column: 1; margin-top: 1.6rem; }
+	.i-outcomes .notes { grid-row: 5 / span 2; margin-top: 1.7rem; }
+	/* 7: two short paragraphs across the page, then the log */
+	.i-context .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); margin: 0; }
+	.i-context .body p + p { margin: 0; }
+	/* 8: the folder is a band of its own */
+	.i-principles .example { display: block; }
+	/* 11: prompt and notes, then the drawing */
+	.i-explain { grid-template-rows: repeat(3, auto) 1fr; }
+	.i-explain .example > h3, .i-explain .example > .prompt { grid-column: 1 / 3; }
+	.i-explain .notes { grid-row: 3 / span 2; margin-top: 2.9rem; }
+	/* 12: my comment with the link under it, the warning beside both */
+	.i-ambition { grid-template-rows: repeat(5, auto) 1fr; }
+	.i-ambition .wrong { grid-row: 5 / span 2; }
+	.i-ambition .notes { grid-column: 1; margin-top: 1.4rem; }
+	.flip .said .balloon { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+	.flip .said blockquote { grid-column: 2; grid-row: 1; }
+	.flip .summary { grid-column: 1; grid-row: 1; }
+}
+
+/* The margin */
+.notes { margin-top: 2.5rem; font-size: 1.03rem; line-height: 1.48; display: flex; flex-direction: column; gap: 1.6rem; align-self: start; min-width: 0; }
+.notes h3 { font-size: 1.12rem; letter-spacing: -0.025em; margin-bottom: 0.25rem; }
+.notes li a { display: inline-block; min-height: 32px; line-height: 1.25; padding-block: 0.3rem; }
+.nb { white-space: nowrap; }
+.notes li .arrow { width: 0.68em; height: 0.68em; margin-left: 0.35em; }
+
+/* Drawings */
+.drawing { background: var(--blue); color: var(--chalk); }
+.drawing svg { display: block; width: 100%; height: auto; }
+.idea .drawing { margin: 2.8rem calc(var(--pad) * -1) 0.4rem; position: relative; }
+
+/* Prompts. What you'd type is in the typewriter face. What it needs is a label on the box, in mine. */
+.prompt { border: var(--rule) solid var(--ink); background: #fff; padding: 1.15rem 1.35rem 1.25rem; font: 1rem/1.6 var(--mono); overflow-wrap: anywhere; min-width: 0; }
+.prompt h4 { font: 900 1.2rem/1.1 'Public Sans', Arial, sans-serif; letter-spacing: -0.03em; margin-bottom: 0.5rem; }
+.prompt p + p:not(.needs) { margin-top: 0.9em; }
+.caret { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.3em; background: var(--orange); vertical-align: -0.16em; }
+.needs { position: relative; padding-left: 1.65em; font: 400 1rem/1.4 'Public Sans', Arial, sans-serif; letter-spacing: 0; color: #2d3f50; }
+.needs::before { content: ''; position: absolute; left: 0.1em; top: 0.2em; width: 0.95em; height: 1.1em; background: currentColor; clip-path: polygon(22% 0, 36% 0, 36% 26%, 64% 26%, 64% 0, 78% 0, 78% 26%, 96% 26%, 96% 48%, 76% 72%, 58% 76%, 58% 100%, 42% 100%, 42% 76%, 24% 72%, 4% 48%, 4% 26%, 22% 26%); }
+.prompt .needs { margin: 1.1rem -1.35rem -1.25rem; padding: 0.6rem 1.35rem 0.65rem 2.95rem; background: #e6eaeb; border-top: 2px solid var(--ink); overflow-wrap: break-word; }
+.prompt .needs::before { left: 1.35rem; top: 0.82rem; }
+.notes .prompt { margin-top: 0.5rem; padding: 0.9rem 1rem 1rem; font-size: 0.97rem; line-height: 1.52; }
+.notes .prompt .needs { margin: 0.9rem -1rem -1rem; padding: 0.55rem 1rem 0.6rem 2.6rem; }
+.notes .prompt .needs::before { left: 1rem; top: 0.75rem; }
+
+/* 1: threads */
+.threads { margin-top: 1.6rem; display: grid; grid-template-columns: auto 1fr; column-gap: 2.6rem; font-size: 1.05rem; line-height: 1.3; align-items: center; }
+.root { background: var(--ink); color: var(--chalk); padding: 1rem 1.15rem; position: relative; clip-path: var(--cut); }
+.root b, .root span { display: block; }
+.threads ol { position: relative; display: grid; gap: 0.7rem; }
+.threads li { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.3rem 1rem; border-bottom: 3px solid; padding: 0.35rem 0 0.4rem; }
+.threads li::before { content: ''; position: absolute; left: -2.6rem; width: 2.6rem; bottom: -3px; height: 3px; background: var(--ink); }
+.threads li::after { content: ''; position: absolute; left: -1.5rem; bottom: -3px; width: 3px; background: var(--ink); height: 0; }
+.threads li:first-child::after { height: 0; }
+.threads li:not(:first-child)::after { height: calc(100% + 0.7rem + 3px); }
+.threads li:not(:nth-child(2))::before { left: -1.5rem; width: 1.5rem; }
+.threads li b { flex: 1 1 6em; }
+.threads li span { flex: none; background: var(--steel); padding: 0.2rem 0.55rem; font-weight: 700; }
+.threads li .shot { display: flex; align-items: center; gap: 0.5em; background: none; padding: 0; }
+.shot svg { width: 1.2em; height: auto; transform: rotate(-5deg); }
+.ask { grid-column: 1 / -1; margin-top: 1.1rem; padding: 0.7rem 1rem 0.75rem; background: var(--orange); clip-path: var(--cut); }
+
+/* 3: caught */
+.caught { margin-top: 2.2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem var(--gap); }
+.caught > div { min-width: 0; }
+.caught p { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem; min-height: 5.4rem; font-weight: 700; line-height: 1.2; padding-bottom: 1rem; }
+.caught p span { flex: 1 1 6em; }
+.caught p b { font-size: 5.4rem; line-height: 0.72; font-weight: 900; font-style: italic; letter-spacing: -0.07em; padding-right: 0.06em; }
+.caught svg { display: block; width: 100%; height: auto; }
+.caught svg.tall { display: none; }
+
+/* 5: weeks */
+.weeks { display: flex; flex-wrap: wrap; gap: 0.9rem 1.6rem; align-items: end; margin-top: 1.7rem; }
+.weeks svg { display: block; flex: 0 1 13rem; min-width: 0; }
+
+/* 6: steps against outcome */
+.compare { display: grid; grid-template-columns: 4fr 7fr; gap: 1.2rem; align-items: start; margin: 0.4rem 0 0; }
+.compare .small { background: none; border-width: 2px; border-style: dashed; font-size: 0.97rem; }
+.compare .big { font-size: clamp(1.1rem, 1.7vw, 1.36rem); line-height: 1.52; padding: 1.6rem 1.9rem 1.9rem; }
+.compare .big .needs { margin: 1.5rem -1.9rem -1.9rem; padding: 0.8rem 1.9rem 0.85rem 3.55rem; }
+.compare .big .needs::before { left: 1.9rem; top: 1rem; }
+.compare .big h4 { font-size: clamp(1.9rem, 3vw, 2.6rem); letter-spacing: -0.05em; }
+
+/* 7: logs */
+.logs { margin-top: 2rem; }
+.strip { position: relative; --at: calc(7.4rem + (100% - 7.4rem) * 0.5417); }
+.strip::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--at); border-left: 3px solid var(--ink); }
+.flag { margin-left: var(--at); padding: 0 0 0.8rem 0.9rem; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.row { display: grid; grid-template-columns: 7.4rem 1fr; align-items: center; border-top: 2px solid; min-height: 3rem; font-size: 1.05rem; font-weight: 700; }
+.row > i { display: grid; grid-template-columns: repeat(24, 1fr); place-items: center; }
+.row b { width: 11px; height: 11px; border-radius: 50%; background: var(--slate); }
+.row .bad { width: 18px; height: 18px; border-radius: 0; background: #d03622; clip-path: polygon(0 18%, 18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%); }
+.row:last-child { border-bottom: 2px solid; }
+.logs figcaption { padding-top: 0.8rem; font-size: 1.03rem; line-height: 1.45; max-width: 40.5rem; }
+
+/* 8: the docs folder is a full band, three sheets overlapping */
+.ex-principles { margin: 3.7rem calc(var(--pad) * -1) 0; padding: 0 var(--pad) 2rem; background: var(--steel); position: relative; }
+.ex-principles > h3 { padding-top: 1.9rem; }
+.tab { position: absolute; left: var(--pad); bottom: 100%; background: var(--steel); padding: 0.45rem 1.3rem 0.2rem; font-weight: 700; clip-path: polygon(0 100%, 6px 0, calc(100% - 14px) 0, 100% 100%); }
+.folder dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0.4rem 0 1rem; }
+.folder dl div { background: #fff; border: var(--rule) solid var(--ink); padding: 1.1rem 1.2rem 1.6rem; margin-right: -0.8rem; }
+.folder dl div:nth-child(2) { transform: translateY(1.5rem) rotate(0.5deg); }
+.folder dl div:nth-child(3) { transform: translateY(0.3rem) rotate(-0.6deg); margin-right: 0; }
+.folder dl div:nth-child(1) { transform: rotate(-0.5deg); }
+.folder dt { font-weight: 700; border-bottom: 2px solid; padding-bottom: 0.35rem; margin-bottom: 0.6rem; }
+.folder dd { line-height: 1.4; }
+.ex-principles > .needs { margin-top: 1.7rem; color: var(--ink); max-width: 40.5rem; }
+
+/* 9: tiers */
+.tiers { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0; font-size: 1.1875rem; line-height: 1.35; text-align: left; }
+.tiers thead th { font-size: 1rem; font-weight: 700; padding: 0 1rem 0.4rem 0; }
+.tiers td, .tiers tbody th { border-top: 2px solid; padding: 0.8rem 1rem 0.9rem 0; vertical-align: top; }
+.tiers tbody th { font-weight: 900; font-style: italic; letter-spacing: -0.045em; line-height: 1; width: 27%; }
+.tiers td { overflow-wrap: anywhere; }
+.tiers td:last-child { width: 41%; padding-right: 0; }
+.tiers .t0 th { font-size: 1.6rem; }
+/* Normal spacing keeps the i and u in Medium apart. The vw caps only bite on a narrow phone with enlarged text. */
+.tiers .t1 th { font-size: min(2.5rem, 17.5vw); letter-spacing: 0; }
+.tiers .t2 th { font-size: min(4.4rem, 33vw); }
+.tiers tr:last-child td, .tiers tr:last-child th { border-top-width: 3px; padding-block: 1.1rem; border-bottom: 3px solid; }
+.tiers svg { display: block; margin-bottom: 0.4rem; }
+
+/* 12: ladder */
+.ladder { margin: 0.4rem 0 0; }
+.ladder li { padding: 0.85rem 0 0.95rem; border-top: 2px solid; }
+.ladder li > p:first-child { font-weight: 900; line-height: 1.14; letter-spacing: -0.03em; }
+.ladder li:nth-child(1) > p:first-child { font-size: 1.25rem; }
+.ladder li:nth-child(2) > p:first-child { font-size: clamp(1.45rem, 2.5vw, 2.05rem); letter-spacing: -0.04em; }
+.ladder li:nth-child(3) > p:first-child { font-size: clamp(1.75rem, 4vw, 3.3rem); letter-spacing: -0.052em; line-height: 1; }
+.ladder li:last-child { padding: 1.1rem 0 1.2rem; border-bottom: var(--rule) solid; }
+.ladder .needs { margin-top: 0.55rem; }
+
+/* 4: the lead */
+.lead { padding-top: 0; }
+.lead::before { display: none; }
+.lead > header { margin-inline: calc(var(--pad) * -1); padding: clamp(2.2rem, 4.5vw, 4rem) var(--pad) clamp(7.9rem, 12.6vw, 10.6rem); background: var(--orange); }
+.lead h2 { font-size: clamp(2.9rem, 7.2vw, 6.1rem); line-height: 0.9; letter-spacing: -0.055em; }
+.lead .num { font-size: 3.05em; line-height: 0.72; }
+.lead .said { margin-top: clamp(-8.5rem, -9.5vw, -6rem); position: relative; }
+.lead blockquote { font-size: clamp(1.9rem, 3.4vw, 2.9rem); }
+.lead .problem { font-size: clamp(1.45rem, 2.6vw, 2.2rem); line-height: 1.2; max-width: 27em; margin-top: clamp(1.5rem, 2.8vw, 2.3rem); }
+.run { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; padding: 0 var(--pad) 1.5rem; background: #08131d; font-size: 1.05rem; min-height: 4.5rem; }
+.run[hidden], .tools[hidden] { display: none; }
+button { font: 900 1.05rem/1.2 'Public Sans', Arial, sans-serif; letter-spacing: -0.015em; min-height: 48px; padding: 0.6em 1.2em; border: 0; background: var(--orange); color: var(--ink); cursor: pointer; }
+button:hover:not([aria-disabled='true']) { background: var(--chalk); box-shadow: inset 0 0 0 2px var(--ink); }
+button[aria-disabled='true'] { background: var(--steel); cursor: default; }
+.run button { background: var(--paper); }
+.run button:hover:not([aria-disabled='true']) { background: var(--steel); }
+.run button:focus-visible { outline-color: var(--chalk); }
+.file { margin-top: 1.4rem; }
+.file + .needs { margin-top: 0.8rem; }
+.file figcaption code { white-space: normal; overflow-wrap: anywhere; }
+.file figcaption { display: inline-block; max-width: 100%; background: var(--ink); color: var(--chalk); padding: 0.45rem 1rem 0.3rem; }
+pre { margin: 0; background: var(--blue); color: var(--chalk); border: var(--rule) solid var(--ink); padding: 1.2rem 1.4rem 1.3rem; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 0.95rem/1.6 var(--mono); }
+pre code { display: block; font: inherit; white-space: inherit; }
+pre span { display: block; padding-left: calc(var(--h) * 1ch); text-indent: calc(var(--h) * -1ch); }
+pre:focus-visible { outline-color: var(--ink); }
+
+/* How they fit together */
+.sky { background: var(--blue); color: var(--chalk); padding: clamp(2.4rem, 5vw, 4.2rem) var(--pad) clamp(1.6rem, 3vw, 2.4rem); }
+.sky h2, .checklist h2 { font-size: clamp(2.6rem, 6vw, 5rem); font-style: italic; line-height: 0.93; letter-spacing: -0.055em; }
+.big { font-size: clamp(1.25rem, 1.75vw, 1.45rem); line-height: 1.42; }
+.sky .drawing { margin: clamp(0.6rem, 1.6vw, 1.4rem) calc(var(--pad) * -1) 1rem; }
+.order { padding: clamp(2.2rem, 4.5vw, 3.8rem) var(--pad) clamp(2.4rem, 5vw, 4.2rem); }
+.order > h3 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); letter-spacing: -0.045em; margin-bottom: 1.2rem; }
+.order ol { margin-top: 1.6rem; position: relative; }
+.order li { display: grid; grid-template-columns: 12.5rem minmax(0, 36rem); align-items: center; gap: 1.6rem; padding: 1rem 0; position: relative; }
+.order li::before { content: ''; position: absolute; left: 1.55rem; top: 0; bottom: 0; width: 1.1rem; border: solid var(--ink); border-width: 0 3px; background: repeating-linear-gradient(var(--steel) 0 5px, transparent 5px 14px); }
+.order li:first-child::before { top: 50%; }
+.order li:last-child::before { bottom: 50%; }
+.stops { display: flex; gap: 0.35rem; position: relative; }
+.sheet .stops a { width: 3.9rem; height: 3.3rem; display: grid; place-items: center; background: var(--paper); border: 3px solid var(--ink); font-weight: 900; font-style: italic; font-size: 1.8rem; letter-spacing: -0.07em; line-height: 1; text-decoration: none; padding-right: 0.08em; }
+.order li:first-child .stops a { background: var(--orange); }
+.sheet .stops a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+
+/* Checklist: the same sheet of paper as the opening, now yours */
+.checklist { background: var(--blue); padding: clamp(1.2rem, 4vw, 3.4rem) clamp(0.7rem, 4vw, 3.4rem); }
+.page { background: var(--paper); padding: clamp(1.8rem, 4.4vw, 3.6rem) clamp(1.1rem, 4.4vw, 3.8rem) clamp(2rem, 4vw, 3.2rem); clip-path: polygon(0 9px, 34% 0, 71% 8px, 100% 2px, calc(100% - 7px) 52%, 100% calc(100% - 6px), 48% 100%, 6px calc(100% - 8px), 4px 40%); }
+.checklist h2 { margin-bottom: 0.9rem; }
+.checklist form { margin-top: 2rem; columns: 2; column-gap: clamp(2rem, 4vw, 3.6rem); }
+fieldset { border: 0; margin: 0; padding: 0 0 1.8rem; min-width: 0; break-inside: avoid; }
+legend { padding: 0 0 0.5rem; font-weight: 900; font-size: 1.42rem; line-height: 1.1; letter-spacing: -0.035em; }
+fieldset li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) 2.75rem; gap: 0 0.8rem; align-items: start; border-top: 2px solid; line-height: 1.38; font-size: 1.08rem; }
+fieldset label { padding: 0.65rem 0 0.7rem; min-height: 44px; cursor: pointer; }
+fieldset input { appearance: none; width: 1.75rem; height: 1.75rem; margin: 0.6rem 0 0; border: 3px solid var(--ink); border-radius: 0; background: #fff; cursor: pointer; position: relative; }
+fieldset input:checked::before { content: ''; position: absolute; inset: -0.55rem -0.5rem 0.1rem 0.05rem; background: var(--orange); clip-path: polygon(3% 58%, 17% 44%, 36% 68%, 88% 2%, 100% 12%, 42% 100%, 34% 98%); }
+fieldset input:focus-visible { outline-color: var(--ink); outline-offset: 3px; }
+fieldset input:checked + label span { text-decoration: line-through; text-decoration-color: var(--orange); text-decoration-thickness: 0.17em; text-decoration-skip-ink: none; }
+.sheet fieldset li a { display: grid; place-items: center; min-height: 44px; font-weight: 900; font-style: italic; font-size: 1.25rem; letter-spacing: -0.05em; }
+.tools { column-span: all; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; }
+.tools output { font-weight: 900; font-size: 1.3rem; letter-spacing: -0.03em; margin-right: auto; }
+.tools [type=reset] { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* The end */
+.end { padding: clamp(2.2rem, 4.5vw, 3.8rem) 0 0 13.5rem; font-size: 1.05rem; line-height: 1.5; scroll-margin-top: 0; }
+.end h2 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); font-style: italic; letter-spacing: -0.05em; margin-bottom: 1rem; }
+.end a { font-weight: 400; text-decoration-thickness: 1px; text-decoration-color: var(--coral); }
+.limits { max-width: 45rem; }
+.limits li { padding: 0.7rem 0; border-top: 2px solid var(--slate); }
+.sources { margin-top: 2.6rem; }
+.sources > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 2.4rem; }
+.sources h3 { font-size: 1.2rem; margin-bottom: 0.4rem; }
+.sources li { padding: 0.3rem 0; line-height: 1.38; }
+.colophon { margin-top: 2.4rem; padding-top: 1.2rem; border-top: var(--rule) solid var(--chalk); max-width: 45rem; }
+.colophon a { white-space: nowrap; font-weight: 700; }
+
+/* Sections below the fold are laid out just after the first paint, one per idle moment (guide.js).
+   Needs JavaScript, and a browser that holds your place while they fill in. */
+@supports (content-visibility: auto) and (overflow-anchor: auto) {
+	.later :is(.idea + .idea, .system, .checklist, .end):not(.laid) { content-visibility: auto; contain-intrinsic-size: auto 1900px; }
+	@media (max-width: 40em) { .later :is(.idea + .idea, .system, .checklist, .end):not(.laid) { contain-intrinsic-size: auto 2900px; } }
+	@media print { .later :is(.idea, .system, .checklist, .end) { content-visibility: visible !important; } }
+}
+
+/* Narrower than the contents column allows */
+@media (max-width: 72.4375em) {
+	.spread { display: block; }
+	.toc { display: none; }
+	.toc-bar { display: block; position: sticky; top: 0; z-index: 5; margin-top: var(--gutter); background: var(--chalk); color: var(--ink); border-bottom: 3px solid var(--ink); }
+	.toc-bar summary { display: flex; align-items: center; gap: 0 0.8rem; min-height: 48px; padding: 8px 16px; cursor: pointer; list-style: none; line-height: 1.2; }
+	.toc-bar summary::-webkit-details-marker { display: none; }
+	.toc-bar summary::before { content: ''; width: 18px; height: 15px; flex: none; background: linear-gradient(currentColor 3px, transparent 3px 6px, currentColor 6px 9px, transparent 9px 12px, currentColor 12px); }
+	.toc-bar summary b { margin-left: auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 900; letter-spacing: -0.02em; }
+	.toc-bar summary:focus-visible { outline-offset: -4px; }
+	.toc-bar nav { position: absolute; inset: 100% 0 auto; background: var(--blue); color: var(--chalk); border: var(--rule) solid var(--chalk); border-top: 0; padding: 0.7rem 0.8rem 0.9rem; max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; }
+	.toc-bar ol { columns: 2; column-gap: 0.6rem; }
+	.toc-bar li { break-inside: avoid; }
+	.toc-bar nav a { min-height: 44px; font-size: 1.05rem; }
+	.toc-bar ul { border-top: 2px solid var(--slate); margin-top: 0.5rem; padding-top: 0.5rem; }
+	.sheet { margin-top: 0; }
+	.idea, .system, .checklist, .end { scroll-margin-top: 51px; }
+	.end { padding-left: 0; }
+}
+@media (max-width: 56.1875em) {
+	.hero { grid-template-columns: minmax(0, 1fr); }
+	.title { padding: 1.7rem clamp(1.1rem, 5vw, 2.4rem) 0.6rem; }
+	h1 { font-size: min(calc(14vw + 0.65rem), 7.4rem); }
+	.deck { margin-top: 1.1em; }
+	.byline { padding-top: 0.9rem; }
+	.opening, .idea, .said .balloon { grid-template-columns: minmax(0, 1fr); }
+	/* The notes run across the foot of the section. */
+	.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1.5rem 2rem; margin-top: 2.4rem; }
+	.row .bad { width: 14px; height: 14px; }
+	.checklist form { columns: 1; }
+	.sources > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 30em) and (max-width: 56.1875em) { h1 { font-size: min(13.6vw, 7.4rem); } }
+@media (max-width: 40em) {
+	.drawing svg.wide { display: none; }
+	.drawing svg.tall { display: block; }
+	.sheet { font-size: 1.0625rem; line-height: 1.55; }
+	.summary { font-size: 1.0625rem; }
+	.opening, .idea { padding-block: 2.1rem; }
+	.notes div:last-child ul { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
+	.idea h2 { display: block; font-size: calc(6.4vw + 1rem); }
+	.num { display: block; font-size: 5.6rem; line-height: 0.78; margin-bottom: 1.1rem; }
+	.lead h2 { font-size: calc(11.3vw + 1rem); }
+	.lead .num { font-size: 10.5rem; margin-bottom: 1.4rem; }
+	.lead > header { padding-bottom: 8rem; }
+	.lead .said { margin-top: -6.4rem; }
+	.said { margin-inline: calc(var(--pad) * -0.45); }
+	.by { margin-left: 5.2rem; }
+	.flip .by { margin: -2.1rem 5.2rem 0 0; }
+	.tail { margin-left: 1.3rem; }
+	.flip .tail { margin-right: 1.3rem; }
+	.idea .said blockquote { font-size: calc(0.9rem + 2.9vw); }
+	.idea.near .said blockquote, .lead .said blockquote { font-size: calc(1rem + 3.7vw); }
+	.sky h2, .checklist h2 { font-size: calc(7.6vw + 0.75rem); }
+	.order > h3, .wide .example > h3 { overflow-wrap: anywhere; }
+	.compare { grid-template-columns: minmax(0, 1fr); }
+	.caught { column-gap: 1.6rem; }
+	.caught p { display: block; }
+	.caught p b { display: block; font-size: min(5.4rem, 23vw); line-height: 0.8; margin-bottom: 0.7rem; }
+	.caught > div { display: flex; flex-direction: column; justify-content: space-between; }
+	.caught svg.wide { display: none; }
+	.caught svg.tall { display: block; }
+	.threads { grid-template-columns: minmax(0, 1fr); }
+	.threads ol { margin: 0 0 0 1.5rem; padding-top: 0.6rem; }
+	.threads li:not(:nth-child(n))::before, .threads li::before, .threads li:not(:nth-child(2))::before { left: -1.5rem; width: 1.5rem; }
+	.threads li::after, .threads li:first-child::after { height: calc(100% + 0.7rem + 3px); left: -1.5rem; }
+	.weeks svg { flex-basis: 10.5rem; }
+	.folder dl { grid-template-columns: minmax(0, 1fr); padding: 0.3rem 0 0; }
+	.folder dl div:nth-child(1) { margin: 0 8% 0 0; }
+	.folder dl div:nth-child(2) { margin: -0.5rem 4% 0 4%; transform: rotate(0.6deg); }
+	.folder dl div:nth-child(3) { margin: -0.5rem 0 0 8%; transform: rotate(-0.6deg); }
+	.folder dl div { padding-bottom: 1.3rem; }
+	.tiers, .tiers tbody, .tiers tr, .tiers td, .tiers tbody th { display: block; width: auto; }
+	.tiers thead { position: absolute; clip-path: inset(50%); }
+	.tiers tr { border-top: 2px solid; padding: 0.9rem 0 1rem; }
+	.tiers tbody th, .tiers td, .tiers tr:last-child td, .tiers tr:last-child th { border: 0; padding: 0; }
+	.tiers td { margin-top: 0.35rem; }
+	.tiers td:last-child { width: auto; margin-top: 0.7rem; }
+	.tiers tr:last-child { border-block: 3px solid; }
+	.order li { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.8rem 0 0.9rem; }
+	.order li::before { display: none; }
+	.strip { --at: 58.33%; }
+	.flag { margin-left: 0; width: var(--at); padding: 0 0.7rem 0.7rem 0; font-size: 1.03rem; text-align: right; overflow-wrap: break-word; }
+	.row { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.45rem 0 0.65rem; line-height: 1.2; }
+	.row > i { grid-template-columns: repeat(12, 1fr); min-height: 17px; }
+	.row b:nth-child(even) { display: none; }
+	.row .bad { width: 17px; height: 17px; }
+	pre { font-size: 0.875rem; padding: 1rem 1.1rem; }
+	.tools button { flex: 1 1 100%; }
+}
+/* Room for the longest line the railway says, so the page doesn't jump when it speaks. */
+@media (min-width: 22.5em) and (max-width: 40em) {
+	.run { flex-wrap: nowrap; min-height: 6.4rem; padding-bottom: 1.2rem; }
+	.run button { flex: none; }
+	.run output { font-size: 1rem; line-height: 1.35; }
+}
+@media (forced-colors: active) {
+	.balloon, .page { border: 2px solid; clip-path: none; }
+	fieldset input { appearance: auto; }
+}
+
+@page { margin: 16mm 15mm; }
+@media print {
+	:root, body, .hero, .sheet, .sky, .checklist, .page, .balloon, .drawing, .lead > header, .end { background: #fff !important; color: #000 !important; }
+	body { width: auto; margin: 0; font-size: 10pt; }
+	.site, .toc, .toc-bar, .skip, .tools, .run, .tail, .hero .drawing { display: none !important; }
+	.hero, .spread, .opening, .idea, .sky, .title { display: block; border: 0; padding-inline: 0; }
+	.said .balloon { display: block !important; }
+	.said blockquote { font-size: 17pt !important; margin-bottom: 6pt; }
+	:root { font-size: 10pt; }
+	.sheet { font-size: 1rem; line-height: 1.45; }
+	.problem, .lead .problem, .words .first ~ p:nth-child(-n + 3) { font-size: 1.15rem; margin-top: 5pt; }
+	h1 { font-size: 34pt; color: #000; }
+	.byline { color: #000; }
+	.balloon { clip-path: none; border: 1.5pt solid #000; padding: 10pt 12pt !important; break-inside: avoid; }
+	.said, .lead .said { margin: 10pt 0; }
+	.idea .rest, .idea .example { display: block; }
+	.folder dl div { transform: none !important; }
+	.by, .flip .by { margin: 3pt 0 0; text-align: left; }
+	.root, .row b, .caret, .needs::before, .weeks svg, .tail { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	pre, .file figcaption { background: #fff; color: #000; white-space: pre-wrap; }
+	.file, .prompt, .threads, .logs, .tiers tr, .ladder li, .order li { break-inside: avoid; }
+	.lead > header { margin: 0; padding: 14pt 0 4pt; }
+	.idea .drawing, .sky .drawing { margin: 12pt 0; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; background: var(--blue) !important; }
+	.drawing svg.wide { display: block; } .drawing svg.tall { display: none; }
+	h2, h3, .idea > header { break-after: avoid; }
+	.idea > header { break-inside: avoid; }
+	.notes > div { break-inside: avoid; }
+	.checklist { break-before: page; padding: 0; }
+	.page { padding: 0; clip-path: none; }
+	.checklist h2 { font-size: 26pt; margin-bottom: 4pt; }
+	.checklist .big { font-size: 11pt; }
+	.checklist form { margin-top: 12pt; columns: 1; }
+	fieldset { padding-bottom: 11pt; }
+	legend { font-size: 13pt; padding-bottom: 3pt; }
+	fieldset li { font-size: 10.5pt; border-top: 0.75pt solid #000; grid-template-columns: 13pt 1fr 20pt; gap: 0 8pt; }
+	fieldset label, .sheet fieldset li a { min-height: 0; padding: 4pt 0; font-size: 10.5pt; }
+	fieldset input { width: 12pt; height: 12pt; margin: 4.5pt 0 0; border: 1.4pt solid #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	.end { break-before: page; padding: 0; font-size: 9pt; }
+	/* The button prints the list alone. */
+	.only-list :is(.hero, .opening, .idea, .system, .end) { display: none !important; }
+	.only-list .checklist { break-before: auto; }
+}

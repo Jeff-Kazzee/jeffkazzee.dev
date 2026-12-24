@@ -1,0 +1,13 @@
+---
+import { ideas, system, checklist } from '../content.mjs';
+const rest = [['connect', system.title], ['checklist', checklist.title], ['sources', 'Sources and limits']];
+const { bar = false } = Astro.props;
+---
+{bar ? (
+	<details class="toc-bar">
+		<summary><span>Contents</span><b data-now>The twelve ideas</b></summary>
+		<nav aria-label="Contents"><ol>{ideas.map((i) => <li><a href={`#${i.slug}`}><i>{i.n}</i>{i.short}</a></li>)}</ol><ul>{rest.map(([id, t]) => <li><a href={`#${id}`}>{t}</a></li>)}</ul></nav>
+	</details>
+) : (
+	<nav class="toc" aria-label="Contents"><ol>{ideas.map((i) => <li><a href={`#${i.slug}`}><i>{i.n}</i>{i.short}</a></li>)}</ol><ul>{rest.map(([id, t]) => <li><a href={`#${id}`}>{t}</a></li>)}</ul></nav>
+)}

@@ -1,0 +1,20 @@
+---
+// Number 3: Anthropic's own test as two fields of dots. 14 of 100 people, 89 of 100 commands.
+import { C } from '../art/ink.mjs';
+import type { Idea } from '../types';
+interface Props { tally: NonNullable<Idea['tally']> }
+const { tally } = Astro.props;
+// Rows of 20 with room, rows of 10 on a phone.
+const grid = (n: number, cols: number) => {
+	let on = '', off = '';
+	for (let i = 0; i < 100; i++) {
+		const x = 12 + (i % cols) * 24, y = 12 + Math.floor(i / cols) * 24;
+		if (i < n) on += `M${x - 9} ${y}a9 9 0 1 0 18 0a9 9 0 1 0-18 0`;
+		else off += `M${x - 7} ${y}a7 7 0 1 0 14 0a7 7 0 1 0-14 0`;
+	}
+	return `<svg class="${cols > 10 ? 'wide' : 'tall'}" viewBox="0 0 ${cols * 24} ${2400 / cols}" aria-hidden="true"><path d="${off}" fill="none" stroke="${C.ink}" stroke-width="1.8"/><path d="${on}" fill="${C.ink}"/></svg>`;
+};
+---
+<figure class="caught">
+	{tally.map((t) => <div><p><b>{t.count}</b> <span>{t.text}</span></p><Fragment set:html={grid(t.count, 20) + grid(t.count, 10)} /></div>)}
+</figure>
