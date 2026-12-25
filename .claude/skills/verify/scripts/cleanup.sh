@@ -8,6 +8,7 @@ set -uo pipefail
 # only while its command line still names this checkout's server or Chrome profile.
 ours() { [ -f "$STATE/$1.pid" ] && ps -o args= -p "$(cat "$STATE/$1.pid")" 2>/dev/null | grep -qF -- "$2"; }
 for sig in TERM KILL; do
+  ours checks "checks.mjs $REPO" && kill -$sig "$(cat "$STATE/checks.pid")" 2>/dev/null
   ours serve "$REPO/dist" && kill -$sig "$(cat "$STATE/serve.pid")" 2>/dev/null
   # browser.mjs starts Chrome as its own process group, so kill the group.
   ours chrome "$STATE/chrome-profile" && kill -$sig -- "-$(cat "$STATE/chrome.pid")" 2>/dev/null
