@@ -218,6 +218,7 @@ try {
     keepErrors(path);
     await shot('cloudflare-' + path.replaceAll('/', ''));
     const back = reached && !(await click('header a[href="/"]', null));
+    if (back) keepErrors('/');
     report('CLOUDFLARE', back && page.status === 200 && await evaluate('location.href') === local + '/' ? 'PASS' : 'FAIL',
       label + ' opens its page and the brand returns home', missing ?? landed);
   }
