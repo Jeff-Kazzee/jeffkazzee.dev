@@ -52,7 +52,8 @@ test('fetch script discovers a renamed remote default and never selects dev', ()
   const env = { ...process.env };
   delete env.VERIFY_PRODUCTION_BRANCH;
   try {
-    execFileSync('git', ['clone', '--bare', '--shared', '--quiet', process.cwd(), remote], { stdio: 'pipe' });
+    // A real local prod branch can make the simulated rename a non-fast-forward.
+    execFileSync('git', ['clone', '--bare', '--single-branch', '--shared', '--quiet', process.cwd(), remote], { stdio: 'pipe' });
     const sha = git(remote, 'rev-parse', 'HEAD');
     git(remote, 'update-ref', 'refs/heads/main', sha);
     git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/main');
@@ -65,5 +66,23 @@ test('fetch script discovers a renamed remote default and never selects dev', ()
     execFileSync('bash', [script, repo], { env, stdio: 'pipe' });
     assert.equal(productionRef(repo), 'origin/prod');
     assert.throws(() => execFileSync('bash', [script, repo], { env: { ...env, VERIFY_PRODUCTION_BRANCH: 'dev' }, stdio: 'pipe' }));
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('manual relaunch refuses stale Astro evidence before fetching or building', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'verify-relaunch-'));
+  const scripts = resolve('.claude/skills/verify/scripts');
+  try {
+    const state = join(directory, 'state');
+    mkdirSync(join(state, 'fallback'), { recursive: true });
+    const previous = join(state, 'fallback/index.html');
+    writeFileSync(previous, 'previous release');
+    // Only the launcher and its path configuration exist in this fixture.
+    const launch = join(directory, 'launch.sh');
+    writeFileSync(launch, readFileSync(join(scripts, 'launch.sh')));
+    writeFileSync(join(directory, 'env.sh'), 'STATE="$1/state" EVIDENCE="$1" SKILL="$1" REPO="$1"\n');
+    assert.throws(() => execFileSync('bash', [launch, directory], { stdio: 'pipe' }),
+      error => error.status === 1 && error.stdout.toString().includes('run cleanup.sh'));
+    assert.equal(readFileSync(previous, 'utf8'), 'previous release');
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
