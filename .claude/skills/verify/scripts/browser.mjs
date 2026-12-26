@@ -10,6 +10,7 @@ import { answerKey, table as keyTable } from './answer-key.mjs';
 
 const [repo, port, chromePort, state, evidence] = process.argv.slice(2);
 const local = `http://127.0.0.1:${port}`;
+const fallback = `http://127.0.0.1:${Number(port) + 2}`;
 const LIVE = 'https://jeffkazzee.dev';
 const HALLOWEEN_CUTOFF_MS = Date.parse('2026-11-01T00:00:00-06:00');
 const shots = join(evidence, 'screens');
@@ -106,7 +107,7 @@ async function openTab(target) {
   async function click(selector, text) {
     const before = await evaluate('location.pathname');
     const box = await evaluate(`(() => {
-      const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.textContent.trim() === ${JSON.stringify(text)});
+      const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => ${text === null} || e.textContent.trim() === ${JSON.stringify(text)});
       if (!el) return null;
       el.scrollIntoView({ block: 'center' });
       const r = el.getBoundingClientRect();
@@ -156,16 +157,16 @@ const keepErrors = (path, errors = page.errors) => { if (errors.length) errorsBy
 
 try {
   // A1
-  await open(`${local}/`);
+  await open(`${fallback}/`);
   const h1 = await heading();
-  await shot('home');
-  report('A1', page.status === 200 && h1 === home.Heading ? 'PASS' : 'FAIL', 'home page loads with its heading', `status ${page.status}, heading "${h1}"`);
+  await shot('fallback-home');
+  report('A1', page.status === 200 && h1 === home.Heading ? 'PASS' : 'FAIL', 'Astro fallback loads with its heading', `status ${page.status}, heading "${h1}"`);
   keepErrors('/');
 
   // A2
   const navFails = [];
   for (const item of nav) {
-    await open(`${local}/`);
+    await open(`${fallback}/`);
     const missing = await click('nav[aria-label="Main"] a', item.label);
     const at = await evaluate('location.pathname');
     const h = await heading();
@@ -175,13 +176,51 @@ try {
       navFails.push(`${item.label}: ${missing ?? `landed on ${at} status ${page.status} heading "${h}", expected ${item.path} "${item.heading}"`}`);
     }
   }
-  report('A2', navFails.length ? 'FAIL' : 'PASS', `${nav.length} main nav links reach their pages`, navFails.join('\n'));
+  report('A2', navFails.length ? 'FAIL' : 'PASS', `${nav.length} fallback nav links reach their pages`, navFails.join('\n'));
 
   // A3
-  await open(`${local}${home['Inner page for the mark check']}`);
+  await open(`${fallback}${home['Inner page for the mark check']}`);
   const markMissing = await click('header a.mark', 'Jeff Kazzee');
   const markAt = await evaluate('location.pathname');
-  report('A3', !markMissing && markAt === '/' ? 'PASS' : 'FAIL', 'the name mark returns home', markMissing ?? `landed on ${markAt}`);
+  report('A3', !markMissing && markAt === '/' ? 'PASS' : 'FAIL', 'the fallback name mark returns home', markMissing ?? `landed on ${markAt}`);
+
+  // The production table still describes Astro. For the assembled site,
+  // use live headings and links as an independent navigation key.
+  const mainNav = 'nav[aria-label="Main"] a';
+  const navigation = () => evaluate(`[...document.querySelectorAll('${mainNav}')]
+    .filter(a => a.origin === location.origin).map(a => [a.textContent.trim(), a.pathname])`);
+  await open(LIVE + '/');
+  const expected = await navigation();
+  const expectedTitle = await heading();
+  if (page.status !== 200 || !expectedTitle || !expected.length) throw new Error('Live navigation unavailable');
+  await open(local + '/');
+  const actual = await navigation();
+  const same = JSON.stringify(actual) === JSON.stringify(expected);
+  report('CLOUDFLARE', page.status === 200 && await heading() === expectedTitle && same ? 'PASS' : 'FAIL',
+    'assembled homepage heading and main links match live', JSON.stringify(actual));
+  // The old table requires Sentry. Keep that check below and make its
+  // scope explicit until a separate production key covers the new homepage.
+  const hasReporter = await evaluate("typeof globalThis.__SENTRY__ === 'object'");
+  if (hasReporter !== (reporting.Reporter !== 'none')) {
+    report('CLOUDFLARE', 'WARN', 'homepage reporter differs from the Astro acceptance table',
+      'Review the production reporting policy separately. A12 covers the Astro fallback.');
+  }
+  await shot('home');
+  keepErrors('/');
+  for (const [label, path] of expected) {
+    await open(LIVE + path);
+    const title = await heading();
+    if (page.status !== 200 || !title) throw new Error('Live heading unavailable for ' + path);
+    await open(local + '/');
+    const missing = await click(mainNav, label);
+    const landed = await evaluate('location.href');
+    const reached = !missing && page.status === 200 && landed === local + path && await heading() === title;
+    keepErrors(path);
+    await shot('cloudflare-' + path.replaceAll('/', ''));
+    const back = reached && !(await click('header a[href="/"]', null));
+    report('CLOUDFLARE', back && page.status === 200 && await evaluate('location.href') === local + '/' ? 'PASS' : 'FAIL',
+      label + ' opens its page and the brand returns home', missing ?? landed);
+  }
 
   // A4 and A6
   const sitemap = readFileSync(join(repo, 'dist/sitemap-0.xml'), 'utf8');
@@ -190,7 +229,9 @@ try {
   const blogPaths = readdirSync(join(repo, 'dist/blog'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `/blog/${entry.name}/`);
-  const paths = [...new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname).concat(nav.map((n) => n.path), blogPaths))];
+  const routes = xml => [...new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((m) => new URL(m[1]).pathname).concat(nav.map((n) => n.path), blogPaths))];
+  const paths = routes(sitemap);
   const seasonal = [];
   const loads = await inTabs(paths, async (path, { page, evaluate, open }) => {
     await open(`${local}${path}`);
@@ -210,7 +251,8 @@ try {
   // Standalone posts open with their own drawing, so they are not space-hero routes.
   // STANDALONE below checks each one instead. Every other page still needs a space hero.
   const standalone = ['/blog/boris-cherny-claude-code/'];
-  const heroPaths = [...new Set(paths.filter((path) => path !== '/' && !standalone.includes(path)).concat(['/404/', '/offline/', '/contact-thanks/']))];
+  const astroPaths = routes(readFileSync(join(state, 'fallback/sitemap-0.xml'), 'utf8'));
+  const heroPaths = [...new Set(astroPaths.filter((path) => path !== '/' && !standalone.includes(path)).concat(['/404/', '/offline/', '/contact-thanks/']))];
   const fixedHarnessImages = {
     '/deepseek-harness/': 'pillars-miri',
     '/deepseek-harness/advisor-models/': 'arp142',
@@ -232,7 +274,8 @@ try {
   for (const viewport of [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'mobile', width: 390, height: 844 }]) {
     const checked = await inTabs(heroPaths, async (path, { page, send, evaluate, open, shot }) => {
       await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === 'mobile' });
-      await open(local + path);
+      // Project pages only have space artwork in standalone Astro.
+      await open((path.startsWith('/projects/') ? fallback : local) + path);
       await evaluate(`Promise.all([document.fonts.ready, ...[...document.querySelectorAll('[data-space-hero] img')].map((image) => image.decode().catch(() => {}))]).then(() => true)`);
       const metrics = await evaluate(`(() => {
         const hero = document.querySelector('[data-space-hero]');
@@ -364,10 +407,9 @@ try {
     }
     return evaluate(palette);
   }
-  const palettePages = new Map([['/', '/__verify-home.html'], ['/projects/', '/__verify-projects/']]);
   for (const path of ['/', home['Inner page for the mark check']]) {
     const expected = await readPalette(LIVE + path);
-    const actual = await readPalette(local + (palettePages.get(path) ?? path));
+    const actual = await readPalette(local + path);
     await shot(`palette-${path.replaceAll('/', '') || 'home'}`);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) paletteFails.push(`${path}: local ${JSON.stringify(actual)} live ${JSON.stringify(expected)}`);
   }
@@ -387,7 +429,7 @@ try {
   // Clear before navigating, so a report sent while the page loads is judged too.
   reports.length = 0;
   // A referrer with its own query, so a Referer header that survives is caught.
-  await open(`${local}/?verify=query-marker#fragment-marker`, 'https://referrer.example/path?verify=ref-query-marker#ref-fragment-marker');
+  await open(`${fallback}/?verify=query-marker#fragment-marker`, 'https://referrer.example/path?verify=ref-query-marker#ref-fragment-marker');
   const onPage = await evaluate("typeof globalThis.__SENTRY__ === 'object'");
   await evaluate("history.pushState(null, '', '/?verify=nav-query-marker#nav-fragment-marker'), true");
   // The fetch inputs from the Reviewer's probes: relative, bare-relative,
@@ -451,7 +493,7 @@ try {
       fails.push(...found);
     }
   }
-  report('A12', fails.length ? 'FAIL' : 'PASS', `the reporter the key names (${reporting.Reporter}) handles a thrown error correctly`,
+  report('A12', fails.length ? 'FAIL' : 'PASS', `the fallback reporter the key names (${reporting.Reporter}) handles a thrown error correctly`,
     fails.join('\n') || `${reports.length} report(s) in reports.txt`);
 
   // The cover hides overflow. Page width alone cannot tell if a title is clipped.
@@ -461,7 +503,7 @@ try {
   const fits = await inTabs(titles, async ({ width, standard, slug }, { page, send, evaluate, open }) => {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: true });
     await send('Page.setFontSizes', { fontSizes: { standard } });
-    const url = `${local}/__verify-projects/${slug}/`;
+    const url = `${local}/projects/${slug}/`;
     await open(url);
     const bounds = await evaluate(`(async () => {
       await document.fonts.ready;

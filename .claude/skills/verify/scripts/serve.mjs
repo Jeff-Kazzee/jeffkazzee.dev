@@ -1,4 +1,4 @@
-// Usage: node serve.mjs <dist> <port>
+// Usage: node serve.mjs <dist> <port> <fallback>
 // Serves the build with the redirects and headers from vercel.json, so a browser
 // enforces the real Content-Security-Policy. Vercel middleware does not run here.
 import { createServer } from 'node:http';
@@ -20,16 +20,9 @@ const TYPES = {
 };
 
 // path is already decoded. A bare prefix check would let /../dist-secret/ through.
-async function resolveFile(path) {
-  // Loopback aliases for the Svelte pages copied by assemble-home.mjs.
-  // Keep the normal paths on Astro for the fallback journeys.
-  const app = join(dist, '..', 'app', '.svelte-kit', 'cloudflare');
-  const home = path === '/__verify-home.html';
-  const project = /^\/__verify-(projects\/(?:[a-z0-9-]+\/)?)$/.exec(path)?.[1];
-  const asset = path.startsWith('/_app/immutable/assets/') || path.startsWith('/home/');
-  const root = home || project || asset ? app : dist;
+async function resolveFile(root, path) {
   if (path.split('/').includes('..')) return null;
-  const file = resolve(root, home ? 'index.html' : project ?? '.' + path);
+  const file = resolve(root, '.' + path);
   if (file !== root && !file.startsWith(root + sep)) return null;
   const info = await stat(file).catch(() => null);
   if (info?.isFile()) return file;
@@ -37,7 +30,8 @@ async function resolveFile(path) {
   return (await stat(index).catch(() => null))?.isFile() ? index : null;
 }
 
-createServer(async (req, res) => {
+const fallback = resolve(process.argv[4]);
+async function handle(req, res, root) {
   let path;
   try {
     path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -54,15 +48,24 @@ createServer(async (req, res) => {
     return res.end();
   }
   // Exercise the same native Writing handler as Vercel, not only its static fallback.
-  if (path === '/blog' || path === '/blog/') {
+  if (root === dist && (path === '/blog' || path === '/blog/')) {
     const { default: writing } = await import(pathToFileURL(join(dist, '..', 'api/writing.js')).href);
     return writing(req, res);
   }
-  const file = await resolveFile(path);
-  const served = file ?? join(dist, '404.html');
+  const file = await resolveFile(root, path);
+  const served = file ?? join(root, '404.html');
   const body = await readFile(served);
   // A Content-Type from vercel.json, such as the api-catalog linkset, wins.
   if (!res.hasHeader('content-type')) res.setHeader('content-type', TYPES[extname(served)] ?? 'application/octet-stream');
   res.writeHead(file ? 200 : 404);
   res.end(req.method === 'HEAD' ? undefined : body);
-}).listen(port, '127.0.0.1', () => console.log(`SERVING ${dist} on http://127.0.0.1:${port}`));
+}
+
+// The fallback checks need their own origin for absolute links and the
+// reporter's navigation breadcrumbs. Both listeners share one cleanup PID.
+const serve = (root, at) => new Promise((ready) => {
+  createServer((req, res) => handle(req, res, root)).listen(at, '127.0.0.1', ready);
+});
+await serve(fallback, port + 2);
+await serve(dist, port);
+console.log(`SERVING ${dist} on http://127.0.0.1:${port}`);

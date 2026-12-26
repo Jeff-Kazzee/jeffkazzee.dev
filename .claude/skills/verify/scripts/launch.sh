@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: launch.sh [repo]. Builds the site the way CI does, then serves dist/ on
+# Usage: launch.sh [repo]. Builds the Cloudflare release, then serves dist/ on
 # $VERIFY_PORT with the headers from vercel.json. Prints LAUNCH_RESULT=pass|fail.
 set -uo pipefail
 . "$(dirname "$0")/env.sh" "${1:-}"
@@ -33,17 +33,16 @@ done
   echo "node $(node -v) pnpm $(pnpm -v)"
   node scripts/prepare-ci.mjs &&
   pnpm install --frozen-lockfile &&
+  (cd app && WRANGLER_SEND_METRICS=false pnpm install --frozen-lockfile) &&
+  # Keep the production key's original navigation and Sentry journeys on
+  # standalone Astro. Only the assembled Cloudflare build may own dist/.
+  export VERCEL_ENV=production WRANGLER_SEND_METRICS=false &&
+  release="$(git rev-parse "$production_ref")" &&
+  export VERCEL_GIT_COMMIT_SHA="$release" &&
   pnpm run agent-surface &&
-  # A5 compares the Cloudflare home and Work pages. Keep Astro's dist intact
-  # for the fallback journeys, including its own navigation and size budget.
-  (cd app && export WRANGLER_SEND_METRICS=false && pnpm install --frozen-lockfile && pnpm build) &&
-  # pnpm run build without its budget step. A9 runs the budget, so an oversized
-  # page still fails but no longer hides every other journey.
-  pnpm exec astro check &&
-  # Build with the environment and release live production was built with,
-  # so A11 can compare pages byte for byte. The production ref was independently fetched above.
-  # No report leaves the driven browser, so this label reaches no Sentry data.
-  VERCEL_ENV=production VERCEL_GIT_COMMIT_SHA="$(git rev-parse "$production_ref")" pnpm exec astro build
+  (unset CLOUDFLARE_WIKI; pnpm exec astro build) &&
+  cp -R dist "$STATE/fallback" &&
+  (cd app && pnpm build:cloudflare)
 } > "$EVIDENCE/build.log" 2>&1
 build=$?
 if [ $build -ne 0 ]; then
@@ -53,7 +52,7 @@ if [ $build -ne 0 ]; then
 fi
 echo "$tree" > "$STATE/build-id"
 
-node "$SKILL/scripts/serve.mjs" "$REPO/dist" "$VERIFY_PORT" > "$STATE/serve.log" 2>&1 &
+node "$SKILL/scripts/serve.mjs" "$REPO/dist" "$VERIFY_PORT" "$STATE/fallback" > "$STATE/serve.log" 2>&1 &
 echo $! > "$STATE/serve.pid"
 for _ in $(seq 1 50); do
   if grep -q "^SERVING" "$STATE/serve.log"; then

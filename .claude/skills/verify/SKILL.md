@@ -1,11 +1,13 @@
 ---
 name: verify
-description: Verify the jeffkazzee.dev portfolio site the way a visitor meets it. Builds the site as CI does, serves it with the vercel.json headers, drives headless Chrome through the nav, checks every internal and external link, the home page budget, the CSP, and byte parity with live production. Use after any change to src/, public/, vercel.json or astro.config.mjs, before calling the change done.
+description: Verify jeffkazzee.dev on Linux using the assembled Cloudflare build, live production, Chrome and the fetched acceptance table. Use for changes to the site, Worker, build or Verify skill.
 ---
 
 # Verify jeffkazzee.dev
 
-The site is static Astro output in `dist/`, deployed by Vercel from the active production branch (`main`, then `prod` after the planned rename). The Writing route refreshes server HTML through a native function.
+Cloudflare serves the assembled SvelteKit and Astro site in `dist/`.
+Use the fetched production commit for the release label. Build the checkout
+under test, even when its commit differs from that label.
 A visitor meets it in a browser. This skill proves a change against answer keys
 the building agent did not write. Those keys are live production, the repo's own
 budget script, `vercel.json`, and the dated table in
@@ -14,7 +16,7 @@ the branch under test (`scripts/answer-key.mjs`). Use `fetch-production.sh` to d
 the fetched production ref has no readable table. There is no fallback to the branch's copy.
 Run `bash .claude/skills/verify/scripts/fetch-production.sh` first so the key is current. Launch also refreshes it and records its name and SHA.
 
-Run it on a Linux build host, not on a laptop. It needs Node, pnpm,
+Run it on a Linux build host, not on a laptop. It needs Node 22, npm, pnpm 11.9,
 `google-chrome`, `curl`, `ss`, `ps` and `jq`. It installs nothing beyond the
 repo's own lockfile.
 
@@ -36,27 +38,26 @@ goes in the report as is.
 .claude/skills/verify/scripts/launch.sh
 ```
 
-It runs CI's sequence (`scripts/prepare-ci.mjs`, `pnpm install
---frozen-lockfile`, `pnpm run agent-surface`, a frozen install and build
-in `app/`, then `astro check` and `astro build`) and logs it to `build.log` in the evidence folder. It leaves out the
-budget step of `pnpm run build`, which A9 runs, so a bloated home page fails A9
-and the other journeys still run. It builds with `VERCEL_ENV=production` and
-`VERCEL_GIT_COMMIT_SHA` set to the fetched production ref, the values live was built with,
-because `astro.config.mjs` bakes both into the script bundle and A11 compares
-pages byte for byte. Run `bash .claude/skills/verify/scripts/fetch-production.sh` first. Then it serves `dist/` with
-`scripts/serve.mjs`, which applies the redirects and headers from `vercel.json`.
-For A5 the local server exposes the prerendered Cloudflare homepage at
-`/__verify-home.html` and the Work index at `/__verify-projects/`. Compare
-those pages with live `/` and `/projects/` respectively. A failed load or
-unexpected redirect fails A5. Fallback checks still use the original Astro
-build at the normal URLs.
+It installs the frozen root and app dependencies and runs the production
+`pnpm build:cloudflare` script in `app/` with `VERCEL_ENV=production` and
+`VERCEL_GIT_COMMIT_SHA` set to the fetched production SHA. That script enables
+Wiki navigation, builds both sites, checks both budgets and tests the overlay.
+See `build.log` and `production-ref.txt` for evidence. Nothing is deployed.
+
+The main loopback server serves the resulting `dist/` at real paths.
+A11 compares that directory with live HTML. The production acceptance table
+still describes the old Astro navigation and Sentry. Keep those A1–A3 and A12
+journeys on the separate Astro build at `VERIFY_PORT + 2`. The CLOUDFLARE
+checks compare the current heading and internal navigation with live production,
+click through each destination and return home. A5 and Work title checks also
+use the combined site. A12 only proves reporting on the fallback.
 Ready is the line `LAUNCH_RESULT=pass http://127.0.0.1:<port>`.
 
 `LAUNCH_RESULT=fail` is a verdict, not a reason to stop. Report it as a failed
 verification with the tail of `build.log`.
 
 Set `VERIFY_PORT` (default `4410`) to run two copies side by side. Chrome uses
-`VERIFY_PORT + 1`. Each checkout and port has its own state folder,
+`VERIFY_PORT + 1`. Reserve all three ports. Each checkout and port has its own state folder,
 `/tmp/jeffkazzee-verify-<hash of the checkout path>-<port>`.
 
 ## Doctor
@@ -95,7 +96,7 @@ one at a time, because GitHub answers a parallel burst from a CI runner with
 protocol. It clicks the nav the way a visitor does (`nav[aria-label="Main"] a`
 by link text, then `header a.mark`), loads every sitemap page with the real CSP,
 and compares the rendered palette with live production. A12 throws an error on
-the home page, one with a stack and one without. It fails unless the reporter
+the fallback home page, one with a stack and one without. It fails unless the reporter
 the key's Error reporting table names is on the page and an error event for
 each reaches the key's ingest host. Every report sent from the moment the page
 starts loading must be free of IP inference and of the page's query and
@@ -140,8 +141,8 @@ attempt too.
 
 ## What this skill cannot see
 
-- Vercel middleware (`middleware.ts`) does not run locally. `/api/*` links are
-  checked against live production instead.
+- The loopback server does not emulate the entire Worker. CI also runs the
+  Worker routing, Writing and HTTP tests. Missing `/api/*` assets use live checks.
 - Headers and redirects come from `vercel.json`, not from Vercel's server. A11
   compares the CSP with the live header.
 - Speculation-rules prerendering is off in the driven Chrome

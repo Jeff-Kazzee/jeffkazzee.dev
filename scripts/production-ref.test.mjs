@@ -52,7 +52,8 @@ test('fetch script discovers a renamed remote default and never selects dev', ()
   const env = { ...process.env };
   delete env.VERIFY_PRODUCTION_BRANCH;
   try {
-    execFileSync('git', ['clone', '--bare', '--shared', '--quiet', process.cwd(), remote], { stdio: 'pipe' });
+    // A real local prod branch can make the simulated rename a non-fast-forward.
+    execFileSync('git', ['clone', '--bare', '--single-branch', '--shared', '--quiet', process.cwd(), remote], { stdio: 'pipe' });
     const sha = git(remote, 'rev-parse', 'HEAD');
     git(remote, 'update-ref', 'refs/heads/main', sha);
     git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/main');
