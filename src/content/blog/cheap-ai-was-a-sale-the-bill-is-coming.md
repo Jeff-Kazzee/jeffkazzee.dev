@@ -54,4 +54,4 @@ So this is a year to plan for rather than panic over. My own plan is simple, if 
 
 ---
 
-*Jeff Kazzee writes about AI, careers, and learning to think clearly. [Subscribe on Substack](https://jeffkazzee.substack.com/subscribe) for the next essay. Find him on [X](https://x.com/jeffkazzee), [LinkedIn](https://www.linkedin.com/in/jeff-kazzee-759208373/), and [GitHub](https://github.com/jeff-kazzee).*
+*Jeff Kazzee writes about AI, careers, and learning to think clearly. [Subscribe on Substack](https://jeffkazzee.substack.com/subscribe) for the next essay. Find him on [X](https://x.com/jeffkazzee), [LinkedIn](https://linkedin.com/in/jeff-kazzee-759208373), and [GitHub](https://github.com/jeff-kazzee).*

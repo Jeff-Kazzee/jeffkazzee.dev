@@ -73,7 +73,7 @@ Zero dollars. A free account, a text editor, and opinions backed by actual use. 
 Jeff Kazzee writes about AI, careers, and learning to think clearly. Subscribe on Substack for the next essay: https://jeffkazzee.substack.com/subscribe
 
 X: https://x.com/jeffkazzee
-LinkedIn: https://www.linkedin.com/in/jeff-kazzee-759208373/
+LinkedIn: https://linkedin.com/in/jeff-kazzee-759208373
 GitHub: https://github.com/jeff-kazzee
 
 <script type="application/ld+json">
@@ -92,7 +92,7 @@ GitHub: https://github.com/jeff-kazzee
         "sameAs": [
           "https://x.com/jeffkazzee",
           "https://github.com/jeff-kazzee",
-          "https://www.linkedin.com/in/jeff-kazzee-759208373/",
+          "https://linkedin.com/in/jeff-kazzee-759208373",
           "https://jeffkazzee.substack.com"
         ]
       },

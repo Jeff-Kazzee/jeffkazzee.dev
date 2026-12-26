@@ -14,7 +14,7 @@ At the extreme, there are now public reports of agreeable chatbots feeding users
 
 Nobody knows what AI looks like five years from now, so any career plan that depends on a precise AI forecast is weak. The safer plan is to get better at what you already do, learn three adjacent skills your job already exposes you to (finance, design, writing, automation, sales, whatever), and use AI as a tool instead of a crutch. A marketer who can write, read a P&L, sketch a landing page, and automate reports stays useful whether AI accelerates or stalls.
 
-The four steps expose the moment where you stop thinking and ask the model to think for you. By the end you’ll have run them once on a skill you’ve been meaning to learn. Have a chat tab open as you read. Any of [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), or [Gemini](https://gemini.google.com) works. If you don’t have an account,[DeepSeek Chat](https://chat.deepseek.com), [Qwen Chat](https://chat.qwen.ai), [Z.ai Chat](https://chat.z.ai), and [Kimi Chat](https://kimi.com) are free without signup.
+The four steps expose the moment where you stop thinking and ask the model to think for you. By the end you’ll have run them once on a skill you’ve been meaning to learn. Have a chat tab open as you read. Any of [Claude](https://claude.com/product/overview), [ChatGPT](https://chatgpt.com), or [Gemini](https://gemini.google/about/) works. If you don’t have an account, [DeepSeek Chat](https://www.deepseek.com/en/), [Qwen Chat](https://chat.qwen.ai), [Z.ai Chat](https://chat.z.ai), and [Kimi Chat](https://kimi.com) are free without signup.
 
 ### Step 1. Pick one skill adjacent to your day job
 
@@ -129,4 +129,4 @@ Tomorrow morning: take the top item from your grader. Twenty minutes writing col
 
 ---
 
-*Jeff Kazzee writes about AI, careers, and learning to think clearly. [Subscribe on Substack](https://jeffkazzee.substack.com/subscribe) for the next workshop. Find him on [X](https://x.com/jeffkazzee), [LinkedIn](https://www.linkedin.com/in/jeff-kazzee-759208373/), and [GitHub](https://github.com/jeff-kazzee).*
+*Jeff Kazzee writes about AI, careers, and learning to think clearly. [Subscribe on Substack](https://jeffkazzee.substack.com/subscribe) for the next workshop. Find him on [X](https://x.com/jeffkazzee), [LinkedIn](https://linkedin.com/in/jeff-kazzee-759208373), and [GitHub](https://github.com/jeff-kazzee).*
