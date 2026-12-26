@@ -5,6 +5,8 @@ set -uo pipefail
 . "$(dirname "$0")/env.sh" "${1:-}"
 
 mkdir -p "$STATE" "$EVIDENCE"
+# A second manual launch must never mix the new tree with a previous build.
+mkdir "$STATE/fallback" || { echo 'LAUNCH_RESULT=fail run cleanup.sh before relaunching'; exit 1; }
 bash "$SKILL/scripts/fetch-production.sh" "$REPO" > "$EVIDENCE/production-ref.log" 2>&1 || { cat "$EVIDENCE/production-ref.log"; echo 'LAUNCH_RESULT=fail production ref unavailable'; exit 1; }
 production_ref="$(node "$SKILL/scripts/production-ref.mjs" "$REPO")" || exit 1
 printf '%s %s\n' "$production_ref" "$(git -C "$REPO" rev-parse "$production_ref")" > "$EVIDENCE/production-ref.txt"
@@ -41,7 +43,7 @@ done
   export VERCEL_GIT_COMMIT_SHA="$release" &&
   pnpm run agent-surface &&
   (unset CLOUDFLARE_WIKI; pnpm exec astro build) &&
-  cp -R dist "$STATE/fallback" &&
+  cp -R dist/. "$STATE/fallback/" &&
   (cd app && pnpm build:cloudflare)
 } > "$EVIDENCE/build.log" 2>&1
 build=$?
