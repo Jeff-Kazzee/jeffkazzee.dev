@@ -10,8 +10,15 @@ const home = await readFile(new URL('index.html', root), 'utf8');
 
 test('the Worker ships the prerendered Svelte homepage with no client router', async () => {
   const svelte = new URL('../app/.svelte-kit/cloudflare/index.html', import.meta.url);
-  assert.equal(home, await readFile(svelte, 'utf8'));
-  assert.doesNotMatch(home, /<script\b/i);
+  const scripts = home.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  assert.equal(scripts.length, 1, 'only the existing Astro reporter can run');
+  const reporter = scripts[0];
+  assert.match(reporter, /^<script type="module" src="\/_astro\/[\w.-]+\.js"><\/script>$/);
+  assert.ok((await readFile(new URL('blog/index.html', root), 'utf8')).includes(reporter));
+  const code = await readFile(new URL('.' + reporter.match(/src="([^"]+)"/)[1], root), 'utf8');
+  assert.match(code, /__SENTRY__/);
+  assert.match(code, /ingest\.us\.sentry\.io/);
+  assert.ok(home.replace(reporter, '') === await readFile(svelte, 'utf8'), 'preserve the Svelte document');
   assert.match(home, /<h1[^>]*><span>Jeff<\/span> Kazzee<\/h1>/);
   assert.match(home, /href="\/wiki\/">The Wiki<\/a>/);
   assert.match(home, /\/home\/listen-250\.avif/);
