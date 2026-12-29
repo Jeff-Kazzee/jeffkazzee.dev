@@ -1,4 +1,5 @@
 import vercel from '../vercel.json' with { type: 'json' };
+import { SITE } from '../src/data/agent-surface.mjs';
 
 export const REVALIDATE = 'public, max-age=0, must-revalidate';
 export const HTML = 'text/html; charset=utf-8';
@@ -12,6 +13,7 @@ function routePattern(source) {
 }
 
 const policies = vercel.headers.map(({ source, headers }) => [routePattern(source), headers]);
+const wwwHost = 'www.' + new URL(SITE).hostname;
 const redirects = vercel.redirects.map(({ source, destination, permanent }) => [routePattern(source), destination, permanent]);
 
 export function isApiPath(pathname) {
@@ -21,6 +23,7 @@ export function isApiPath(pathname) {
 export function applyPolicy(pathname, response, { head = false, defaultCors = true } = {}) {
   const headers = new Headers(response.headers);
   const apiNotFound = isApiPath(pathname) && response.status === 404;
+  const redirect = headers.has('location');
   if (pathname === '/api/content.json' && response.ok) headers.set('content-type', 'application/json; charset=utf-8');
   if (!headers.has('cache-control')) headers.set('cache-control', REVALIDATE);
   // Vercel's public assets also carry this by default. Keep handler preflights.
@@ -30,6 +33,8 @@ export function applyPolicy(pathname, response, { head = false, defaultCors = tr
     for (const { key, value } of entries) {
       // A missing API path can end in .md without representing a Markdown file.
       if (apiNotFound && key.toLowerCase() === 'content-type') continue;
+      // The type and cache rules describe the file, not a redirect away from it.
+      if (redirect && ['content-type', 'cache-control'].includes(key.toLowerCase())) continue;
       if (key.toLowerCase() !== 'vary') headers.set(key, value);
       else {
         const current = (headers.get('vary') ?? '').split(',').map(item => item.trim()).filter(Boolean);
@@ -49,8 +54,18 @@ export function legacyRedirect(url, request) {
   const match = redirects.find(([pattern]) => pattern.test(url.pathname));
   if (!match) return null;
   const [, destination, permanent] = match;
-  const location = destination + url.search;
-  const status = permanent ? 308 : 307;
+  return redirectTo(destination + url.search, permanent ? 308 : 307, request);
+}
+
+// One address for people and search engines. Agent clients keep the host they
+// configured, and /sw.js must stay reachable to update an installed worker.
+export function wwwRedirect(url, request) {
+  if (url.hostname !== wwwHost || !['GET', 'HEAD'].includes(request.method)) return null;
+  if (isApiPath(url.pathname) || url.pathname.startsWith('/.well-known/') || url.pathname === '/sw.js') return null;
+  return redirectTo(SITE + url.pathname + url.search, 308, request);
+}
+
+function redirectTo(location, status, request) {
   const html = request.headers.get('accept')?.includes('text/html');
   const body = html
     ? `<!doctype html>\n<h1>Redirecting (${status})</h1>\nThe document has moved\n<a href="${escapeAttribute(location)}">here</a>\n`

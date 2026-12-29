@@ -2,7 +2,7 @@ import { A2A_ENDPOINT, MCP_ENDPOINT } from '../src/data/agent-surface.mjs';
 import { twinUrl } from '../src/lib/agent-answers.mjs';
 import { handleA2a } from '../src/lib/a2a-server.mjs';
 import { handleMcp } from '../src/lib/mcp-server.mjs';
-import { applyPolicy, HTML, isApiPath, legacyRedirect, MARKDOWN, PLAIN, REVALIDATE } from './http-policy.mjs';
+import { applyPolicy, HTML, isApiPath, legacyRedirect, MARKDOWN, PLAIN, REVALIDATE, wwwRedirect } from './http-policy.mjs';
 import { createWritingHandler } from './writing.mjs';
 
 const writingPages = new Set(['/blog', '/blog/']);
@@ -74,6 +74,8 @@ export function createWorker(options = {}) {
       const { pathname } = url;
       const head = request.method === 'HEAD';
       const writingPage = writingPages.has(pathname);
+      const apex = wwwRedirect(url, request);
+      if (apex) return applyPolicy(pathname, apex, { head });
       const hop = legacyRedirect(url, request);
       // Redirects never sent the static CORS wildcard, so keep it off.
       if (hop) return applyPolicy(pathname, hop, { head, defaultCors: false });
