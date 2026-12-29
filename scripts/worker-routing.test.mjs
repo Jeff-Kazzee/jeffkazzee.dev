@@ -187,3 +187,17 @@ test('www page reads move to the apex; agent endpoints and other methods stay', 
     assert.equal((await send(host + '/')).status, 200, host);
   }
 });
+
+test('only files that exist get the long cache rule', async () => {
+  const file = '/_app/immutable/assets/0.hash.css';
+  const { worker } = runtime();
+  const env = { ASSETS: { fetch: async input => {
+    const found = [file, '/_astro/app.js'].includes(new URL(new Request(input).url).pathname);
+    return new Response(found ? 'file' : 'Not Found', { status: found ? 200 : 404 });
+  } } };
+  const cache = async path => (await worker.fetch(new Request(origin + path), env)).headers.get('cache-control');
+  for (const path of [file, '/_astro/app.js']) assert.equal(await cache(path), 'public, max-age=31536000, immutable', path);
+  for (const path of ['/_app/immutable/assets/gone.css', '/_astro/gone.js', '/.well-known/gone.json']) {
+    assert.equal(await cache(path), 'public, max-age=0, must-revalidate', path);
+  }
+});

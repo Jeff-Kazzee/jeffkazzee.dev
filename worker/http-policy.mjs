@@ -33,7 +33,8 @@ export function applyPolicy(pathname, response, { head = false, defaultCors = tr
     for (const { key, value } of entries) {
       // A missing API path can end in .md without representing a Markdown file.
       if (apiNotFound && key.toLowerCase() === 'content-type') continue;
-      // The type and cache rules describe the file, not a redirect away from it.
+      // The type and cache rules describe the file, not an error or a redirect.
+      if (response.status >= 400 && key.toLowerCase() === 'cache-control') continue;
       if (redirect && ['content-type', 'cache-control'].includes(key.toLowerCase())) continue;
       if (key.toLowerCase() !== 'vary') headers.set(key, value);
       else {
