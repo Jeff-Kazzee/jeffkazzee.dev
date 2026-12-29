@@ -185,9 +185,15 @@ h1 span::after {
 		26% 66%
 	);
 }
-@media (min-width: 700px) and (max-width: 920px) {
+.main-nav a[aria-current] {
+	text-decoration: underline;
+	text-decoration-color: var(--orange);
+	text-decoration-thickness: 3px;
+	text-underline-offset: 0.4em;
+}
+@media (min-width: 700px) and (max-width: 975px) {
 	.main-nav {
-		gap: 1.25rem;
+		column-gap: 1.05rem;
 	}
 	.brand {
 		font-size: 1.5rem;
@@ -206,12 +212,12 @@ h1 span::after {
 		padding-block: 0.5rem;
 	}
 	.main-nav {
-		column-gap: clamp(1.1rem, 7vw, 2.2rem);
-		font-size: 0.9375rem;
+		column-gap: clamp(0.8em, 3vw, 1.1em);
+		font-size: clamp(0.875rem, 3.6vw, 0.9375rem);
 	}
 	.email {
 		gap: 0.6em;
-		padding: 0.57em 0.86em;
+		padding: 0.45em 0.55em;
 		min-height: 44px;
 	}
 	.wordmark {
@@ -230,19 +236,24 @@ h1 span::after {
 		margin: 0.15em 0 0 0.04em;
 	}
 }
-@media (max-width: 365px) {
+@media (max-width: 390px) {
 	.main-nav {
-		gap: 4vw;
-	}
-	.main-nav a,
-	.email {
-		font-size: 0.875rem;
+		column-gap: 0.75em;
 	}
 	.email {
-		padding-inline: min(0.7em, 4vw);
+		border: none;
+		padding: 0;
 	}
 }
-@media (max-width: 800px) {
+@media (max-width: 360px) {
+	.main-nav {
+		column-gap: 0.58em;
+	}
+	.email svg {
+		display: none;
+	}
+}
+@media (max-width: 840px) {
 	.main-nav .studio {
 		display: none;
 	}

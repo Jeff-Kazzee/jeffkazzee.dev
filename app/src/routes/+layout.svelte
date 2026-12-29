@@ -23,6 +23,9 @@
 			Work
 		</a>
 		<a href="/wiki/" aria-current={page.url.pathname === '/wiki/' ? 'page' : undefined}>The Wiki</a>
+		<a href="/prompts/" aria-current={page.url.pathname === '/prompts/' ? 'page' : undefined}>
+			Prompts
+		</a>
 		<a class="studio" href="https://highsignalsociety.com/">Studio {@render arrow(true)}</a>
 		<a class="email" href={data.email}>Email me {@render arrow(true)}</a>
 	</nav>

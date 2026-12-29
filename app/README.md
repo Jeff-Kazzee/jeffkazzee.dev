@@ -33,3 +33,9 @@ The homepage leads to `/wiki/`. The first view prioritizes guides and notes. The
 - Each field note has a stable slug, a dated observation or example, a relevant guide and one next note. The note template builds incoming links from those relationships. To revise a note, change its text and date in place. The old revision stays in Git.
 - Update a full guide or essay at its existing Markdown source in `../src/content/`. Keep the slug, original publication date, attribution and canonical URL. Use `updatedDate` for a substantive change. A copy edit does not justify changing a guide’s `verifiedDate`. Verify version-specific claims before revising them.
 - Check the index, note, original article, Markdown version and the return link. Run `pnpm build:cloudflare` and the Worker tests in the root workflow. Every item referenced in the Wiki data is included in the combined build, so keep unapproved alternatives in the private review record.
+
+## Editing the prompt library
+
+Edit `../src/data/prompts.md` to change both the library and its download. Keep each prompt's number stable so links like `/prompts/#prompt-03` still work. Each entry has a numbered heading, one outcome paragraph, a fenced text block and an editorial note. The suggested sequences come from the running order table. Assign new numbers to a topic in `src/routes/prompts/+page.server.ts`.
+
+The page renders all prompts without JavaScript. The optional `static/prompt-library.js` adds filtering, copying and opening a prompt from its link. Run the combined build to check the sitemap, navigation, page and Markdown download together.
