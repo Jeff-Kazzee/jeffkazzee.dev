@@ -144,3 +144,15 @@ test('legacy redirects carry the site policy and keep their own headers', async 
     }
   }
 });
+
+test('every kind of response asks for HTTPS on this host only and turns off unused features', async () => {
+  const { get } = runtime();
+  for (const [path, accept, method] of [['/'], ['/', 'text/markdown'], ['/', undefined, 'HEAD'], ['/projects/obscura'], ['/not-a-route'], ['/blog/'], ['/api/mcp', undefined, 'OPTIONS']]) {
+    const { headers } = await get(path, accept, method);
+    // Subdomains are separate Workers, so this policy must not speak for them.
+    assert.equal(headers.get('strict-transport-security'), 'max-age=2592000', path);
+    for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'display-capture']) {
+      assert.ok(headers.get('permissions-policy').split(', ').includes(feature + '=()'), path + ' ' + feature);
+    }
+  }
+});
