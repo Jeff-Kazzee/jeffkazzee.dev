@@ -75,7 +75,8 @@ export function createWorker(options = {}) {
       const head = request.method === 'HEAD';
       const writingPage = writingPages.has(pathname);
       const hop = legacyRedirect(url, request);
-      if (hop) return hop;
+      // Redirects never sent the static CORS wildcard, so keep it off.
+      if (hop) return applyPolicy(pathname, hop, { head, defaultCors: false });
       const read = assetReader(env.ASSETS, url.origin);
       let response;
       if (pathname === MCP_ENDPOINT) response = await handleMcp(request, url.origin, read);

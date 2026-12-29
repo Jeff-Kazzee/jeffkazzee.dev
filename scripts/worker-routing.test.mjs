@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import vercel from '../vercel.json' with { type: 'json' };
 import { createWorker } from '../worker/index.mjs';
 
 const origin = 'https://local.example';
@@ -120,4 +121,26 @@ test('agent tool dispatch reads the bound index and twin', async () => {
   assert.equal((await call('read_page', { path: '/' })).result.content[0].text, docs['/index.md']);
   assert.match((await call('read_page', { path: '//invalid.example/' })).result.content[0].text, /must be a page on this site/);
   assert.deepEqual(lookups, ['/api/content.json', '/index.md']);
+});
+
+test('legacy redirects carry the site policy and keep their own headers', async () => {
+  const { get } = runtime();
+  for (const [accept, type, body] of [['text/html', 'text/html', /<h1>Redirecting \(308\)<\/h1>/], ['*/*', 'text/plain', /^Redirecting\.\.\.\n$/]]) {
+    for (const method of ['GET', 'HEAD']) {
+      const page = await get('/projects/', accept, method);
+      const hop = await get('/projects/obscura?x=1', accept, method);
+      for (const { key } of vercel.headers.find(rule => rule.source === '/(.*)').headers) {
+        assert.ok(hop.headers.get(key), key);
+        assert.equal(hop.headers.get(key), page.headers.get(key), key);
+      }
+      assert.equal(hop.status, 308);
+      assert.equal(hop.headers.get('location'), '/projects/ps5-agent-remote/?x=1');
+      assert.equal(hop.headers.get('content-type'), type);
+      assert.equal(hop.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+      assert.equal(hop.headers.get('access-control-allow-origin'), null);
+      const text = await hop.text();
+      if (method === 'HEAD') assert.equal(text, '');
+      else assert.match(text, body);
+    }
+  }
 });
