@@ -162,7 +162,7 @@ test('www page reads move to the apex; agent endpoints and other methods stay', 
   const worker = createWorker({ fetchImpl: async () => new Response('offline', { status: 503 }) });
   const env = { ASSETS: { fetch: async () => new Response('{"projects":[],"posts":[]}', { headers: { 'content-type': 'application/json' } }) } };
   const send = (url, method = 'GET', init = {}) => worker.fetch(new Request(url, { method, ...init }), env);
-  for (const path of ['/', '/projects/?a=%2f&a=2', '/projects/obscura?x=1', '/_astro/app.js', '/index.md', '//invalid.example/?x=1']) {
+  for (const path of ['/', '/projects/?a=%2f&a=2', '/projects/obscura?x=1', '/index.md', '//invalid.example/?x=1']) {
     for (const method of ['GET', 'HEAD']) {
       const hop = await send(www + path, method, { headers: { accept: 'text/html' } });
       assert.equal(hop.status, 308, path);
@@ -175,15 +175,16 @@ test('www page reads move to the apex; agent endpoints and other methods stay', 
       assert.equal((await hop.text()) === '', method === 'HEAD');
     }
   }
-  // An installed www service worker can only be updated or retired at its own URL.
-  for (const path of ['/api', '/api/content.json', '/.well-known/agent-card.json', '/sw.js']) {
+  // A www page left open may load only its own host's files, and an installed
+  // www service worker can only be updated or retired at its own URL.
+  for (const path of ['/api', '/api/content.json', '/.well-known/agent-card.json', '/sw.js', '/_astro/app.js', '/_app/immutable/assets/0.css', '/home/art.webp', '/images/art.png', '/favicon.svg']) {
     assert.equal((await send(www + path)).headers.get('location'), null, path);
   }
   const rpc = await send(www + '/api/mcp', 'POST', { body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
   assert.equal(rpc.status, 200);
   assert.ok((await rpc.json()).result.tools.length);
   assert.equal((await send(www + '/', 'POST')).status, 405);
-  for (const host of ['https://jeffkazzee.dev', 'https://preview.example']) {
+  for (const host of ['https://jeffkazzee.dev', 'https://preview.example', 'https://www.preview.example']) {
     assert.equal((await send(host + '/')).status, 200, host);
   }
 });

@@ -59,10 +59,12 @@ export function legacyRedirect(url, request) {
 }
 
 // One address for people and search engines. Agent clients keep the host they
-// configured, and /sw.js must stay reachable to update an installed worker.
+// configured. An open www page may load only its own host's files, and /sw.js
+// must stay reachable to update an installed worker.
+const staysOnWww = /^\/(?:(?:\.well-known|_astro|_app|home|images)\/|(?:favicon\.svg|sw\.js)$)/;
 export function wwwRedirect(url, request) {
   if (url.hostname !== wwwHost || !['GET', 'HEAD'].includes(request.method)) return null;
-  if (isApiPath(url.pathname) || url.pathname.startsWith('/.well-known/') || url.pathname === '/sw.js') return null;
+  if (isApiPath(url.pathname) || staysOnWww.test(url.pathname)) return null;
   return redirectTo(SITE + url.pathname + url.search, 308, request);
 }
 
