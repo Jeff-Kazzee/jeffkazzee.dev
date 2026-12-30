@@ -82,3 +82,21 @@ test('coaching shows verified examples even after they move to Earlier work', ()
     assert.ok(html.includes('href="/projects/' + slug + '/"'), slug);
   }
 });
+
+test('both homepage builds publish project screenshots, notes and release destinations', () => {
+  const html = readFileSync('dist/index.html', 'utf8');
+  const { projects } = JSON.parse(readFileSync('dist/api/content.json', 'utf8'));
+  const images = [...html.matchAll(/(?:src|srcset)="(\/[^" ]+\.avif)"/g)].map(([, path]) => path);
+  for (const [slug, shot] of [['lala', 'lala'], ['ps5-agent-remote', 'ps5']]) {
+    const project = projects.find((p) => p.slug === slug);
+    for (const url of [`/projects/${slug}/`, project.repoUrl, project.releaseUrl, project.liveUrl].filter(Boolean)) {
+      assert.ok(html.includes(`href="${url}"`), url);
+    }
+    for (const width of [540, 960]) {
+      const path = images.find((url) => url.includes(`/${shot}-${width}.`));
+      assert.ok(path, `${slug} screenshot at ${width}px`);
+      assert.deepEqual(readFileSync(join('dist', path)), readFileSync(`app/static/home/${shot}-${width}.avif`));
+      if (width === 960) assert.ok(html.includes(`href="${path}"`), 'enlarge ' + slug);
+    }
+  }
+});

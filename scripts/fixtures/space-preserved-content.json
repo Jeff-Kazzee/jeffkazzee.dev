@@ -22,7 +22,7 @@
   "src/content/projects/puckwork.md": "bc4d2a60f7513f161b03286bde51b8c2bef3985e8cd6dac54f80ccfa386cc979",
   "src/content/projects/sdlc-skills.md": "383cdc90aec02e868d8d0a278036f3fcbeacb8f3c8bbebf7fe28973256d076eb",
   "src/content/projects/vivary.md": "8e418bad390aab88f845215533892705f9296a736d5d21bd28340c1cc4f93d71",
-  "src/pages/index.astro": "aa69d4339f958ea37fd041940cdab347037cada834ab120c2972285e89b443fa",
+  "src/pages/index.astro": "8244a23cdc4a8a59a217269ca9d0383a35aff98537e263ce844f82295a4d2a93",
   "src/styles/global.css": "205b7b5f7e3371e167f19dd55faf5a517e1f9dd85dbb4a606785445d0bfd9434",
   "vercel.json": "34214484f1c2b7a97c4929edaa57b384a37e0122b3f167f1f8f66a430347365f"
 }
