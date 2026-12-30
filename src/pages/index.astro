@@ -1,54 +1,20 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
 import '../styles/project-art.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import cosmicCliffs from '../assets/cosmic-cliffs.jpg';
 import Status from '../components/Status.astro';
-import AgentDemo from '../components/AgentDemo.astro';
 import { SITE } from '../data/agent-surface.mjs';
 
-type Project = CollectionEntry<'projects'>;
 
 const projects = await getCollection('projects');
 const bySlug = new Map(projects.map((p) => [p.id, p]));
 
-/**
- * The home page picks its projects by slug. A feature or card links straight to
- * a live site, so it must have a `verified` stamp from
- * `npm run verify:projects`. Rows link to the project page on this site.
- */
-const FEATURE = 'vivary';
-const CARDS = ['open-world-factbook', 'llm-arcade', 'puckwork'];
-const ROWS = ['othernet', 'context-engine', 'ps5-agent-remote'];
-
-function pick(slug: string, needsLive: boolean): Project {
-  const project = bySlug.get(slug);
-  if (!project) throw new Error(`Home page lists "${slug}", but there is no such project.`);
-  if (needsLive) {
-    if (!project.data.verified)
-      throw new Error(`"${slug}" is on the home page but was never verified. Run npm run verify:projects.`);
-  }
-  return project;
-}
-
-const feature = pick(FEATURE, true);
-const cards = CARDS.map((slug) => pick(slug, true));
-const rows = ROWS.map((slug) => pick(slug, false));
-
-/** Homepage wording for each listed project. Project pages keep their own descriptions. */
-const HOME_COPY: Record<string, string> = {
-  'vivary': "A desktop workspace for project files, agent conversations, tools and memory. Available as a Windows beta.",
-  'open-world-factbook': "An open-source database of countries and territories. Browse the site or inspect the data in the source repository.",
-  'llm-arcade': "A collection of browser games built with AI coding agents.",
-  'puckwork': "A single-file air hockey demo that simulates the air cushion beneath the puck. It has no dependencies.",
-  'context-engine': "An experimental, opt-in plugin for Claude Code and Codex. Agents edit their Working Context file. Pre-release 0.1.6, Linux only.",
-  'ps5-agent-remote': "A Windows tool for controlling a PS5 from a PC or an AI agent. Supports screen viewing, buttons, typing and library/store searches.",
-};
-const homeDescription = (p: Project) => HOME_COPY[p.id] ?? p.data.description;
-
-const host = (url?: string) => (url ? new URL(url).host.replace(/^www\./, '') : undefined);
+const remote = bySlug.get('ps5-agent-remote');
+const lala = bySlug.get('lala');
+if (!remote?.data.releaseUrl || !lala?.data.repoUrl) throw new Error('Missing featured project links');
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -60,7 +26,7 @@ const jsonLd = JSON.stringify({
   name: 'Jeff Kazzee',
   url: SITE,
   description:
-    'Self-taught developer building tools for AI coding agents.',
+    'Web developer building websites for small businesses and tools for working with AI.',
   sameAs: [
     'https://github.com/Jeff-Kazzee',
     'https://x.com/jeffkazzee',
@@ -71,7 +37,7 @@ const jsonLd = JSON.stringify({
 
 <BaseLayout
   title="Jeff Kazzee"
-  description="Jeff Kazzee builds tools with AI coding agents. See Vivary, experimental Context Engine work and other projects. Open to developer roles."
+  description="Jeff Kazzee builds websites for service businesses, Lala and PS5 Agent Remote."
   overlayHeader
 >
   <script type="application/ld+json" set:html={jsonLd} is:inline />
@@ -91,9 +57,9 @@ const jsonLd = JSON.stringify({
     />
     <div class="hero-scrim" aria-hidden="true"></div>
     <div class="wrap hero-inner">
-      <h1 id="hero-title">I build tools for working with AI.</h1>
+      <h1 id="hero-title">I build websites and tools for working with AI.</h1>
       <p class="lede">
-        I'm a self-taught developer who builds with AI coding agents. My projects include <a href="/projects/vivary/">Vivary</a>, a desktop workspace for agents, and <a href="/projects/context-engine/">Context Engine</a>, an experimental tool for changing the context an agent receives. I'm looking for developer roles.
+        I’m Jeff Kazzee, a web developer looking for work. I co-founded <a href="https://highsignalsociety.com/">High Signal Society</a>. We build <a href="/small-business/">websites and AI workflows for small businesses</a>.
       </p>
       <div class="actions">
         <a class="btn primary" href="#projects">See the work</a>
@@ -105,62 +71,21 @@ const jsonLd = JSON.stringify({
     </div>
   </section>
 
-  <section class="wrap section feature" aria-labelledby="feature-title">
-    <a class="feature-shot" href="https://www.vivaryagent.xyz/" tabindex="-1" aria-hidden="true">
-      <span class="frame">
-        <span class="project-print" aria-hidden="true" data-project={feature.id}></span>
-      </span>
-    </a>
-    <div class="feature-text">
-      <p class="meta">
-        <Status status={feature.data.status} />
-        <span>{feature.data.stack.slice(0, 3).join(' · ')}</span>
-      </p>
-      <h2 id="feature-title"><a href={`/projects/${feature.id}/`}>{feature.data.title}</a></h2>
-      <p class="desc">{homeDescription(feature)}</p>
-      <p class="links">
-        <a href="https://www.vivaryagent.xyz/">vivaryagent.xyz</a>
-        <a href={`/projects/${feature.id}/`}>Project notes</a>
-        {feature.data.repoUrl && <a href={feature.data.repoUrl}>GitHub</a>}
-      </p>
-    </div>
-  </section>
-
   <section id="projects" class="wrap section" aria-labelledby="projects-title">
     <div class="section-head">
-      <h2 id="projects-title">Projects</h2>
+      <h2 id="projects-title">Selected work</h2>
       <a class="see-all" href="/projects/">All projects</a>
     </div>
-
-    <AgentDemo />
-
     <div class="cards">
-      {cards.map((p, i) => (
-        <a class="card reveal" style={`--i: ${i}`} href={p.data.liveUrl ?? `/projects/${p.id}/`}>
-          <span class="frame">
-            <span class="project-print" aria-hidden="true" data-project={p.id}></span>
-          </span>
+      {[lala, remote].map((p) => (
+        <a class="card" href={`/projects/${p.id}/`}>
+          <span class="frame"><span class="project-print" aria-hidden="true" data-project={p.id}></span></span>
           <span class="card-title">{p.data.title}</span>
-          <span class="card-desc">{homeDescription(p)}</span>
-          <span class="meta">
-            <Status status={p.data.status} />
-            {host(p.data.liveUrl) && <span>{host(p.data.liveUrl)}</span>}
-          </span>
+          <span class="card-desc">{p.data.description}</span>
+          <Status status={p.data.status} />
         </a>
       ))}
     </div>
-
-    <ul class="rows" role="list">
-      {rows.map((p) => (
-        <li>
-          <a class="row" href={`/projects/${p.id}/`}>
-            <span class="row-title">{p.data.title}</span>
-            <span class="row-desc">{homeDescription(p)}</span>
-            <Status status={p.data.status} />
-          </a>
-        </li>
-      ))}
-    </ul>
   </section>
 
   <section class="wrap section" aria-labelledby="writing-title">
@@ -208,7 +133,7 @@ const jsonLd = JSON.stringify({
     <div class="contact-text">
       <h2 id="contact-title">Get in touch</h2>
       <p>
-        I'm looking for developer roles. Email me about tools for agents, development workflows or technical documentation. I also teach people to build with AI.
+        I volunteer with Free For Charity, helping nonprofits build and improve their websites. If you want to put your AI and development skills to work on something useful, <a href="https://freeforcharity.org/volunteer/">come join us.</a>
       </p>
     </div>
     <div class="actions">
@@ -356,16 +281,6 @@ const jsonLd = JSON.stringify({
     content: ' →';
   }
 
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--ink-faint);
-  }
-
   .frame {
     display: grid;
     place-items: center;
@@ -378,61 +293,6 @@ const jsonLd = JSON.stringify({
     width: 78%;
   }
 
-  /* ---------- feature ---------- */
-
-  .feature {
-    display: grid;
-    gap: calc(var(--space) * 4);
-    align-items: center;
-  }
-
-  @media (min-width: 860px) {
-    .feature {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      gap: clamp(2rem, 5vw, 4rem);
-    }
-  }
-
-  .feature-shot {
-    display: block;
-  }
-
-  /* Narrow screens: name and description before the picture. */
-  @media (max-width: 859px) {
-    .feature-text {
-      order: -1;
-    }
-  }
-
-  .feature-text {
-    display: grid;
-    gap: calc(var(--space) * 1.5);
-    justify-items: start;
-  }
-
-  .feature-text h2 a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .feature-text h2 a:hover {
-    color: var(--accent-bright);
-  }
-
-  .feature-text .desc {
-    color: var(--ink-muted);
-  }
-
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.25rem;
-  }
-
-  .links a {
-    padding-block: 0.5rem;
-  }
-
   /* ---------- project cards ---------- */
 
   .cards {
@@ -443,7 +303,7 @@ const jsonLd = JSON.stringify({
 
   @media (min-width: 680px) {
     .cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -475,52 +335,6 @@ const jsonLd = JSON.stringify({
   .card-desc {
     font-size: 0.975rem;
     color: var(--ink-muted);
-  }
-
-  /* ---------- project rows ---------- */
-
-  .rows {
-    list-style: none;
-    padding: 0;
-    margin-top: calc(var(--space) * 6);
-    border-top: 1px solid var(--line);
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: 12rem minmax(0, 1fr) auto;
-    gap: 0.25rem 1.5rem;
-    align-items: baseline;
-    padding-block: 1rem;
-    border-bottom: 1px solid var(--line);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .row-title {
-    font-weight: 600;
-    color: var(--ink);
-    transition: color var(--t-fast) var(--ease-out);
-  }
-
-  .row:hover .row-title {
-    color: var(--accent-bright);
-  }
-
-  .row-desc {
-    font-size: 0.95rem;
-    color: var(--ink-muted);
-  }
-
-  @media (max-width: 720px) {
-    .row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .row-desc {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
   }
 
   /* ---------- writing ---------- */

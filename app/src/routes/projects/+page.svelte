@@ -12,6 +12,7 @@
 	<link rel="canonical" href={data.site + '/projects/'} />
 	<link rel="alternate" type="text/markdown" href={data.site + '/projects.md'} />
 	<meta name="theme-color" content="#08131d" />
+	<meta property="og:url" content={data.site + '/projects/'} />
 	<meta property="og:title" content="Work · Jeff Kazzee" />
 	<meta property="og:description" content={workDescription} />
 </svelte:head>
@@ -23,10 +24,29 @@
 		<p class="example">{studio.example}</p>
 		<div class="actions">
 			<a class="button" href={studio.inquiry}>{studio.action} {@render arrow(true)}</a>
+			<a href="/small-business/">
+				Websites and AI for small businesses {@render arrow()}
+			</a>
 		</div>
 		<img class="delivery" src={studioArt} width="660" height="320" alt="" />
 	</section>
 
+	<section class="clients" aria-labelledby="clients">
+		<h2 id="clients">Client work</h2>
+		<p>
+			<a href="https://hclwellness.org/#toolkit-sections">
+				HCL safety toolkit {@render arrow(true)}
+			</a>
+			<a href="https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168">
+				My code changes {@render arrow(true)}
+			</a>
+		</p>
+		<p>
+			Our studio also built a <a href="https://hb.snfforms.com/forms">
+				searchable catalog for SNF Printing {@render arrow(true)}
+			</a>. Staff can update the medical forms in a Google Sheet.
+		</p>
+	</section>
 	<section aria-labelledby="personal">
 		<h2 id="personal">Independent work</h2>
 		<p class="independent">

@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LinkButton from '../components/LinkButton.astro';
+import share from '../assets/work/share.png';
+import { business, studio } from '../data/work';
+---
+<BaseLayout title={business.title + ' · Jeff Kazzee'} description={business.intro} ogImage={share.src}>
+  <article class="wrap">
+    <a href="/projects/">← High Signal Society and my work</a>
+    <h1>{business.title}</h1>
+    <p>{business.intro}</p>
+    {business.examples.map(([question, answer]) => (
+      <section>
+        <h2>{question}</h2>
+        <p>{answer}</p>
+      </section>
+    ))}
+    <h2>Where would you start?</h2>
+    <p>{business.contact}</p>
+    <LinkButton href={studio.inquiry} variant="primary">Contact High Signal Society</LinkButton>
+    <p>Want to learn the tools yourself? <a href="/work-with-me/">Try one-to-one AI coaching.</a></p>
+  </article>
+</BaseLayout>
+<style>
+  article { overflow-wrap: anywhere; max-width: 46rem; padding-block: clamp(2rem, 6vw, 5rem); }
+  h1 { font-size: clamp(2rem, 6vw, 4.6rem); line-height: 1.02; margin: .45em 0; text-wrap: balance; }
+  section { border-top: 1px solid currentColor; padding-top: 1.5rem; }
+  h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); }
+  p { font-size: 1.125rem; line-height: 1.6; margin: 1rem 0 1.8rem; }
+  a { text-decoration: underline; text-underline-offset: .2em; }
+</style>

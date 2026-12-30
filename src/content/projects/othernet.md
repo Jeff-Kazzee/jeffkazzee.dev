@@ -7,8 +7,8 @@ liveUrl: https://othernet.jeffkazzee.dev/
 repoUrl: https://github.com/Jeff-Kazzee/othernet
 releaseUrl: https://github.com/Jeff-Kazzee/othernet/releases/latest/download/Othernet-Windows-x64.zip
 date: 2026-12-13
-shelf: side
-featured: true
+featured: false
+archived: true
 order: -1
 status: shipped
 verified: 2026-12-13

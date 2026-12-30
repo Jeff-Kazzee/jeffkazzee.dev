@@ -6,20 +6,18 @@ stack: [Python, MCP, chiaki-ng, PyAV]
 repoUrl: https://github.com/Jeff-Kazzee/ps5-agent-remote
 date: 2026-11-03
 featured: true
-status: alpha
+status: beta
+releaseUrl: https://github.com/Jeff-Kazzee/ps5-agent-remote/releases/tag/v0.3.1
 order: 2
 verified: 2026-12-12
 ---
-PS5 Agent Remote is a small server that runs on a Windows PC and talks to a PlayStation 5 over Sony's Remote Play protocol on your home network. It gives you a remote in the browser, with every button, both sticks, a live view of the screen and typing into the PS5 keyboard. It gives AI agents the same controls through MCP.
+I built this for people who find a mouse easier to use than a controller. It connects a Windows PC to a real PS5 over Remote Play. A browser shows the console screen and lets you use the sticks and buttons with one mouse.
 
-## What an agent can do
+An AI agent can use the same session through MCP. Ask it to search your library, type a title or check a price in the PlayStation Store.
 
-- See the screen and read what is on it.
-- Press buttons, hold triggers and move both sticks with real timing. `ps5_play` runs the moves on the server clock and returns frames captured during the move.
-- Type into the PS5 keyboard, go Home, and turn the console on or off.
-- Search your game library and the PlayStation Store, with prices and whether you already own a game.
+## What I’ve tested
 
-Ask it "is Hades on sale?" or "start downloading Astro Bot from my library" and keep working.
+I’ve tried the Windows beta on one PS5 and one laptop. I haven’t tested it with disabled players yet. Menus and slow games give an agent time to read the screen. Fast combat is another story.
 
 ## What happened when it played a game
 
@@ -31,7 +29,7 @@ The server owns one Remote Play session, and the browser page and the agent shar
 
 ## Limits
 
-- The native library requires Windows. The [first release](https://github.com/Jeff-Kazzee/ps5-agent-remote/releases/tag/v0.1.0) includes the bridge for Remote Play.
+- The native library requires Windows. The Windows beta includes the bridge for Remote Play.
 - Video apps such as YouTube and Netflix send Remote Play a black picture on purpose. Buttons still work.
 - One Remote Play session at a time, and no consoles with a login passcode yet.
 - Agents are told never to complete a purchase without asking. For a hard stop, turn on the PS5's password at checkout.

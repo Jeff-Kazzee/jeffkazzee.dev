@@ -16,7 +16,7 @@ await copyFile(new URL('index.html', app), new URL('index.html', site));
 
 // Replace only HTML. Keep the matching Astro Markdown and sitemap entries.
 const { projects } = JSON.parse(await readFile(new URL('api/content.json', site), 'utf8'));
-for (const path of ['projects/index.html', ...projects.map(p => 'projects/' + p.slug + '/index.html')]) {
+for (const path of ['small-business/index.html', 'projects/index.html', ...projects.map(p => 'projects/' + p.slug + '/index.html')]) {
   await copyFile(new URL(path, app), new URL(path, site));
 }
 
