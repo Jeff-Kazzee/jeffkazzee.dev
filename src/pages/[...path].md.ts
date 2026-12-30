@@ -44,6 +44,8 @@ I build websites for small businesses and tools for working with AI. I’m looki
 
 ${featured.map((p) => `- ${link(p.title, `${SITE}/projects/${p.slug}/`)}: ${p.description}`).join('\n')}
 
+I volunteer with Free For Charity, helping nonprofits build and improve their websites. If you want to put your AI and development skills to work on something useful, [come join us](https://freeforcharity.org/volunteer/).
+
 ## For agents
 
 Every page here answers to \`Accept: text/markdown\`, and there is an MCP server
@@ -253,6 +255,14 @@ ${studio.intro}
 ${studio.example}
 
 ${link(studio.action, studio.inquiry)}
+
+[Websites and AI for small businesses](${SITE}/small-business/)
+
+## Client work
+
+[HCL safety toolkit](https://hclwellness.org/#toolkit-sections) · [My code changes](https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168)
+
+Our studio also built a [searchable catalog for SNF Printing](https://hb.snfforms.com/forms). Staff can update the medical forms in a Google Sheet.
 
 ## Independent work
 

@@ -149,9 +149,11 @@ test('Work opens with the same studio, example and single inquiry in HTML and Ma
   assert.deepEqual([...lead.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [inquiry, '/small-business/']);
   assert.ok(lead.includes('href="' + inquiry + '">Tell us about your project'));
   assert.ok(markdown.includes([
-    '# High Signal Society', ...paragraphs, '[Tell us about your project](' + inquiry + ')', '## Independent work'
+    '# High Signal Society', ...paragraphs, '[Tell us about your project](' + inquiry + ')', '[Websites and AI for small businesses](https://jeffkazzee.dev/small-business/)'
   ].join('\n\n')));
   assert.match(clients, /hclwellness.*pull\/168.*SNF Printing/s);
+  for (const [, href] of clients.matchAll(/href="([^"]+)"/g)) assert.ok(markdown.includes(href), href);
+  assert.ok(markdown.includes('## Independent work'));
   assert.match(independent, /<h2[^>]*>Independent work<\/h2>/);
   for (const path of ['/wiki/writing/', '/wiki/notes/']) {
     assert.ok(independent.includes('href="' + path + '"'));

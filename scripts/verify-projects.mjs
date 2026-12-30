@@ -48,7 +48,7 @@ function readProjects() {
         liveUrl: value('liveUrl'),
         repoUrl: value('repoUrl'),
         archived: value('archived') === 'true',
-        listed: Boolean(value('shelf')),
+        listed: value('featured') === 'true' || Boolean(value('shelf')),
       };
     });
 }
