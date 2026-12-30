@@ -2,7 +2,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 
 import { SITE, availability, documents } from '../data/agent-surface.mjs';
-import { business, studio, workDescription } from '../data/work';
+import { business, clients, studio, workDescription } from '../data/work';
 import { toMarkdown as borisGuide } from '../features/boris-cherny-claude-code/markdown.mjs';
 import { getPublishedGuides } from '../lib/content-index';
 import { guideMetadata, HARNESS_DESCRIPTION, HARNESS_INTRODUCTION, HARNESS_GUIDANCE, HARNESS_LIMITS, HARNESS_NOTES, HARNESS_TOOLS, HARNESS_FUTURE } from '../lib/guide-policy.mjs';
@@ -260,9 +260,9 @@ ${link(studio.action, studio.inquiry)}
 
 ## Client work
 
-[HCL safety toolkit](https://hclwellness.org/#toolkit-sections) · [My code changes](https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168)
+${link(clients.toolkit.label, clients.toolkit.url)} · ${link(clients.code.label, clients.code.url)}
 
-Our studio also built a [searchable catalog for SNF Printing](https://hb.snfforms.com/forms). Staff can update the medical forms in a Google Sheet.
+Our studio also built a ${link(clients.catalog.label, clients.catalog.url)}. ${clients.update}
 
 ## Independent work
 

@@ -46,6 +46,13 @@ jobs:
           path: node_modules/.astro/assets
           key: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
           restore-keys: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-
+      - name: Verify featured project links
+        # Check the actual stamps without changing the tree tested below.
+        run: |
+          scratch="$(mktemp -d)"
+          git archive HEAD package.json scripts/verify-projects.mjs scripts/lib/frontmatter.mjs src/content/projects | tar -x -C "$scratch"
+          cd "$scratch"
+          npm run verify:projects -- --featured-only --write
       - run: pnpm run agent-surface
       - run: pnpm run build
       - run: pnpm run verify

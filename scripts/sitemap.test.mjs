@@ -65,3 +65,20 @@ test('future mirrors follow rendered canonicals without a pathname list', () => 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('standalone Work and Markdown include the same client links', () => {
+  const html = readFileSync('dist/projects/index.html', 'utf8');
+  const md = readFileSync('dist/projects.md', 'utf8');
+  for (const url of ['https://hclwellness.org/#toolkit-sections',
+    'https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168',
+    'https://hb.snfforms.com/forms']) {
+    assert.ok(html.includes('href="' + url + '"') && md.includes('(' + url + ')'), url);
+  }
+});
+
+test('coaching shows verified examples even after they move to Earlier work', () => {
+  const html = readFileSync('dist/work-with-me/index.html', 'utf8');
+  for (const slug of ['othernet', 'open-world-factbook']) {
+    assert.ok(html.includes('href="/projects/' + slug + '/"'), slug);
+  }
+});

@@ -9,6 +9,7 @@
  *     must carry enough files to be more than a README.
  *
  *     npm run verify:projects           check and report
+ *     npm run verify:projects -- --featured-only  verify only homepage entries
  *     npm run verify:projects -- --write  stamp `verified:` on what passed
  *
  * The build refuses to ship a listed project with no `verified` date, so a
@@ -102,7 +103,9 @@ function stamp(project) {
   writeFileSync(project.path, serialize(set(project.parsed, 'verified', today)), 'utf8');
 }
 
-const projects = readProjects();
+const projects = readProjects().filter((p) =>
+  !process.argv.includes('--featured-only') || (p.listed && !p.archived));
+if (!projects.length) throw new Error('No projects to verify');
 const failures = [];
 
 console.log(`Checking ${projects.length} projects\n`);
@@ -122,7 +125,7 @@ for (const project of projects) {
     continue;
   }
 
-  const bad = results.filter(([, r]) => !r.ok);
+  const bad = results.filter(([, r]) => !r.ok || r.soft);
   const detail = results.map(([kind, r]) => `${kind} ${r.note}`).join(', ');
   const shipping = project.listed && !project.archived;
 

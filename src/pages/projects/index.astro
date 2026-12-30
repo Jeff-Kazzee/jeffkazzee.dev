@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import LinkButton from '../../components/LinkButton.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { studio, workDescription } from '../../data/work';
+import { clients, studio, workDescription } from '../../data/work';
 
 const allProjects = await getCollection('projects');
 type Project = (typeof allProjects)[number];
@@ -28,6 +28,14 @@ const archived = allProjects.filter(retired).sort(rank);
     <p>{studio.example}</p>
     <LinkButton variant="primary" href={studio.inquiry}>{studio.action}</LinkButton>
     <p><a href="/small-business/">Websites and AI for small businesses</a></p>
+  </section>
+  <section class="wrap" aria-labelledby="clients">
+    <SectionHeading id="clients" title="Client work" />
+    <p>
+      <a href={clients.toolkit.url}>{clients.toolkit.label}</a> ·
+      <a href={clients.code.url}>{clients.code.label}</a>
+    </p>
+    <p>Our studio also built a <a href={clients.catalog.url}>{clients.catalog.label}</a>. {clients.update}</p>
   </section>
   <section class="wrap" aria-labelledby="personal">
     <SectionHeading id="personal" title="Independent work" />

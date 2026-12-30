@@ -39,8 +39,8 @@ test('other routes select a stable varied image without runtime randomness', () 
   assert.equal(seen.size, 5);
 });
 
-test('all twelve inner templates explicitly move H1 into the shared hero', async () => {
-  for (const path of ['projects/index', 'projects/[slug]', 'blog/index', 'blog/[slug]', 'deepseek-harness/index', 'deepseek-harness/[...slug]', 'for-agents', 'context-engine', 'work-with-me', '404', 'offline', 'contact-thanks']) {
+test('all inner templates explicitly move H1 into the shared hero', async () => {
+  for (const path of ['projects/index', 'projects/[slug]', 'blog/index', 'blog/[slug]', 'deepseek-harness/index', 'deepseek-harness/[...slug]', 'for-agents', 'context-engine', 'work-with-me', 'small-business', '404', 'offline', 'contact-thanks']) {
     const text = await read('src/pages/' + path + '.astro');
     assert.ok(text.includes('hero={{ title:'), path);
     assert.ok(!/<h1(?:\s|>)/.test(text), path + ' must not duplicate the shared H1');

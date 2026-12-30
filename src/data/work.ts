@@ -7,6 +7,13 @@ export const studio = {
   inquiry: 'https://highsignalsociety.com/inquiry/',
 };
 
+export const clients = {
+  toolkit: { label: 'HCL safety toolkit', url: 'https://hclwellness.org/#toolkit-sections' },
+  code: { label: 'My code changes', url: 'https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168' },
+  catalog: { label: 'searchable catalog for SNF Printing', url: 'https://hb.snfforms.com/forms' },
+  update: 'Staff can update the medical forms in a Google Sheet.',
+};
+
 export const workDescription =
   'Websites for service businesses at High Signal Society, a nonprofit safety toolkit, Lala and PS5 Agent Remote.';
 

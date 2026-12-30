@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { arrow } from '#lib/icons.svelte';
 	import studioArt from '../../../../src/assets/work/high-signal-society.svg?url';
-	import { studio, workDescription } from '../../../../src/data/work';
+	import { clients, studio, workDescription } from '../../../../src/data/work';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 </script>
@@ -34,17 +34,20 @@
 	<section class="clients" aria-labelledby="clients">
 		<h2 id="clients">Client work</h2>
 		<p>
-			<a href="https://hclwellness.org/#toolkit-sections">
-				HCL safety toolkit {@render arrow(true)}
+			<a href={clients.toolkit.url}>
+				{clients.toolkit.label}
+				{@render arrow(true)}
 			</a>
-			<a href="https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168">
-				My code changes {@render arrow(true)}
+			<a href={clients.code.url}>
+				{clients.code.label}
+				{@render arrow(true)}
 			</a>
 		</p>
 		<p>
-			Our studio also built a <a href="https://hb.snfforms.com/forms">
-				searchable catalog for SNF Printing {@render arrow(true)}
-			</a>. Staff can update the medical forms in a Google Sheet.
+			Our studio also built a <a href={clients.catalog.url}>
+				{clients.catalog.label}
+				{@render arrow(true)}
+			</a>. {clients.update}
 		</p>
 	</section>
 	<section aria-labelledby="personal">
