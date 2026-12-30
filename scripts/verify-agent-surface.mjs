@@ -77,6 +77,26 @@ check('tools/list returns tools', j.result?.tools?.length === 4, JSON.stringify(
 check('tools carry inputSchema', j.result?.tools?.every((t) => t.inputSchema?.type === 'object'));
 check('no guide-library tool remains', !j.result?.tools?.some((t) => t.name === 'list_guide_libraries'));
 
+const projectTool = j.result?.tools?.find((tool) => tool.name === 'list_projects');
+check('list_projects describes its scope', projectTool?.description.includes('non-archived'));
+
+r = await post(handleMcp, {
+  jsonrpc: '2.0',
+  id: 3,
+  method: 'tools/call',
+  params: { name: 'list_projects', arguments: {} },
+});
+j = await r.json();
+const projectList = j.result?.content?.[0]?.text ?? '';
+const contentIndex = await (await fetch(origin + '/api/content.json')).json();
+for (const project of contentIndex.projects) {
+  const listed = projectList.includes(`Page: ${project.url}`);
+  check(`list_projects respects archive status for ${project.title}`, listed === !project.archived);
+  if (project.archived) {
+    check(`list_projects does not advertise ${project.title}`, !projectTool?.description.includes(project.title));
+  }
+}
+
 r = await post(handleMcp, {
   jsonrpc: '2.0',
   id: 4,
@@ -192,8 +212,6 @@ for (const path of ['/llms.txt', '/llms-full.txt', '/index.md', '/projects.md', 
 
 /* ---------- guides: independent build-output checks ---------- */
 console.log('\n== guides ==');
-const indexResponse = await fetch(origin + '/api/content.json');
-const contentIndex = await indexResponse.json();
 const publishedGuides = contentIndex.guides ?? [];
 check('content API includes a guides array', Array.isArray(contentIndex.guides));
 // Independent approved-publication fixture, not derived from the API under test.
