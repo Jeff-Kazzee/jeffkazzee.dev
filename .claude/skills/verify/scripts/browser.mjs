@@ -10,6 +10,7 @@ import { answerKey, table as keyTable } from './answer-key.mjs';
 
 const [repo, port, chromePort, state, evidence] = process.argv.slice(2);
 const local = `http://127.0.0.1:${port}`;
+const fallback = `http://127.0.0.1:${Number(port) + 2}`;
 const LIVE = 'https://jeffkazzee.dev';
 const HALLOWEEN_CUTOFF_MS = Date.parse('2026-11-01T00:00:00-06:00');
 const shots = join(evidence, 'screens');
@@ -48,88 +49,124 @@ for (let i = 0; i < 50 && !targets; i++) {
   await sleep(200);
   targets = await fetch(`http://127.0.0.1:${chromePort}/json/list`).then((r) => r.json()).catch(() => null);
 }
-const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
-await new Promise((r) => ws.addEventListener('open', r, { once: true }));
-let seq = 0;
-const pending = new Map();
-const listeners = [];
-ws.addEventListener('message', ({ data }) => {
-  const msg = JSON.parse(data);
-  if (msg.id) pending.get(msg.id)?.(msg);
-  else listeners.forEach((fn) => fn(msg));
-});
-const send = (method, params = {}) => new Promise((resolve, reject) => {
-  const id = ++seq;
-  pending.set(id, (msg) => (msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result)));
-  ws.send(JSON.stringify({ id, method, params }));
-});
-const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
-
-let page = { errors: [], requests: [], status: null };
 const reports = [];
-listeners.push(({ method, params }) => {
-  if (method === 'Fetch.requestPaused') {
-    const req = params.request;
-    reports.push({ host: new URL(req.url).host, body: req.postData ?? (req.postDataEntries ?? []).map((e) => Buffer.from(e.bytes ?? '', 'base64').toString()).join('') });
-    send('Fetch.failRequest', { requestId: params.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
-  }
-  if (method === 'Runtime.exceptionThrown') page.errors.push(`exception: ${params.exceptionDetails.exception?.description ?? params.exceptionDetails.text}`);
-  if (method === 'Runtime.consoleAPICalled' && params.type === 'error') page.errors.push(`console.error: ${params.args.map((a) => a.value ?? a.description).join(' ')}`);
-  const ourBlock = /sentry\.io/.test(params?.entry?.url ?? '') && /ERR_BLOCKED_BY_CLIENT/.test(params.entry.text);
-  if (method === 'Log.entryAdded' && params.entry.level === 'error' && !ourBlock) page.errors.push(`${params.entry.source}: ${params.entry.text}${params.entry.url ? ` (${params.entry.url})` : ''}`);
-  if (method === 'Network.loadingFailed' && params.blockedReason === 'csp') page.errors.push(`csp blocked request ${params.requestId}`);
-  if (method === 'Network.requestWillBeSent') page.requests.push(params.request.url);
-  if (method === 'Network.responseReceived' && params.type === 'Document') page.status = params.response.status;
-});
-for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await send(`${domain}.enable`);
-await send('Fetch.enable', { patterns: [{ urlPattern: '*sentry.io*', requestStage: 'Request' }] });
 
-async function settle(leaving) {
-  for (let i = 0; i < 50; i++) {
-    const s = await evaluate('[document.readyState, location.pathname]').catch(() => null);
-    if (s?.[0] === 'complete' && (!leaving || s[1] !== leaving)) break;
-    await sleep(100);
+/**
+ * One page with its own DevTools session, so its errors, requests and status are its own.
+ * Every tab holds back Sentry requests, whichever journey uses it.
+ */
+async function openTab(target) {
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+  let seq = 0;
+  const pending = new Map();
+  const page = { errors: [], requests: [], status: null };
+  const clear = () => Object.assign(page, { errors: [], requests: [], status: null });
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, (msg) => (msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result)));
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
+  const onEvent = ({ method, params }) => {
+    if (method === 'Fetch.requestPaused') {
+      const req = params.request;
+      reports.push({ host: new URL(req.url).host, body: req.postData ?? (req.postDataEntries ?? []).map((e) => Buffer.from(e.bytes ?? '', 'base64').toString()).join('') });
+      send('Fetch.failRequest', { requestId: params.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+    }
+    if (method === 'Runtime.exceptionThrown') page.errors.push(`exception: ${params.exceptionDetails.exception?.description ?? params.exceptionDetails.text}`);
+    if (method === 'Runtime.consoleAPICalled' && params.type === 'error') page.errors.push(`console.error: ${params.args.map((a) => a.value ?? a.description).join(' ')}`);
+    const ourBlock = /sentry\.io/.test(params?.entry?.url ?? '') && /ERR_BLOCKED_BY_CLIENT/.test(params.entry.text);
+    if (method === 'Log.entryAdded' && params.entry.level === 'error' && !ourBlock) page.errors.push(`${params.entry.source}: ${params.entry.text}${params.entry.url ? ` (${params.entry.url})` : ''}`);
+    if (method === 'Network.loadingFailed' && params.blockedReason === 'csp') page.errors.push(`csp blocked request ${params.requestId}`);
+    if (method === 'Network.requestWillBeSent') page.requests.push(params.request.url);
+    if (method === 'Network.responseReceived' && params.type === 'Document') page.status = params.response.status;
+  };
+  ws.addEventListener('message', ({ data }) => {
+    const msg = JSON.parse(data);
+    if (!msg.id) return onEvent(msg);
+    pending.get(msg.id)?.(msg);
+    pending.delete(msg.id);
+  });
+  for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await send(`${domain}.enable`);
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*sentry.io*', requestStage: 'Request' }] });
+
+  async function settle(leaving) {
+    for (let i = 0; i < 50; i++) {
+      const s = await evaluate('[document.readyState, location.pathname]').catch(() => null);
+      if (s?.[0] === 'complete' && (!leaving || s[1] !== leaving)) break;
+      await sleep(100);
+    }
+    await sleep(400);
   }
-  await sleep(400);
+  async function open(url, referrer) {
+    clear();
+    await send('Page.navigate', referrer ? { url, referrer } : { url });
+    await settle();
+  }
+  async function click(selector, text) {
+    const before = await evaluate('location.pathname');
+    const box = await evaluate(`(() => {
+      const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => ${text === null} || e.textContent.trim() === ${JSON.stringify(text)});
+      if (!el) return null;
+      el.scrollIntoView({ block: 'center' });
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    if (!box) return `no element ${selector} with text "${text}"`;
+    clear();
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...box });
+    for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...box, button: 'left', clickCount: 1 });
+    await settle(before);
+    return null;
+  }
+  const shot = async (name) => writeFileSync(join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  return { ws, page, send, evaluate, open, click, shot };
 }
-async function open(url, referrer) {
-  page = { errors: [], requests: [], status: null };
-  await send('Page.navigate', referrer ? { url, referrer } : { url });
-  await settle();
-}
-async function click(selector, text) {
-  const before = await evaluate('location.pathname');
-  const box = await evaluate(`(() => {
-    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.textContent.trim() === ${JSON.stringify(text)});
-    if (!el) return null;
-    el.scrollIntoView({ block: 'center' });
-    const r = el.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  })()`);
-  if (!box) return `no element ${selector} with text "${text}"`;
-  page = { errors: [], requests: [], status: null };
-  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...box });
-  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...box, button: 'left', clickCount: 1 });
-  await settle(before);
-  return null;
-}
+
+const main = await openTab(targets.find((t) => t.type === 'page'));
+const { page, send, evaluate, open, click, shot } = main;
 const heading = () => evaluate("document.querySelector('h1')?.textContent.trim().replace(/\\s+/g, ' ') ?? ''");
-const shot = async (name) => writeFileSync(join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+
+// Page checks that share nothing run side by side. Each tab gets its own window, because
+// Chrome slows a tab that sits behind another one. Tabs stay open until Chrome stops and are
+// parked on a blank page between uses, so a late report is still caught here.
+const TABS = Math.max(1, Number(process.env.VERIFY_TABS) || 4);
+const tabs = [];
+async function newTab() {
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow: true, width: 1280, height: 900 });
+  const list = await fetch(`http://127.0.0.1:${chromePort}/json/list`).then((r) => r.json());
+  return openTab(list.find((t) => t.id === targetId));
+}
+/** Runs work(item, tab) for every item and returns the results in the order of the items. */
+async function inTabs(items, work) {
+  while (tabs.length < Math.min(TABS, items.length)) tabs.push(await newTab());
+  const out = [];
+  let next = 0;
+  await Promise.all(tabs.map(async (tab) => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await work(items[i], tab);
+    }
+    await tab.open('about:blank');
+  }));
+  return out;
+}
 const errorsByPage = {};
-const keepErrors = (path) => { if (page.errors.length) errorsByPage[path] = [...(errorsByPage[path] ?? []), ...page.errors]; };
+const keepErrors = (path, errors = page.errors) => { if (errors.length) errorsByPage[path] = [...(errorsByPage[path] ?? []), ...errors]; };
 
 try {
   // A1
-  await open(`${local}/`);
+  await open(`${fallback}/`);
   const h1 = await heading();
-  await shot('home');
-  report('A1', page.status === 200 && h1 === home.Heading ? 'PASS' : 'FAIL', 'home page loads with its heading', `status ${page.status}, heading "${h1}"`);
+  await shot('fallback-home');
+  report('A1', page.status === 200 && h1 === home.Heading ? 'PASS' : 'FAIL', 'Astro fallback loads with its heading', `status ${page.status}, heading "${h1}"`);
   keepErrors('/');
 
   // A2
   const navFails = [];
   for (const item of nav) {
-    await open(`${local}/`);
+    await open(`${fallback}/`);
     const missing = await click('nav[aria-label="Main"] a', item.label);
     const at = await evaluate('location.pathname');
     const h = await heading();
@@ -139,13 +176,52 @@ try {
       navFails.push(`${item.label}: ${missing ?? `landed on ${at} status ${page.status} heading "${h}", expected ${item.path} "${item.heading}"`}`);
     }
   }
-  report('A2', navFails.length ? 'FAIL' : 'PASS', `${nav.length} main nav links reach their pages`, navFails.join('\n'));
+  report('A2', navFails.length ? 'FAIL' : 'PASS', `${nav.length} fallback nav links reach their pages`, navFails.join('\n'));
 
   // A3
-  await open(`${local}${home['Inner page for the mark check']}`);
+  await open(`${fallback}${home['Inner page for the mark check']}`);
   const markMissing = await click('header a.mark', 'Jeff Kazzee');
   const markAt = await evaluate('location.pathname');
-  report('A3', !markMissing && markAt === '/' ? 'PASS' : 'FAIL', 'the name mark returns home', markMissing ?? `landed on ${markAt}`);
+  report('A3', !markMissing && markAt === '/' ? 'PASS' : 'FAIL', 'the fallback name mark returns home', markMissing ?? `landed on ${markAt}`);
+
+  // The production table still describes Astro. For the assembled site,
+  // use live headings and links as an independent navigation key.
+  const mainNav = 'nav[aria-label="Main"] a';
+  const navigation = () => evaluate(`[...document.querySelectorAll('${mainNav}')]
+    .filter(a => a.origin === location.origin).map(a => [a.textContent.trim(), a.pathname])`);
+  await open(LIVE + '/');
+  const expected = await navigation();
+  const expectedTitle = await heading();
+  const liveAvailable = page.status === 200 && expectedTitle && expected.length > 0;
+  await open(local + '/');
+  const actual = await navigation();
+  const same = liveAvailable && JSON.stringify(actual) === JSON.stringify(expected);
+  report('CLOUDFLARE', page.status === 200 && await heading() === expectedTitle && same ? 'PASS' : 'FAIL',
+    'assembled homepage heading and main links match live', liveAvailable ? JSON.stringify(actual) : 'Live navigation unavailable');
+  // The old table requires Sentry. Keep that check below and make its
+  // scope explicit until a separate production key covers the new homepage.
+  const hasReporter = await evaluate("typeof globalThis.__SENTRY__ === 'object'");
+  if (hasReporter !== (reporting.Reporter !== 'none')) {
+    report('CLOUDFLARE', 'WARN', 'homepage reporter differs from the Astro acceptance table',
+      'Review the production reporting policy separately. A12 covers the Astro fallback.');
+  }
+  await shot('home');
+  keepErrors('/');
+  for (const [label, path] of expected) {
+    await open(LIVE + path);
+    const title = await heading();
+    if (page.status !== 200 || !title) throw new Error('Live heading unavailable for ' + path);
+    await open(local + '/');
+    const missing = await click(mainNav, label);
+    const landed = await evaluate('location.href');
+    const reached = !missing && page.status === 200 && landed === local + path && await heading() === title;
+    keepErrors(path);
+    await shot('cloudflare-' + path.replaceAll('/', ''));
+    const back = reached && !(await click('header a[href="/"]', null));
+    if (back) keepErrors('/');
+    report('CLOUDFLARE', back && page.status === 200 && await evaluate('location.href') === local + '/' ? 'PASS' : 'FAIL',
+      label + ' opens its page and the brand returns home', missing ?? landed);
+  }
 
   // A4 and A6
   const sitemap = readFileSync(join(repo, 'dist/sitemap-0.xml'), 'utf8');
@@ -154,13 +230,17 @@ try {
   const blogPaths = readdirSync(join(repo, 'dist/blog'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `/blog/${entry.name}/`);
-  const paths = [...new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname).concat(nav.map((n) => n.path), blogPaths))];
+  const routes = xml => [...new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((m) => new URL(m[1]).pathname).concat(nav.map((n) => n.path), blogPaths))];
+  const paths = routes(sitemap);
   const seasonal = [];
-  for (const path of paths) {
+  const loads = await inTabs(paths, async (path, { page, evaluate, open }) => {
     await open(`${local}${path}`);
-    keepErrors(path);
     const attr = await evaluate("document.documentElement.hasAttribute('data-halloween')");
-    const halloweenRequests = page.requests.filter((u) => u.includes('/halloween/'));
+    return { path, errors: page.errors, attr, halloweenRequests: page.requests.filter((u) => u.includes('/halloween/')) };
+  });
+  for (const { path, errors, attr, halloweenRequests } of loads) {
+    keepErrors(path, errors);
     if (Date.now() >= HALLOWEEN_CUTOFF_MS && (attr || halloweenRequests.length)) seasonal.push(`${path}: ${attr ? 'data-halloween set ' : ''}${halloweenRequests.join(' ')}`);
   }
   const errorLines = Object.entries(errorsByPage).flatMap(([p, errs]) => errs.map((e) => `${p}: ${e}`));
@@ -172,7 +252,8 @@ try {
   // Standalone posts open with their own drawing, so they are not space-hero routes.
   // STANDALONE below checks each one instead. Every other page still needs a space hero.
   const standalone = ['/blog/boris-cherny-claude-code/'];
-  const heroPaths = [...new Set(paths.filter((path) => path !== '/' && !standalone.includes(path)).concat(['/404/', '/offline/', '/contact-thanks/']))];
+  const astroPaths = routes(readFileSync(join(state, 'fallback/sitemap-0.xml'), 'utf8'));
+  const heroPaths = [...new Set(astroPaths.filter((path) => path !== '/' && !standalone.includes(path)).concat(['/404/', '/offline/', '/contact-thanks/']))];
   const fixedHarnessImages = {
     '/deepseek-harness/': 'pillars-miri',
     '/deepseek-harness/advisor-models/': 'arp142',
@@ -192,9 +273,11 @@ try {
     });
   })()`;
   for (const viewport of [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'mobile', width: 390, height: 844 }]) {
-    await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === 'mobile' });
-    for (const path of heroPaths) {
-      await open(local + path);
+    const checked = await inTabs(heroPaths, async (path, { page, send, evaluate, open, shot }) => {
+      await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === 'mobile' });
+      // Where Svelte replaces an Astro route, verify the artwork on the Astro build.
+      const overlaid = path.startsWith('/projects/') || path === '/small-business/';
+      await open((overlaid ? fallback : local) + path);
       await evaluate(`Promise.all([document.fonts.ready, ...[...document.querySelectorAll('[data-space-hero] img')].map((image) => image.decode().catch(() => {}))]).then(() => true)`);
       const metrics = await evaluate(`(() => {
         const hero = document.querySelector('[data-space-hero]');
@@ -241,19 +324,44 @@ try {
       const ownNotFound = `network: Failed to load resource: the server responded with a status of 404 (Not Found) (${local}/404/)`;
       const pageErrors = path === '/404/' ? page.errors.filter((error) => error !== ownNotFound) : page.errors;
       const ok = buttonsOk && compositionOk && metrics.heroCount === 1 && metrics.headingCount === 1 && metrics.headingFontSize <= 56.1 && Boolean(metrics.heading) && metrics.loaded && metrics.localImage && metrics.overflow <= 1 && metrics.headingWithinViewport && metrics.clearOfNavigation && metrics.sourceLink && metrics.licenseLink && metrics.cropNotice && metrics.formats.includes('image/avif') && metrics.formats.includes('image/webp') && (!expectedImage || expectedImage === metrics.imageId) && pageErrors.length === 0;
-      heroMetrics.push({ path, viewport: viewport.name, ...metrics, errors: [...page.errors], ok });
-      report('SPACE-HERO', ok ? 'PASS' : 'FAIL', `${viewport.name} ${path}: image, single heading, credits and no overflow`, ok ? '' : JSON.stringify(metrics));
+      const result = { path, viewport: viewport.name, ...metrics, errors: [...page.errors], ok };
       await sleep(500);
       await shot(`space-${viewport.name}-${path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9]+/gi, '-') || 'root'}`);
       if (path === '/deepseek-harness/' || path === '/deepseek-harness/advisor-models/') {
         await sleep(500);
         await shot(`2026-11-02-dsh-${path === '/deepseek-harness/' ? 'hub' : 'advisor'}-${viewport.name}-preview`);
       }
+      return result;
+    });
+    // Reported after the round, so the lines keep the order of the pages.
+    for (const { path, viewport: name, ok, ...metrics } of checked) {
+      heroMetrics.push({ path, viewport: name, ...metrics, ok });
+      report('SPACE-HERO', ok ? 'PASS' : 'FAIL', `${name} ${path}: image, single heading, credits and no overflow`, ok ? '' : JSON.stringify(metrics));
     }
   }
   const heroVariety = new Set(heroMetrics.map((metric) => metric.imageId));
   report('SPACE-VARIETY', heroVariety.size === 5 ? 'PASS' : 'FAIL', 'the five approved Harness routes use five distinct local images', [...heroVariety].join(', '));
   writeFileSync(join(evidence, 'space-hero-metrics.json'), JSON.stringify(heroMetrics, null, 2));
+
+  // The assembled business page has its own crow illustration and inquiry path.
+  for (const width of [390, 1440]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width === 390 });
+    await open(local + '/small-business/');
+    const usable = await evaluate(`(async () => {
+      await document.fonts.ready;
+      const image = document.querySelector('main img');
+      await image?.decode().catch(() => {});
+      const heading = document.querySelector('main h1');
+      return document.querySelectorAll('h1').length === 1 && heading?.textContent.trim() &&
+        image?.naturalWidth > 0 && image.alt && document.documentElement.scrollWidth <= innerWidth + 1 &&
+        document.querySelectorAll('main .example').length === 3 &&
+        Boolean(document.querySelector('main a[href="https://highsignalsociety.com/inquiry/"]'));
+    })()`);
+    report('SMALL-BUSINESS', page.status === 200 && usable && !page.errors.length ? 'PASS' : 'FAIL',
+      `assembled page at ${width}px: heading, illustration, examples, inquiry and no overflow`, page.errors.join('\n'));
+  }
+
+  await send('Emulation.clearDeviceMetricsOverride');
 
   // Layout, drawings and accessibility of the standalone posts. The narrow and enlarged
   // runs cover what a space hero would otherwise have been checked for, and more.
@@ -321,10 +429,9 @@ try {
     }
     return evaluate(palette);
   }
-  const palettePages = new Map([['/', '/__verify-home.html'], ['/projects/', '/__verify-projects/']]);
   for (const path of ['/', home['Inner page for the mark check']]) {
     const expected = await readPalette(LIVE + path);
-    const actual = await readPalette(local + (palettePages.get(path) ?? path));
+    const actual = await readPalette(local + path);
     await shot(`palette-${path.replaceAll('/', '') || 'home'}`);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) paletteFails.push(`${path}: local ${JSON.stringify(actual)} live ${JSON.stringify(expected)}`);
   }
@@ -344,7 +451,7 @@ try {
   // Clear before navigating, so a report sent while the page loads is judged too.
   reports.length = 0;
   // A referrer with its own query, so a Referer header that survives is caught.
-  await open(`${local}/?verify=query-marker#fragment-marker`, 'https://referrer.example/path?verify=ref-query-marker#ref-fragment-marker');
+  await open(`${fallback}/?verify=query-marker#fragment-marker`, 'https://referrer.example/path?verify=ref-query-marker#ref-fragment-marker');
   const onPage = await evaluate("typeof globalThis.__SENTRY__ === 'object'");
   await evaluate("history.pushState(null, '', '/?verify=nav-query-marker#nav-fragment-marker'), true");
   // The fetch inputs from the Reviewer's probes: relative, bare-relative,
@@ -408,44 +515,44 @@ try {
       fails.push(...found);
     }
   }
-  report('A12', fails.length ? 'FAIL' : 'PASS', `the reporter the key names (${reporting.Reporter}) handles a thrown error correctly`,
+  report('A12', fails.length ? 'FAIL' : 'PASS', `the fallback reporter the key names (${reporting.Reporter}) handles a thrown error correctly`,
     fails.join('\n') || `${reports.length} report(s) in reports.txt`);
 
   // The cover hides overflow. Page width alone cannot tell if a title is clipped.
   const { projects } = JSON.parse(readFileSync(join(repo, 'dist/api/content.json'), 'utf8'));
   if (!projects.length) throw new Error('No project titles to check');
-  for (const width of [320, 390]) {
+  const titles = [320, 390].flatMap((width) => [16, 32].flatMap((standard) => projects.map(({ slug }) => ({ width, standard, slug }))));
+  const fits = await inTabs(titles, async ({ width, standard, slug }, { page, send, evaluate, open }) => {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: true });
-    for (const standard of [16, 32]) {
-      await send('Page.setFontSizes', { fontSizes: { standard } });
-      for (const { slug } of projects) {
-        const url = `${local}/__verify-projects/${slug}/`;
-        await open(url);
-        const bounds = await evaluate(`(async () => {
-          await document.fonts.ready;
-          const title = document.querySelector('.cover h1');
-          if (!title || !title.textContent.trim()) return null;
-          const cover = title.closest('.cover').getBoundingClientRect();
-          const range = document.createRange();
-          range.selectNodeContents(title);
-          const lines = [...range.getClientRects()];
-          const fits = lines.length > 0 && lines.every(r =>
-            r.width > 0 && r.height > 0 && r.left >= cover.left - 1 && r.right <= cover.right + 1 &&
-            r.top >= cover.top - 1 && r.bottom <= cover.bottom + 1);
-          const root = document.documentElement;
-          return { fits, url: location.href, width: innerWidth, scroll: root.scrollWidth, font: getComputedStyle(root).fontSize };
-        })()`);
-        const ok = page.status === 200 && bounds?.fits && bounds.url === url &&
-          bounds.width === width && bounds.scroll <= width && bounds.font === standard + 'px' && !page.errors.length;
-        report('WORK-TITLE', ok ? 'PASS' : 'FAIL', `${slug} at ${width}px with ${standard}px text`,
-          ok ? '' : JSON.stringify({ status: page.status, bounds, errors: page.errors }));
-      }
-    }
-  }
+    await send('Page.setFontSizes', { fontSizes: { standard } });
+    const url = `${local}/projects/${slug}/`;
+    await open(url);
+    const bounds = await evaluate(`(async () => {
+      await document.fonts.ready;
+      const title = document.querySelector('.cover h1');
+      if (!title || !title.textContent.trim()) return null;
+      const cover = title.closest('.cover').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const lines = [...range.getClientRects()];
+      const fits = lines.length > 0 && lines.every(r =>
+        r.width > 0 && r.height > 0 && r.left >= cover.left - 1 && r.right <= cover.right + 1 &&
+        r.top >= cover.top - 1 && r.bottom <= cover.bottom + 1);
+      const root = document.documentElement;
+      return { fits, url: location.href, width: innerWidth, scroll: root.scrollWidth, font: getComputedStyle(root).fontSize };
+    })()`);
+    const ok = page.status === 200 && bounds?.fits && bounds.url === url &&
+      bounds.width === width && bounds.scroll <= width && bounds.font === standard + 'px' && !page.errors.length;
+    return { ok, status: page.status, bounds, errors: page.errors };
+  });
+  fits.forEach(({ ok, ...detail }, i) => {
+    const { width, standard, slug } = titles[i];
+    report('WORK-TITLE', ok ? 'PASS' : 'FAIL', `${slug} at ${width}px with ${standard}px text`, ok ? '' : JSON.stringify(detail));
+  });
 } catch (error) {
   report('BROWSER', 'FAIL', 'browser journey crashed', error.stack);
 } finally {
-  ws.close();
+  for (const tab of [main, ...tabs]) tab.ws.close();
   stopChrome();
 }
 

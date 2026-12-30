@@ -2,7 +2,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 
 import { SITE, availability, documents } from '../data/agent-surface.mjs';
-import { studio, workDescription } from '../data/work';
+import { business, clients, studio, workDescription } from '../data/work';
 import { toMarkdown as borisGuide } from '../features/boris-cherny-claude-code/markdown.mjs';
 import { getPublishedGuides } from '../lib/content-index';
 import { guideMetadata, HARNESS_DESCRIPTION, HARNESS_INTRODUCTION, HARNESS_GUIDANCE, HARNESS_LIMITS, HARNESS_NOTES, HARNESS_TOOLS, HARNESS_FUTURE } from '../lib/guide-policy.mjs';
@@ -34,17 +34,17 @@ const standalone: Record<string, () => string> = { 'boris-cherny-claude-code': b
 const link = (label: string, href: string) => `[${label}](${href})`;
 
 function homeMarkdown(featured: { title: string; slug: string; description: string }[]): string {
-  return `# I build tools for working with AI.
+  return `# Jeff Kazzee, web developer
 
-I'm a self-taught developer who builds with AI coding agents. My projects include
-[Vivary](${SITE}/projects/vivary/), a desktop workspace for agents, and
-[Context Engine](${SITE}/projects/context-engine/), an experimental tool for changing the context
-an agent receives. Context Engine is a Linux-only pre-release, with a
-[browser demo](${SITE}/context-engine/). I'm looking for developer roles.
+I build websites for small businesses and tools for working with AI. I’m looking for web development work.
+
+[Websites and AI for small businesses](${SITE}/small-business/) · [High Signal Society](https://highsignalsociety.com/)
 
 ## Selected work
 
 ${featured.map((p) => `- ${link(p.title, `${SITE}/projects/${p.slug}/`)}: ${p.description}`).join('\n')}
+
+I volunteer with Free For Charity, helping nonprofits build and improve their websites. If you want to put your AI and development skills to work on something useful, [come join us](https://freeforcharity.org/volunteer/).
 
 ## For agents
 
@@ -208,7 +208,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
       path: 'index',
       title: 'Jeff Kazzee',
       description:
-        'Jeff Kazzee builds tools with AI coding agents. See Vivary, experimental Context Engine work and other projects. Open to developer roles.',
+        'Jeff Kazzee builds websites for service businesses, Lala and PS5 Agent Remote.',
       canonical: `${SITE}/`,
       body: homeMarkdown(featured),
     },
@@ -225,6 +225,16 @@ export const getStaticPaths: GetStaticPaths = async () => {
       description: "Edit an agent's Working Context in the browser and see what the next request contains.",
       canonical: `${SITE}/context-engine/`,
       body: contextEngineMarkdown(),
+    },
+    {
+      path: 'small-business',
+      title: business.title,
+      description: business.intro,
+      canonical: `${SITE}/small-business/`,
+      body: [`# ${business.title}`, business.intro,
+        ...business.examples.map(([question, answer]) => `## ${question}\n\n${answer}`),
+        business.contact, link('Contact High Signal Society', studio.inquiry),
+        link('One-to-one AI coaching', SITE + '/work-with-me/')].join('\n\n'),
     },
     {
       path: 'work-with-me',
@@ -245,6 +255,14 @@ ${studio.intro}
 ${studio.example}
 
 ${link(studio.action, studio.inquiry)}
+
+[Websites and AI for small businesses](${SITE}/small-business/)
+
+## Client work
+
+${link(clients.toolkit.label, clients.toolkit.url)} · ${link(clients.code.label, clients.code.url)}
+
+Our studio also built a ${link(clients.catalog.label, clients.catalog.url)}. ${clients.update}
 
 ## Independent work
 

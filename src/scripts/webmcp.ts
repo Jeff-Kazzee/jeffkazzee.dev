@@ -51,7 +51,7 @@ const tools: ToolDescriptor[] = [
   {
     name: 'list_projects',
     description:
-      'List the projects published on this site with status and links. Optionally filter by tag.',
+      'List non-archived projects with status and links. Filter by tag. For earlier work, use read_page with /projects/.',
     inputSchema: {
       type: 'object',
       properties: { tag: { type: 'string', description: 'Only projects carrying this tag.' } },

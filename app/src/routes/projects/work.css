@@ -113,7 +113,7 @@
 }
 .work .shelf {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--gutter);
 }
 .work .panel,
@@ -458,4 +458,20 @@
 	.work .earlier .arrow {
 		grid-column: 2;
 	}
+}
+
+.clients p {
+	margin: 0.8rem 0;
+	max-width: 65ch;
+	line-height: 1.6;
+}
+.clients a {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.clients a + a {
+	margin-left: 1em;
+}
+.clients .arrow {
+	vertical-align: middle;
 }

@@ -1,7 +1,8 @@
 # Navigation
 
-A visitor moves between the home page, Projects, Writing, For agents and Work
-with me from the header on every page, and returns home through the name mark.
+On the assembled site, check the heading and internal main links against live.
+Click each link, confirm its destination and heading, and click the brand to
+return home. The production acceptance table separately covers Astro navigation.
 
 ## Sub-features
 
@@ -21,8 +22,8 @@ Preconditions:
 
 - Doctor passes.
 
-- **Main nav.** From `/`, click each `nav[aria-label="Main"] a` by its text. The pathname and the first `h1` match the Main navigation table in `acceptance.md`, and the document status is 200. Screens: `nav-<page>.png`.
-- **Name mark.** From `/projects/`, click `header a.mark` with the text "Jeff Kazzee". The pathname is `/`.
+- **Fallback main nav.** From `/`, click each `nav[aria-label="Main"] a` by its text. The pathname and the first `h1` match the Main navigation table in `acceptance.md`, and the document status is 200. Screens: `nav-<page>.png`.
+- **Fallback name mark.** From `/projects/`, click `header a.mark` with the text "Jeff Kazzee". The pathname is `/`.
 - **Clean load.** Visit every `<loc>` in `dist/sitemap-0.xml` plus the nav pages. No `Runtime.exceptionThrown`, no `console.error`, no error-level log entry.
 
 ## Gotchas

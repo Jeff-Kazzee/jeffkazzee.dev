@@ -12,6 +12,7 @@
 	<link rel="canonical" href={data.site + project.path} />
 	<link rel="alternate" type="text/markdown" href={data.site + project.path.slice(0, -1) + '.md'} />
 	<meta name="theme-color" content="#08131d" />
+	<meta property="og:url" content={data.site + project.path} />
 	<meta property="og:title" content={project.title} />
 	<meta property="og:description" content={project.description} />
 </svelte:head>
@@ -32,7 +33,11 @@
 						Try the demo {@render arrow()}
 					</a>{/if}
 				{#if project.releaseUrl}<a class="button" href={project.releaseUrl}>
-						{project.releaseUrl.endsWith('.zip') ? 'Windows x64 ZIP' : 'Windows beta'}
+						{project.releaseUrl.endsWith('.zip')
+							? 'Windows x64 ZIP'
+							: project.slug === 'lala'
+								? 'Prerelease 0.1.1'
+								: 'Windows beta'}
 						{@render arrow(true)}
 					</a>{/if}
 				{#if project.liveUrl}<a class="button" href={project.liveUrl}>

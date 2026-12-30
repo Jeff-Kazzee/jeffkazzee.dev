@@ -5,8 +5,8 @@ tags: [games, agents, web]
 stack: [TypeScript, React, Vite, Tailwind]
 liveUrl: https://www.llmarcade.fun/
 date: 2026-08-25
-shelf: side
-featured: true
+featured: false
+archived: true
 order: 7
 status: alpha
 verified: 2026-12-12

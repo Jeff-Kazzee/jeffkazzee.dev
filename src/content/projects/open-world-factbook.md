@@ -6,10 +6,10 @@ stack: [TypeScript]
 repoUrl: https://github.com/Jeff-Kazzee/open-world-factbook
 liveUrl: https://worldfactbook.xyz
 date: 2026-03-15
-featured: true
+featured: false
+archived: true
 status: shipped
 order: 6
-shelf: tools
 verified: 2026-12-12
 ---
 Each profile pairs a map and flag with information about the people, geography and economy.

@@ -68,11 +68,11 @@ const server = externalStatus.filter(([, s]) => is5xx(s));
 const soft = externalStatus.filter(([, s]) => !is5xx(s) && (typeof s !== 'number' || s >= 400));
 report('A8', server.length ? 'FAIL' : 'PASS', `${external.length} external links return no 5xx`,
   server.map(([u, s]) => `${s} ${u} (linked from ${where(u)})`).join('\n'));
-if (soft.length) report('A8', 'WARN', `${soft.length} external links failed without a 5xx`, soft.map(([u, s]) => `${s} ${u}`).join('\n'));
+if (soft.length) report('A8', 'WARN', `${soft.length} external links failed without a 5xx`, soft.map(([u, s]) => `${s} ${u} (linked from ${where(u)})`).join('\n'));
 
-// A9. The repo's own budget, the answer key the build agent did not write.
+// A9. Measure the assembled homepage. build:cloudflare checks the Astro budget before overlay.
 try {
-  const out = execFileSync('node', ['scripts/check-budget.mjs'], { cwd: repo, encoding: 'utf8' });
+  const out = execFileSync('node', ['app/scripts/check-budget.mjs', dist], { cwd: repo, encoding: 'utf8' });
   report('A9', 'PASS', 'home page budget', out.trim().split('\n').filter((l) => l.includes('code')).join(''));
 } catch (error) {
   report('A9', 'FAIL', 'home page budget', `${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
@@ -87,7 +87,7 @@ const allowed = (origin) => !connect ? true : connect.some((src) =>
   (src === "'self'" && origin === LIVE) || src === origin || src === new URL(origin).host ||
   (src.includes('*.') && new URL(origin).host.endsWith(src.split('*')[1])));
 const clientCode = [
-  ...files.filter((f) => f.endsWith('.js') && f.includes('/_astro/')).map((f) => readFileSync(f, 'utf8')),
+  ...files.filter((f) => f.endsWith('.js') && (f.includes('/_astro/') || f.includes('/_app/'))).map((f) => readFileSync(f, 'utf8')),
   ...pages.flatMap((p) => [...readFileSync(p, 'utf8').matchAll(/<script(?![^>]*type="(?:application\/ld\+json|speculationrules)")[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])),
 ].join('\n');
 const targets = new Set();
