@@ -17,14 +17,22 @@ test('the Worker ships the prerendered Svelte homepage with no client router', a
   assert.match(home, /\/home\/listen-250\.avif/);
   const email = availability.contact.find(item => item.label === 'Email').href;
   assert.equal(home.split('href="' + email + '"').length - 1, 2);
-  for (const href of ['/projects/', '/wiki/', '/projects/context-engine/', '/projects/vivary/', '/projects/othernet/', '/work-with-me/']) {
+  for (const href of ['/projects/', '/wiki/', '/projects/lala/', '/projects/ps5-agent-remote/', '/small-business/', '/work-with-me/']) {
     assert.ok(home.includes('href="' + href + '"'), href);
     await stat(new URL('.' + href + 'index.html', root));
   }
-  assert.ok(home.includes('href="/context-engine/#demo"'));
+  assert.doesNotMatch(home, /context-engine|othernet|vivary/i);
+  for (const slug of ['context-engine', 'othernet', 'vivary']) {
+    assert.ok((await pageAt('/projects/')).split('id="earlier"')[1].includes('/projects/' + slug + '/'));
+    await stat(new URL('projects/' + slug + '/index.html', root));
+  }
   assert.match(await readFile(new URL('context-engine/index.html', root), 'utf8'), /id="demo"/);
   assert.match(home, /href="https:\/\/highsignalsociety\.com\/"/);
-  assert.match(home, /href="https:\/\/jeffkazzee\.substack\.com\/p\//);
+  for (const url of ['https://freeforcharity.org/volunteer/', 'https://justlalaapp.xyz/',
+    'https://github.com/kazzee-labs/lala', 'https://github.com/kazzee-labs/lala/releases/tag/v0.1.1',
+    'https://github.com/Jeff-Kazzee/ps5-agent-remote', 'https://github.com/Jeff-Kazzee/ps5-agent-remote/releases/tag/v0.3.1']) {
+    assert.ok(home.includes('href="' + url + '"'), url);
+  }
 });
 
 test('CSS, fonts, and all responsive illustrations are packaged with the site', async () => {
@@ -131,18 +139,21 @@ test('notes have guide links, a next note, automatic backlinks and discoverable 
 test('Work opens with the same studio, example and single inquiry in HTML and Markdown', async () => {
   const html = await pageAt('/projects/');
   const markdown = await readFile(new URL('projects.md', root), 'utf8');
-  const [lead, independent] = html.split('<main')[1].split('</section>');
+  const [lead, clients, independent] = html.split('<main')[1].split('</section>');
   const inquiry = 'https://highsignalsociety.com/inquiry/';
   assert.match(lead, /<h1[^>]*>High Signal Society<\/h1>/);
   const paragraphs = [...lead.matchAll(/<p\b[^>]*>([^<]+)<\/p>/g)].map(m => m[1]);
   assert.equal(paragraphs.length, 2);
-  assert.match(paragraphs[0], /web design and development studio for specialist firms/);
-  assert.match(paragraphs[1], /six sections.*nonprofit.*safety toolkit.*own pages.*old link working/);
-  assert.deepEqual([...lead.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [inquiry]);
+  assert.match(paragraphs[0], /co-founded High Signal Society.*local service businesses/);
+  assert.match(paragraphs[1], /Healthy Community Lifespaces.*screen-reader labels.*six pages.*old link working/);
+  assert.deepEqual([...lead.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [inquiry, '/small-business/']);
   assert.ok(lead.includes('href="' + inquiry + '">Tell us about your project'));
   assert.ok(markdown.includes([
-    '# High Signal Society', ...paragraphs, '[Tell us about your project](' + inquiry + ')', '## Independent work'
+    '# High Signal Society', ...paragraphs, '[Tell us about your project](' + inquiry + ')', '[Websites and AI for small businesses](https://jeffkazzee.dev/small-business/)'
   ].join('\n\n')));
+  assert.match(clients, /hclwellness.*pull\/168.*SNF Printing/s);
+  for (const [, href] of clients.matchAll(/href="([^"]+)"/g)) assert.ok(markdown.includes(href), href);
+  assert.ok(markdown.includes('## Independent work'));
   assert.match(independent, /<h2[^>]*>Independent work<\/h2>/);
   for (const path of ['/wiki/writing/', '/wiki/notes/']) {
     assert.ok(independent.includes('href="' + path + '"'));
@@ -246,7 +257,7 @@ test('all project URLs use matching Svelte, Markdown, sitemap and API content', 
   assert.equal(othernet.liveUrl, 'https://othernet.jeffkazzee.dev/');
   assert.equal(othernet.releaseUrl, 'https://github.com/Jeff-Kazzee/othernet/releases/latest/download/Othernet-Windows-x64.zip');
   for (const url of [othernet.liveUrl, othernet.releaseUrl]) {
-    assert.ok(home.includes('href="' + url + '"'), url);
+    assert.ok((await pageAt('/projects/othernet/')).includes('href="' + url + '"'), url);
   }
   const detail = await pageAt('/projects/othernet/');
   assert.match(detail, /Windows x64 ZIP/);
@@ -255,4 +266,13 @@ test('all project URLs use matching Svelte, Markdown, sitemap and API content', 
   assert.equal(vivary.status, 'beta');
   assert.match(vivary.releaseUrl, /^https:\/\/github.com\/vivary-dev\/vivary\/releases\//);
   assert.ok((await pageAt('/projects/context-engine/')).includes('href="/context-engine/#demo"'));
+});
+
+test('small business examples lead to the studio and keep coaching separate', async () => {
+  const page = await pageAt('/small-business/');
+  const twin = await readFile(new URL('small-business.md', root), 'utf8');
+  for (const text of ['my town?', 'same reply.', 'follow up?', 'https://highsignalsociety.com/inquiry/', '/work-with-me/']) {
+    assert.ok(page.includes(text) && twin.includes(text), text);
+  }
+  assert.ok((await readFile(new URL('sitemap-0.xml', root), 'utf8')).includes('<loc>https://jeffkazzee.dev/small-business/</loc>'));
 });

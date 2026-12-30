@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="#0c1724">
+  <title>Two branches of work come together in one desktop window</title>
+  <defs>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.5"/>
+    </pattern>
+  </defs>
+  <ellipse fill="url(#dots)" cx="240" cy="254" rx="191" ry="23"/>
+  <g stroke="#0c1724" stroke-width="7" stroke-linejoin="round">
+    <rect x="72" y="46" width="350" height="208" rx="9"/>
+    <rect x="60" y="34" width="350" height="208" rx="9" fill="#faf9f0"/>
+    <path d="M60 70H410M81 52h7m10 0h7m10 0h7M123 152h42q30 0 30-30t30-30h40q30 0 30 30t30 30h35M165 152q30 0 30 30t30 30h40q30 0 30-30t30-30" fill="none"/>
+    <g fill="#ff4d31"><circle cx="117" cy="152" r="16"/><circle cx="241" cy="92" r="15"/><circle cx="241" cy="212" r="15"/><circle cx="357" cy="152" r="16"/></g>
+  </g>
+</svg>

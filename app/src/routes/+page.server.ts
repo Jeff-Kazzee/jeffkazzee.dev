@@ -1,8 +1,14 @@
 import { projects } from '#lib/server/projects.js';
+import { homepageSlugs, requireHomepageProject } from '../../../src/lib/homepage-projects';
 
 export function load() {
-	const project = projects.find((entry) => entry.slug === 'othernet');
-	if (!project?.liveUrl || !project.releaseUrl) throw new Error('Missing Othernet project links');
-	const { description, path, liveUrl, releaseUrl } = project;
-	return { othernet: { description, path, liveUrl, releaseUrl } };
+	const products = homepageSlugs.map((slug) => {
+		const project = requireHomepageProject(
+			slug,
+			projects.find((entry) => entry.slug === slug)
+		);
+		const { title, path, liveUrl, releaseUrl, repoUrl } = project;
+		return { title, path, liveUrl, releaseUrl, repoUrl, slug };
+	});
+	return { products };
 }

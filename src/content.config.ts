@@ -37,11 +37,11 @@ const projects = defineCollection({
       verified: z.coerce.date().optional(),
     })
     .superRefine((project, ctx) => {
-      if (project.shelf && !project.archived && !project.verified) {
+      if ((project.featured || project.shelf) && !project.archived && !project.verified) {
         ctx.addIssue({
           code: 'custom',
           message:
-            'Listed on the home page but never verified. Run `npm run verify:projects -- --write`, or remove the shelf.',
+            'Listed on the home page but never verified. Run `npm run verify:projects -- --write` or remove the homepage listing.',
           path: ['verified'],
         });
       }

@@ -9,6 +9,8 @@ type Frontmatter = {
 	status?: string;
 	order?: number;
 	archived?: boolean;
+	featured?: boolean;
+	verified?: string;
 	stack?: string[];
 	liveUrl?: string;
 	repoUrl?: string;

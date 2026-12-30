@@ -155,14 +155,20 @@ export async function answerQuestion(question, origin, read) {
     return renderWriting(content);
   }
 
+  const portfolio = bullet([
+    renderProjects(content.projects),
+    'Earlier work:',
+    ...content.projects.filter((project) => project.archived).map((project) => `- ${project.title}: ${project.url}`),
+  ]);
+
   if (asks('project', 'shipped', 'built', 'repo', 'portfolio', 'game', 'arcade', 'open source')) {
-    return renderProjects(content.projects);
+    return portfolio;
   }
 
   return bullet([
     'I answer questions about the projects, the writing, and availability.',
     '',
-    renderProjects(content.projects),
+    portfolio,
     '',
     'Full index: https://jeffkazzee.dev/llms-full.txt',
   ]);

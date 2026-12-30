@@ -5,7 +5,8 @@ tags: [agents, context, experimental]
 stack: [TypeScript, Claude Code, Codex]
 repoUrl: https://github.com/Jeff-Kazzee/context-engine-claude
 date: 2026-10-18
-featured: true
+featured: false
+archived: true
 status: alpha
 order: 0
 verified: 2026-12-12

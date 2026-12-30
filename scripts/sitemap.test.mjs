@@ -65,3 +65,38 @@ test('future mirrors follow rendered canonicals without a pathname list', () => 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('standalone Work and Markdown include the same client links', () => {
+  const html = readFileSync('dist/projects/index.html', 'utf8');
+  const md = readFileSync('dist/projects.md', 'utf8');
+  for (const url of ['https://hclwellness.org/#toolkit-sections',
+    'https://github.com/FreeForCharity/FFC-EX-hclwellness.org/pull/168',
+    'https://hb.snfforms.com/forms']) {
+    assert.ok(html.includes('href="' + url + '"') && md.includes('(' + url + ')'), url);
+  }
+});
+
+test('coaching shows verified examples even after they move to Earlier work', () => {
+  const html = readFileSync('dist/work-with-me/index.html', 'utf8');
+  for (const slug of ['othernet', 'open-world-factbook']) {
+    assert.ok(html.includes('href="/projects/' + slug + '/"'), slug);
+  }
+});
+
+test('both homepage builds publish project screenshots, notes and release destinations', () => {
+  const html = readFileSync('dist/index.html', 'utf8');
+  const { projects } = JSON.parse(readFileSync('dist/api/content.json', 'utf8'));
+  const images = [...html.matchAll(/(?:src|srcset)="(\/[^" ]+\.avif)"/g)].map(([, path]) => path);
+  for (const [slug, shot] of [['lala', 'lala'], ['ps5-agent-remote', 'ps5']]) {
+    const project = projects.find((p) => p.slug === slug);
+    for (const url of [`/projects/${slug}/`, project.repoUrl, project.releaseUrl, project.liveUrl].filter(Boolean)) {
+      assert.ok(html.includes(`href="${url}"`), url);
+    }
+    for (const width of [540, 960]) {
+      const path = images.find((url) => url.includes(`/${shot}-${width}.`));
+      assert.ok(path, `${slug} screenshot at ${width}px`);
+      assert.deepEqual(readFileSync(join('dist', path)), readFileSync(`app/static/home/${shot}-${width}.avif`));
+      if (width === 960) assert.ok(html.includes(`href="${path}"`), 'enlarge ' + slug);
+    }
+  }
+});

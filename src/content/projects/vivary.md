@@ -6,11 +6,10 @@ stack: [TypeScript, React, Electron, Node.js]
 repoUrl: https://github.com/vivary-dev/vivary
 releaseUrl: https://github.com/vivary-dev/vivary/releases/tag/v0.1.0-beta.1
 date: 2026-06-15
-featured: true
+featured: false
+archived: true
 status: beta
 order: 1
-archived: false
-shelf: tools
 verified: 2026-12-12
 ---
 In Vivary, I can ask an agent to change a file and open that file beside the conversation. The [desktop walkthrough](https://www.vivaryagent.xyz/) shows a packing list going from a request in chat to a file in the project folder.

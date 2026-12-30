@@ -73,13 +73,10 @@ const pricing = [
   },
 ];
 
-// Derived from the project collection, never hand-listed. Two entries here
-// were dead links for months because nothing checked them. Anything shown
-// carries a `verified` date from `npm run verify:projects`.
-const shipped = (await getCollection('projects'))
-  .filter((p) => p.data.status === 'shipped' && !p.data.archived && p.data.liveUrl)
-  .sort((a, b) => a.data.order - b.data.order)
-  .map((p) => ({ name: p.data.title, href: p.data.liveUrl as string }));
+// Link to the project notes, including verified examples now in Earlier work.
+const examples = (await getCollection('projects'))
+  .filter(({ data }) => data.status === 'shipped' && data.verified)
+  .sort((a, b) => a.data.order - b.data.order);
 
 const faqs = [
   {
@@ -162,25 +159,20 @@ const faqs = [
     </ul>
   </section>
 
-  <section class="wrap">
-    <SectionHeading
-      title="What I've built with these tools"
-      note="See the projects below for examples of my work."
-    />
-    <p class="proof-lede">
-      I build software with AI coding agents. These project links show examples from my portfolio.
-    </p>
-    <div class="proof-grid">
-      {shipped.map((p) => (
-        <a class="surface proof-card" href={p.href} target="_blank" rel="noopener">
-          <span class="dot live" aria-hidden="true"></span>
-          <span class="proof-name">{p.name}</span>
-          <span class="proof-arrow" aria-hidden="true">&rarr;</span>
-        </a>
-      ))}
-    </div>
-    <p class="proof-more"><a href="/projects/">More on the projects page.</a></p>
-  </section>
+  {examples.length > 0 && (
+    <section class="wrap">
+      <SectionHeading title="What I've built with these tools" />
+      <div class="proof-grid">
+        {examples.map(({ id, data }) => (
+          <a class="surface proof-card" href={`/projects/${id}/`}>
+            <span class="proof-name">{data.title}</span>
+            <span class="proof-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        ))}
+      </div>
+      <p class="proof-more"><a href="/projects/">More on the projects page.</a></p>
+    </section>
+  )}
 
   <section class="wrap" id="pricing">
     <SectionHeading
@@ -347,11 +339,6 @@ const faqs = [
     font-size: 0.95rem;
     color: var(--ink-soft);
     line-height: 1.65;
-  }
-
-  .proof-lede {
-    color: var(--ink-soft);
-    max-width: 48ch;
   }
 
   .proof-grid {

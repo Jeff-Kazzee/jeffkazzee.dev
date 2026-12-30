@@ -180,7 +180,7 @@ export const tools = [
     name: 'list_projects',
     title: 'List projects',
     description:
-      'List the projects on this site with status, stack, and links, including LLM Arcade. Optionally filter by tag or status.',
+      'List non-archived projects with status, stack, and links. Filter by tag or status. For earlier work, use read_page with /projects/.',
     inputSchema: {
       type: 'object',
       properties: {

@@ -46,6 +46,14 @@ jobs:
           path: node_modules/.astro/assets
           key: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
           restore-keys: astro-images-${{ hashFiles('package-lock.json', '.github/ci-pnpm-lock.yaml') }}-
+      - name: Verify featured project links
+        # Check the actual stamps without changing the tree tested below.
+        run: |
+          node --test scripts/project-request.test.mjs
+          scratch="$(mktemp -d)"
+          git archive HEAD package.json scripts/verify-projects.mjs scripts/lib/frontmatter.mjs scripts/lib/project-request.mjs src/content/projects | tar -x -C "$scratch"
+          cd "$scratch"
+          npm run verify:projects -- --featured-only --write
       - run: pnpm run agent-surface
       - run: pnpm run build
       - run: pnpm run verify
@@ -62,6 +70,12 @@ jobs:
       - name: Clean up website verification processes
         if: always()
         run: .claude/skills/verify/scripts/cleanup.sh
+      - name: Confirm tested commit before upload
+        if: always()
+        run: |
+          tested="$(cat verify-evidence/tested-sha.txt)"
+          test "$tested" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          echo "::notice title=Tested commit::$tested"
       - name: Upload verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

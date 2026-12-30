@@ -13,3 +13,26 @@ test('project Markdown uses the Astro defaults for omitted fields', () => {
 	assert.equal(project.archived, false);
 	assert.equal(project.order, 99);
 });
+
+test('a featured project needs a verification date even without a shelf', async () => {
+	const { requireHomepageProject } = await import('../../src/lib/homepage-projects.ts');
+	const project = {
+		featured: true,
+		repoUrl: 'https://example.org/repo',
+		releaseUrl: 'https://example.org/release'
+	};
+	for (const verified of [undefined, '2026-02-30', 'invalid', new Date(NaN)]) {
+		assert.throws(
+			() => requireHomepageProject('ps5-agent-remote', { ...project, verified }),
+			/verification date/
+		);
+	}
+	for (const verified of ['2026-12-30', new Date('2026-12-30')]) {
+		assert.doesNotThrow(() => requireHomepageProject('ps5-agent-remote', { ...project, verified }));
+		assert.throws(() => requireHomepageProject('lala', { ...project, verified }), /links/);
+		assert.throws(
+			() => requireHomepageProject('ps5-agent-remote', { ...project, verified, archived: true }),
+			/active/
+		);
+	}
+});

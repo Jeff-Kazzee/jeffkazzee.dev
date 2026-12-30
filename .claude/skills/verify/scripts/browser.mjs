@@ -192,12 +192,12 @@ try {
   await open(LIVE + '/');
   const expected = await navigation();
   const expectedTitle = await heading();
-  if (page.status !== 200 || !expectedTitle || !expected.length) throw new Error('Live navigation unavailable');
+  const liveAvailable = page.status === 200 && expectedTitle && expected.length > 0;
   await open(local + '/');
   const actual = await navigation();
-  const same = JSON.stringify(actual) === JSON.stringify(expected);
+  const same = liveAvailable && JSON.stringify(actual) === JSON.stringify(expected);
   report('CLOUDFLARE', page.status === 200 && await heading() === expectedTitle && same ? 'PASS' : 'FAIL',
-    'assembled homepage heading and main links match live', JSON.stringify(actual));
+    'assembled homepage heading and main links match live', liveAvailable ? JSON.stringify(actual) : 'Live navigation unavailable');
   // The old table requires Sentry. Keep that check below and make its
   // scope explicit until a separate production key covers the new homepage.
   const hasReporter = await evaluate("typeof globalThis.__SENTRY__ === 'object'");
@@ -275,8 +275,9 @@ try {
   for (const viewport of [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'mobile', width: 390, height: 844 }]) {
     const checked = await inTabs(heroPaths, async (path, { page, send, evaluate, open, shot }) => {
       await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === 'mobile' });
-      // Project pages only have space artwork in standalone Astro.
-      await open((path.startsWith('/projects/') ? fallback : local) + path);
+      // Where Svelte replaces an Astro route, verify the artwork on the Astro build.
+      const overlaid = path.startsWith('/projects/') || path === '/small-business/';
+      await open((overlaid ? fallback : local) + path);
       await evaluate(`Promise.all([document.fonts.ready, ...[...document.querySelectorAll('[data-space-hero] img')].map((image) => image.decode().catch(() => {}))]).then(() => true)`);
       const metrics = await evaluate(`(() => {
         const hero = document.querySelector('[data-space-hero]');
@@ -341,6 +342,26 @@ try {
   const heroVariety = new Set(heroMetrics.map((metric) => metric.imageId));
   report('SPACE-VARIETY', heroVariety.size === 5 ? 'PASS' : 'FAIL', 'the five approved Harness routes use five distinct local images', [...heroVariety].join(', '));
   writeFileSync(join(evidence, 'space-hero-metrics.json'), JSON.stringify(heroMetrics, null, 2));
+
+  // The assembled business page has its own crow illustration and inquiry path.
+  for (const width of [390, 1440]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width === 390 });
+    await open(local + '/small-business/');
+    const usable = await evaluate(`(async () => {
+      await document.fonts.ready;
+      const image = document.querySelector('main img');
+      await image?.decode().catch(() => {});
+      const heading = document.querySelector('main h1');
+      return document.querySelectorAll('h1').length === 1 && heading?.textContent.trim() &&
+        image?.naturalWidth > 0 && image.alt && document.documentElement.scrollWidth <= innerWidth + 1 &&
+        document.querySelectorAll('main .example').length === 3 &&
+        Boolean(document.querySelector('main a[href="https://highsignalsociety.com/inquiry/"]'));
+    })()`);
+    report('SMALL-BUSINESS', page.status === 200 && usable && !page.errors.length ? 'PASS' : 'FAIL',
+      `assembled page at ${width}px: heading, illustration, examples, inquiry and no overflow`, page.errors.join('\n'));
+  }
+
+  await send('Emulation.clearDeviceMetricsOverride');
 
   // Layout, drawings and accessibility of the standalone posts. The narrow and enlarged
   // runs cover what a space hero would otherwise have been checked for, and more.
