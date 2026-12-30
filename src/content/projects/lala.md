@@ -9,6 +9,7 @@ date: 2026-12-26
 featured: true
 status: alpha
 order: 1
+verified: 2026-12-30
 ---
 I wanted to see what each agent was doing without piecing the story together from a handful of terminals.
 

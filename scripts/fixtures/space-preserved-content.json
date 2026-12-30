@@ -18,11 +18,11 @@
   "src/content/projects/llm-arcade.md": "c19bf969e7a6f99d3ceb903f3fdec17e2a999c17d75634223bb0b31b199112d3",
   "src/content/projects/neon-noir-detective-agency.md": "5e64953a418f222898bad66dccc1d37703fd60cd116fa14728fc2d32ce91f33a",
   "src/content/projects/open-world-factbook.md": "38785c1036a60b860987dd18b81ef1506d302026b999db13d6e7288750b30946",
-  "src/content/projects/ps5-agent-remote.md": "df13a093de78d9d86b55a80e0b2cb4249ab2d5442c4e4251c02a2f766481e4a7",
+  "src/content/projects/ps5-agent-remote.md": "07ed9cbfb8350dcabf64127a7c8bd0f5dcaa0edd9057af13ed2254f1f210be37",
   "src/content/projects/puckwork.md": "bc4d2a60f7513f161b03286bde51b8c2bef3985e8cd6dac54f80ccfa386cc979",
   "src/content/projects/sdlc-skills.md": "383cdc90aec02e868d8d0a278036f3fcbeacb8f3c8bbebf7fe28973256d076eb",
   "src/content/projects/vivary.md": "8e418bad390aab88f845215533892705f9296a736d5d21bd28340c1cc4f93d71",
-  "src/pages/index.astro": "98519435cf150e17f8592c9c40f144818cbb7ef0843851b1e98df903d5b60e52",
+  "src/pages/index.astro": "aa69d4339f958ea37fd041940cdab347037cada834ab120c2972285e89b443fa",
   "src/styles/global.css": "205b7b5f7e3371e167f19dd55faf5a517e1f9dd85dbb4a606785445d0bfd9434",
   "vercel.json": "34214484f1c2b7a97c4929edaa57b384a37e0122b3f167f1f8f66a430347365f"
 }

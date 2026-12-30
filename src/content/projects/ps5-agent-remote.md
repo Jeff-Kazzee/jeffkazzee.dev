@@ -9,7 +9,7 @@ featured: true
 status: beta
 releaseUrl: https://github.com/Jeff-Kazzee/ps5-agent-remote/releases/tag/v0.3.1
 order: 2
-verified: 2026-12-12
+verified: 2026-12-30
 ---
 I built this for people who find a mouse easier to use than a controller. It connects a Windows PC to a real PS5 over Remote Play. A browser shows the console screen and lets you use the sticks and buttons with one mouse.
 

@@ -7,14 +7,13 @@ import FormattedDate from '../components/FormattedDate.astro';
 import cosmicCliffs from '../assets/cosmic-cliffs.jpg';
 import Status from '../components/Status.astro';
 import { SITE } from '../data/agent-surface.mjs';
-
+import { homepageSlugs, requireHomepageProject } from '../lib/homepage-projects';
 
 const projects = await getCollection('projects');
-const bySlug = new Map(projects.map((p) => [p.id, p]));
-
-const remote = bySlug.get('ps5-agent-remote');
-const lala = bySlug.get('lala');
-if (!remote?.data.releaseUrl || !lala?.data.repoUrl) throw new Error('Missing featured project links');
+const featured = homepageSlugs.map((slug) => {
+  const project = projects.find((entry) => entry.id === slug);
+  return { id: slug, data: requireHomepageProject(slug, project?.data) };
+});
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -77,7 +76,7 @@ const jsonLd = JSON.stringify({
       <a class="see-all" href="/projects/">All projects</a>
     </div>
     <div class="cards">
-      {[lala, remote].map((p) => (
+      {featured.map((p) => (
         <a class="card" href={`/projects/${p.id}/`}>
           <span class="frame"><span class="project-print" aria-hidden="true" data-project={p.id}></span></span>
           <span class="card-title">{p.data.title}</span>
