@@ -44,6 +44,10 @@ I build websites for small businesses and tools for working with AI. I’m looki
 
 ${featured.map((p) => `- ${link(p.title, `${SITE}/projects/${p.slug}/`)}: ${p.description}`).join('\n')}
 
+## Writing
+
+[YouTube: A free illustrated field guide](${SITE}/blog/youtube-strategy-field-guide/)
+
 I volunteer with Free For Charity, helping nonprofits build and improve their websites. If you want to put your AI and development skills to work on something useful, [come join us](https://freeforcharity.org/volunteer/).
 
 ## For agents

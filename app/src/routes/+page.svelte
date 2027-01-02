@@ -153,6 +153,11 @@
 		<div class="more">
 			<a rel="external" href="/work-with-me/">1:1 AI coaching {@render arrow()}</a>
 			<p><a href="/wiki/writing/">Read my writing {@render arrow()}</a></p>
+			<p>
+				<a rel="external" href="/blog/youtube-strategy-field-guide/">
+					YouTube: A free illustrated field guide {@render arrow()}
+				</a>
+			</p>
 		</div>
 	</section>
 	<aside class="volunteer">

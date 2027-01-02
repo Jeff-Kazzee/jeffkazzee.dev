@@ -35,6 +35,28 @@ test('the Worker ships the prerendered Svelte homepage with no client router', a
   }
 });
 
+const htmlLinkTargets = html => [...html.matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>/gi)].map(match => match[1]);
+const markdownLinkTargets = markdown => [...markdown.matchAll(/\[[^\]\n]+\]\(([^)\s]+)\)/g)].map(match => match[1]);
+const youtubeGuide = 'https://thelittleaicompany.com/guides/youtube-strategy/';
+const youtubePdf = youtubeGuide + 'youtube-strategy-field-guide.pdf';
+
+test('guide link checks reject plain URLs, prefix matches and data attributes', () => {
+  assert.deepEqual(htmlLinkTargets('<a href="' + youtubePdf + '">PDF</a> ' + youtubeGuide), [youtubePdf]);
+  assert.deepEqual(htmlLinkTargets('<a data-href="' + youtubeGuide + '">Guide</a>'), []);
+  assert.deepEqual(markdownLinkTargets('[PDF](' + youtubePdf + ') ' + youtubeGuide), [youtubePdf]);
+  assert.deepEqual(markdownLinkTargets(youtubeGuide), []);
+});
+
+test('the assembled homepage features the YouTube guide in HTML and Markdown', async () => {
+  const href = '/blog/youtube-strategy-field-guide/';
+  assert.ok(htmlLinkTargets(home).includes(href), href);
+  const markdown = await readFile(new URL('index.md', root), 'utf8');
+  assert.ok(markdownLinkTargets(markdown).includes('https://jeffkazzee.dev' + href), href);
+  const article = await pageAt(href);
+  const targets = htmlLinkTargets(article);
+  for (const url of [youtubeGuide, youtubePdf]) assert.ok(targets.includes(url), url);
+});
+
 test('CSS, fonts, and all responsive illustrations are packaged with the site', async () => {
   const paths = [...home.matchAll(/(?:\.\/_app\/|\/home\/)[-a-zA-Z0-9_./]+\.(?:css|woff2|avif)/g)].map(m => m[0]);
   const cssPath = paths.find(path => path.endsWith('.css'));
