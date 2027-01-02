@@ -35,6 +35,16 @@ test('the Worker ships the prerendered Svelte homepage with no client router', a
   }
 });
 
+test('the assembled homepage features the YouTube guide in HTML and Markdown', async () => {
+  const href = '/blog/youtube-strategy-field-guide/';
+  assert.ok(home.includes('href="' + href + '"'));
+  const markdown = await readFile(new URL('index.md', root), 'utf8');
+  assert.ok(markdown.includes('https://jeffkazzee.dev' + href));
+  const article = await pageAt(href);
+  assert.ok(article.includes('https://thelittleaicompany.com/guides/youtube-strategy/'));
+  assert.ok(article.includes('https://thelittleaicompany.com/guides/youtube-strategy/youtube-strategy-field-guide.pdf'));
+});
+
 test('CSS, fonts, and all responsive illustrations are packaged with the site', async () => {
   const paths = [...home.matchAll(/(?:\.\/_app\/|\/home\/)[-a-zA-Z0-9_./]+\.(?:css|woff2|avif)/g)].map(m => m[0]);
   const cssPath = paths.find(path => path.endsWith('.css'));
