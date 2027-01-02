@@ -12,7 +12,19 @@ await access(new URL('blog/index.html', site));
 for (const assets of ['home/', '_app/immutable/assets/']) {
   await cp(new URL(assets, app), new URL(assets, site), { recursive: true });
 }
-await copyFile(new URL('index.html', app), new URL('index.html', site));
+// The static Svelte page has no router. Reuse just the existing privacy-filtered
+// reporter from Astro's blog, which survives the overlay and the hashed build.
+const blog = await readFile(new URL('blog/index.html', site), 'utf8');
+const reporters = [];
+for (const [tag, src] of blog.matchAll(/<script type="module" src="(\/_astro\/[\w.-]+\.js)"><\/script>/g)) {
+  const code = await readFile(new URL('.' + src, site), 'utf8');
+  if (code.includes('__SENTRY__') && code.includes('ingest.us.sentry.io')) reporters.push(tag);
+}
+const home = await readFile(new URL('index.html', app), 'utf8');
+if (reporters.length !== 1 || !home.includes('</head>') || /<script\b/i.test(home)) {
+  throw new Error('Expected one Astro error reporter and a script-free Svelte homepage');
+}
+await writeFile(new URL('index.html', site), home.replace('</head>', reporters[0] + '</head>'));
 
 // Replace only HTML. Keep the matching Astro Markdown and sitemap entries.
 const { projects } = JSON.parse(await readFile(new URL('api/content.json', site), 'utf8'));
