@@ -2,7 +2,7 @@
   ".claude/skills/verify/acceptance.md": "178f2f3daab4417959f199b065d25339f0732a994ce99442a7032245e5d26f32",
   "astro.config.mjs": "9998eb6f5ea5741bc0617fa9a11d79ba6a3b004c4a49e2fcebd393f04dbdab15",
   "middleware.ts": "d518d4462bed76c0f26a0eef3e569a83f17069e2498306833f5f4545b8578448",
-  "package.json": "e6991983b5843df5b91d872edc5bd2ceccb272e2645ae3a65a4f63c2f7132f3a",
+  "package.json": "0ca7dd5f1b122753950ea8a5b6dafb4aa99f80ef3833b010c8ad34f15c7a3a19",
   "src/components/SiteHeader.astro": "3b60fe7c25005eadf59e1521f15ee7727bbf4739da85ce1821a60ee2b15ee7e9",
   "src/content/blog/a-company-paid-me-for-guides-i-gave-away.md": "8da6271072869ff3b2a43085a18334275f572544436b388c7fddd05ca5f36411",
   "src/content/blog/cheap-ai-was-a-sale-the-bill-is-coming.md": "93fa42ce6d8174f05bd57d4c17043779f9437f5689bd602d595e856bcc025ac9",
@@ -24,5 +24,5 @@
   "src/content/projects/vivary.md": "8e418bad390aab88f845215533892705f9296a736d5d21bd28340c1cc4f93d71",
   "src/pages/index.astro": "8244a23cdc4a8a59a217269ca9d0383a35aff98537e263ce844f82295a4d2a93",
   "src/styles/global.css": "205b7b5f7e3371e167f19dd55faf5a517e1f9dd85dbb4a606785445d0bfd9434",
-  "vercel.json": "34214484f1c2b7a97c4929edaa57b384a37e0122b3f167f1f8f66a430347365f"
+  "vercel.json": "85ab56a29e3a163807c9f5db4d4bde85283e3c688d1a07412617e4b9adadbb9e"
 }

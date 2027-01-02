@@ -23,7 +23,7 @@
     "@astrojs/sitemap": "3.7.3",
     "@sentry/browser": "11.10.0",
     "@vercel/functions": "3.9.5",
-    "astro": "7.3.3"
+    "astro": "7.4.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.9",
@@ -37,6 +37,10 @@
     "fast-uri": "^3.1.9",
     "@vercel/cli-config": {
       "zod": "4.6.7"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
     }
   },
   "engines": {

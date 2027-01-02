@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import vercel from '../vercel.json' with { type: 'json' };
 import { createWorker } from '../worker/index.mjs';
 
 const origin = 'https://local.example';
@@ -120,4 +121,84 @@ test('agent tool dispatch reads the bound index and twin', async () => {
   assert.equal((await call('read_page', { path: '/' })).result.content[0].text, docs['/index.md']);
   assert.match((await call('read_page', { path: '//invalid.example/' })).result.content[0].text, /must be a page on this site/);
   assert.deepEqual(lookups, ['/api/content.json', '/index.md']);
+});
+
+test('legacy redirects carry the site policy and keep their own headers', async () => {
+  const { get } = runtime();
+  for (const [accept, type, body] of [['text/html', 'text/html', /<h1>Redirecting \(308\)<\/h1>/], ['*/*', 'text/plain', /^Redirecting\.\.\.\n$/]]) {
+    for (const method of ['GET', 'HEAD']) {
+      const page = await get('/projects/', accept, method);
+      const hop = await get('/projects/obscura?x=1', accept, method);
+      for (const { key } of vercel.headers.find(rule => rule.source === '/(.*)').headers) {
+        assert.ok(hop.headers.get(key), key);
+        assert.equal(hop.headers.get(key), page.headers.get(key), key);
+      }
+      assert.equal(hop.status, 308);
+      assert.equal(hop.headers.get('location'), '/projects/ps5-agent-remote/?x=1');
+      assert.equal(hop.headers.get('content-type'), type);
+      assert.equal(hop.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+      assert.equal(hop.headers.get('access-control-allow-origin'), null);
+      const text = await hop.text();
+      if (method === 'HEAD') assert.equal(text, '');
+      else assert.match(text, body);
+    }
+  }
+});
+
+test('every kind of response asks for HTTPS on this host only and turns off unused features', async () => {
+  const { get } = runtime();
+  for (const [path, accept, method] of [['/'], ['/', 'text/markdown'], ['/', undefined, 'HEAD'], ['/projects/obscura'], ['/not-a-route'], ['/blog/'], ['/api/mcp', undefined, 'OPTIONS']]) {
+    const { headers } = await get(path, accept, method);
+    // Subdomains are separate Workers, so this policy must not speak for them.
+    assert.equal(headers.get('strict-transport-security'), 'max-age=2592000', path);
+    for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'display-capture']) {
+      assert.ok(headers.get('permissions-policy').split(', ').includes(feature + '=()'), path + ' ' + feature);
+    }
+  }
+});
+
+test('www page reads move to the apex; agent endpoints and other methods stay', async () => {
+  const www = 'https://www.jeffkazzee.dev';
+  const worker = createWorker({ fetchImpl: async () => new Response('offline', { status: 503 }) });
+  const env = { ASSETS: { fetch: async () => new Response('{"projects":[],"posts":[]}', { headers: { 'content-type': 'application/json' } }) } };
+  const send = (url, method = 'GET', init = {}) => worker.fetch(new Request(url, { method, ...init }), env);
+  for (const path of ['/', '/projects/?a=%2f&a=2', '/projects/obscura?x=1', '//invalid.example/?x=1']) {
+    for (const method of ['GET', 'HEAD']) {
+      const hop = await send(www + path, method, { headers: { accept: 'text/html' } });
+      assert.equal(hop.status, 308, path);
+      assert.equal(hop.headers.get('location'), 'https://jeffkazzee.dev' + path);
+      assert.equal(hop.headers.get('content-type'), 'text/html');
+      assert.equal(hop.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+      // Pages on www were readable across origins, so the hop must be too.
+      assert.equal(hop.headers.get('access-control-allow-origin'), '*');
+      assert.equal(hop.headers.get('x-frame-options'), 'DENY');
+      assert.equal((await hop.text()) === '', method === 'HEAD');
+    }
+  }
+  // A www page left open may load only its own host's files, and an installed
+  // www service worker can only be updated or retired at its own URL.
+  for (const path of ['/api', '/api/content.json', '/.well-known/agent-card.json', '/sw.js', '/_astro/app.js', '/_app/immutable/assets/0.css', '/home/art.webp', '/images/art.png', '/favicon.svg', '/index.md', '/projects/vivary.md']) {
+    assert.equal((await send(www + path)).headers.get('location'), null, path);
+  }
+  const rpc = await send(www + '/api/mcp', 'POST', { body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
+  assert.equal(rpc.status, 200);
+  assert.ok((await rpc.json()).result.tools.length);
+  assert.equal((await send(www + '/', 'POST')).status, 405);
+  for (const host of ['https://jeffkazzee.dev', 'https://preview.example', 'https://www.preview.example']) {
+    assert.equal((await send(host + '/')).status, 200, host);
+  }
+});
+
+test('only files that exist get the long cache rule', async () => {
+  const file = '/_app/immutable/assets/0.hash.css';
+  const { worker } = runtime();
+  const env = { ASSETS: { fetch: async input => {
+    const found = [file, '/_astro/app.js'].includes(new URL(new Request(input).url).pathname);
+    return new Response(found ? 'file' : 'Not Found', { status: found ? 200 : 404 });
+  } } };
+  const cache = async path => (await worker.fetch(new Request(origin + path), env)).headers.get('cache-control');
+  for (const path of [file, '/_astro/app.js']) assert.equal(await cache(path), 'public, max-age=31536000, immutable', path);
+  for (const path of ['/_app/immutable/assets/gone.css', '/_astro/gone.js', '/.well-known/gone.json']) {
+    assert.equal(await cache(path), 'public, max-age=0, must-revalidate', path);
+  }
 });
