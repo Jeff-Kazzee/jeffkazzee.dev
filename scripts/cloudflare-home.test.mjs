@@ -35,14 +35,26 @@ test('the Worker ships the prerendered Svelte homepage with no client router', a
   }
 });
 
+const htmlLinkTargets = html => [...html.matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>/gi)].map(match => match[1]);
+const markdownLinkTargets = markdown => [...markdown.matchAll(/\[[^\]\n]+\]\(([^)\s]+)\)/g)].map(match => match[1]);
+const youtubeGuide = 'https://thelittleaicompany.com/guides/youtube-strategy/';
+const youtubePdf = youtubeGuide + 'youtube-strategy-field-guide.pdf';
+
+test('guide link checks reject plain URLs, prefix matches and data attributes', () => {
+  assert.deepEqual(htmlLinkTargets('<a href="' + youtubePdf + '">PDF</a> ' + youtubeGuide), [youtubePdf]);
+  assert.deepEqual(htmlLinkTargets('<a data-href="' + youtubeGuide + '">Guide</a>'), []);
+  assert.deepEqual(markdownLinkTargets('[PDF](' + youtubePdf + ') ' + youtubeGuide), [youtubePdf]);
+  assert.deepEqual(markdownLinkTargets(youtubeGuide), []);
+});
+
 test('the assembled homepage features the YouTube guide in HTML and Markdown', async () => {
   const href = '/blog/youtube-strategy-field-guide/';
-  assert.ok(home.includes('href="' + href + '"'));
+  assert.ok(htmlLinkTargets(home).includes(href), href);
   const markdown = await readFile(new URL('index.md', root), 'utf8');
-  assert.ok(markdown.includes('https://jeffkazzee.dev' + href));
+  assert.ok(markdownLinkTargets(markdown).includes('https://jeffkazzee.dev' + href), href);
   const article = await pageAt(href);
-  assert.ok(article.includes('https://thelittleaicompany.com/guides/youtube-strategy/'));
-  assert.ok(article.includes('https://thelittleaicompany.com/guides/youtube-strategy/youtube-strategy-field-guide.pdf'));
+  const targets = htmlLinkTargets(article);
+  for (const url of [youtubeGuide, youtubePdf]) assert.ok(targets.includes(url), url);
 });
 
 test('CSS, fonts, and all responsive illustrations are packaged with the site', async () => {
